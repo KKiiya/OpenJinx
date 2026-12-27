@@ -5,32 +5,8 @@ using static LibHac.Ns.ApplicationControlProperty;
 
 namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
 {
-    class IParentalControlService : IpcService
+    partial class IParentalControlService : DisposableIpcService
     {
-        // [OpenPak, HOME Menu work] No restriction is set.
-        [CommandCmif(1003)]
-        // ConfirmResumeApplicationPermission(nn::ncm::ApplicationId, ...)
-        public ResultCode ConfirmResumeApplicationPermission(ServiceCtx context)
-        {
-            return ResultCode.Success;
-        }
-
-        [CommandCmif(1010)]
-        // IsRestrictedSystemSettingsEntered() -> bool
-        public ResultCode IsRestrictedSystemSettingsEntered(ServiceCtx context)
-        {
-            context.ResponseData.Write(false);
-
-            return ResultCode.Success;
-        }
-
-        [CommandCmif(1019)] // 20.0.0+
-        // ConfirmLaunchApplicationPermission(...)
-        public ResultCode ConfirmLaunchApplicationPermissionEx(ServiceCtx context)
-        {
-            return ResultCode.Success;
-        }
-
         [CommandCmif(1451)]
         // StartPlayTimer()
         public ResultCode StartPlayTimer(ServiceCtx context)
@@ -49,19 +25,10 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
         private readonly StubEvent _synchronizationEvent;
         private readonly StubEvent _playTimerEvent;
         private readonly StubEvent _unlinkedEvent;
+        private readonly StubEvent _pinCodeChangedEvent;
         private readonly int _permissionFlag;
         private ulong _titleId;
         private ParentalControlFlagValue _parentalControlFlag;
-#pragma warning disable IDE0052, CS0414 // Remove unread private member
-        private int[] _ratingAge;
-
-        // TODO: Find where they are set.
-        private readonly bool _restrictionEnabled = false;
-        private readonly bool _featuresRestriction = false;
-        private bool _freeCommunicationEnabled = false;
-        private readonly bool _stereoVisionRestrictionConfigurable = true;
-        private bool _stereoVisionRestriction = false;
-#pragma warning restore IDE0052, CS0414
 
         public IParentalControlService(ServiceCtx context, ulong pid, bool withInitialize, int permissionFlag)
         {
@@ -69,6 +36,8 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
             _synchronizationEvent = new StubEvent(context);
             _playTimerEvent = new StubEvent(context);
             _unlinkedEvent = new StubEvent(context);
+            _pinCodeChangedEvent = new StubEvent(context);
+            ParentalControls.PinChanged += _pinCodeChangedEvent.Signal;
             _permissionFlag = permissionFlag;
 
             if (withInitialize)
@@ -100,13 +69,6 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
                         var process = context.Device.Processes.GetProcess(_pid);
 
                         // TODO: Call nn::arp::GetApplicationControlProperty here when implemented, if it return ResultCode.Success we assign fields.
-                        _ratingAge = new int[process.ApplicationControlProperties.RatingAge.Length];
-
-                        for (int i = 0; i < _ratingAge.Length; i++)
-                        {
-                            _ratingAge[i] = Convert.ToInt32(process.ApplicationControlProperties.RatingAge[i]);
-                        }
-
                         _parentalControlFlag = process.ApplicationControlProperties.ParentalControlFlag;
                     }
                 }
@@ -129,70 +91,11 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
             return resultCode;
         }
 
-        [CommandCmif(1001)]
-        // CheckFreeCommunicationPermission()
-        public ResultCode CheckFreeCommunicationPermission(ServiceCtx context)
-        {
-            if (_parentalControlFlag == ParentalControlFlagValue.FreeCommunication && _restrictionEnabled)
-            {
-                // TODO: It seems to checks if an entry exists in the FreeCommunicationApplicationList using the TitleId.
-                //       Then it returns FreeCommunicationDisabled if the entry doesn't exist.
-
-                return ResultCode.FreeCommunicationDisabled;
-            }
-
-            _freeCommunicationEnabled = true;
-
-            Logger.Stub?.PrintStub(LogClass.ServicePctl);
-
-            return ResultCode.Success;
-        }
-
-        [CommandCmif(1017)] // 10.0.0+
-        // EndFreeCommunication()
-        public ResultCode EndFreeCommunication(ServiceCtx context)
-        {
-            _freeCommunicationEnabled = false;
-
-            return ResultCode.Success;
-        }
-
         [CommandCmif(1013)] // 4.0.0+
         // ConfirmStereoVisionPermission()
         public ResultCode ConfirmStereoVisionPermission(ServiceCtx context)
         {
             return IsStereoVisionPermittedImpl();
-        }
-
-        [CommandCmif(1018)]
-        // IsFreeCommunicationAvailable()
-        public ResultCode IsFreeCommunicationAvailable(ServiceCtx context)
-        {
-            if (_parentalControlFlag == ParentalControlFlagValue.FreeCommunication && _restrictionEnabled)
-            {
-                // TODO: It seems to checks if an entry exists in the FreeCommunicationApplicationList using the TitleId.
-                //       Then it returns FreeCommunicationDisabled if the entry doesn't exist.
-
-                return ResultCode.FreeCommunicationDisabled;
-            }
-
-            Logger.Stub?.PrintStub(LogClass.ServicePctl);
-
-            return ResultCode.Success;
-        }
-
-        [CommandCmif(1031)]
-        // IsRestrictionEnabled() -> b8
-        public ResultCode IsRestrictionEnabled(ServiceCtx context)
-        {
-            if ((_permissionFlag & 0x140) == 0)
-            {
-                return ResultCode.PermissionDenied;
-            }
-
-            context.ResponseData.Write(_restrictionEnabled);
-
-            return ResultCode.Success;
         }
 
         [CommandCmif(1061)] // 4.0.0+
@@ -204,14 +107,7 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
                 return ResultCode.PermissionDenied;
             }
 
-            if (_stereoVisionRestrictionConfigurable)
-            {
-                return ResultCode.Success;
-            }
-            else
-            {
-                return ResultCode.StereoVisionRestrictionConfigurableDisabled;
-            }
+            return ResultCode.Success;
         }
 
         [CommandCmif(1062)] // 4.0.0+
@@ -223,15 +119,7 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
                 return ResultCode.PermissionDenied;
             }
 
-#pragma warning disable // Remove unnecessary value assignment
-            bool stereoVisionRestriction = false;
-
-            if (_stereoVisionRestrictionConfigurable)
-            {
-                stereoVisionRestriction = _stereoVisionRestriction;
-            }
-
-            context.ResponseData.Write(stereoVisionRestriction);
+            context.ResponseData.Write(ParentalControls.StereoVision);
 
             return ResultCode.Success;
         }
@@ -247,15 +135,7 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
 
             bool stereoVisionRestriction = context.RequestData.ReadBoolean();
 
-            if (!_featuresRestriction)
-            {
-                if (_stereoVisionRestrictionConfigurable)
-                {
-                    _stereoVisionRestriction = stereoVisionRestriction;
-
-                    // TODO: It signals an internal event of service. We have to determine where this event is used.
-                }
-            }
+            ParentalControls.StereoVision = stereoVisionRestriction;
 
             return ResultCode.Success;
         }
@@ -285,38 +165,10 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
             return resultCode;
         }
 
-        private ResultCode IsStereoVisionPermittedImpl()
-        {
-            /*
-                // TODO: Application Exemptions are read from file "appExemptions.dat" in the service savedata.
-                //       Since we don't support the pctl savedata for now, this can be implemented later.
-
-                if (appExemption)
-                {
-                    return ResultCode.Success;
-                }
-            */
-
-            if (_stereoVisionRestrictionConfigurable && _stereoVisionRestriction)
-            {
-                return ResultCode.StereoVisionDenied;
-            }
-            else
-            {
-                return ResultCode.Success;
-            }
-        }
-        // [OpenPak, HOME Menu work] Parental controls are off: nothing is restricted, no play
-        // timer runs, the console is not linked to the mobile app.
-
-        [CommandCmif(1006)]
-        // IsRestrictionTemporaryUnlocked() -> bool
-        public ResultCode IsRestrictionTemporaryUnlocked(ServiceCtx context)
-        {
-            context.ResponseData.Write(false);
-
-            return ResultCode.Success;
-        }
+        private static ResultCode IsStereoVisionPermittedImpl()
+            => ParentalControls.IsStereoVisionRestricted ? ResultCode.StereoVisionDenied : ResultCode.Success;
+        // [OpenPak, HOME Menu work] No play timer runs and the console is not linked to the mobile app: the
+        // play time limit is only set from there.
 
         [CommandCmif(1432)]
         // GetSynchronizationEvent() -> handle<copy>
@@ -386,35 +238,6 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
         [CommandCmif(1473)]
         // GetUnlinkedEvent() -> handle<copy>
         public ResultCode GetUnlinkedEvent(ServiceCtx context) { _unlinkedEvent.ReplyWithHandle(context); return ResultCode.Success; }
-        [CommandCmif(1032)]
-        // GetSafetyLevel() -> u32
-        public ResultCode GetSafetyLevel(ServiceCtx context)
-        {
-            context.ResponseData.Write(0u);
-
-            return ResultCode.Success;
-        }
-
-        [CommandCmif(1035)]
-        // GetCurrentSettings() -> nn::pctl::RestrictionSettings
-        public ResultCode GetCurrentSettings(ServiceCtx context)
-        {
-            context.ResponseData.Write((byte)0);
-            context.ResponseData.Write(false);
-            context.ResponseData.Write(false);
-
-            return ResultCode.Success;
-        }
-
-        [CommandCmif(1039)]
-        // GetFreeCommunicationApplicationListCount() -> s32
-        public ResultCode GetFreeCommunicationApplicationListCount(ServiceCtx context)
-        {
-            context.ResponseData.Write(0);
-
-            return ResultCode.Success;
-        }
-
         [CommandCmif(1403)]
         // IsPairingActive() -> bool
         public ResultCode IsPairingActive(ServiceCtx context)

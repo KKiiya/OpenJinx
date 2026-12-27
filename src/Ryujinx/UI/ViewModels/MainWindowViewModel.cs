@@ -2143,6 +2143,15 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
+            Ryujinx.HLE.HOS.ParentalControls.StartSession();
+
+            // The HOME Menu and the applets of the firmware apply the parental controls themselves.
+            if (application.Id is not (>= 0x0100000000000000 and <= 0x0100000000001FFF) &&
+                !await ParentalControlsPrompt.ConfirmLaunchAsync(application))
+            {
+                return;
+            }
+
             if (application.Id != 0x0100000000001000 && !await OpenPakAccountPicker.EnsureChosen())
             {
                 return;
