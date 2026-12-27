@@ -96,6 +96,32 @@ namespace Ryujinx.HLE.HOS.Services.Fs
             return ResultCode.Success;
         }
 
+        [CommandCmif(10)] // 16.0.0+
+        // OpenFileSystemWithId(nn::fs::ContentAttributes, nn::fssrv::sf::FileSystemProxyType, nn::ncm::ProgramId, buffer<nn::fssrv::sf::FspPath, 0x19, 0x301>)
+        // -> object<nn::fssrv::sf::IFileSystem>
+        // The pages of a game, see ApplicationDocument.
+        public ResultCode OpenDocumentFileSystem(ServiceCtx context)
+        {
+            string path = ReadUtf8String(context);
+
+            if (!Ns.ApplicationDocument.TryParsePath(path, out ulong applicationId, out LibHac.Ncm.ContentType type) ||
+                Ns.ApplicationDocument.Find(context.Device, applicationId, type) is not { } nca)
+            {
+                Logger.Warning?.Print(LogClass.ServiceFs, $"No file system at \"{path}\"");
+
+                return ResultCode.PathDoesNotExist;
+            }
+
+            ResultCode result = FileSystemProxyHelper.OpenNcaFs(context, nca, out FileSystemProxy.IFileSystem fileSystem);
+
+            if (result == ResultCode.Success)
+            {
+                MakeObject(context, fileSystem);
+            }
+
+            return result;
+        }
+
         [CommandCmif(8)]
         // OpenFileSystemWithId(nn::fssrv::sf::FileSystemType filesystem_type, nn::ApplicationId tid, buffer<bytes<0x301>, 0x19, 0x301> path)
         // -> object<nn::fssrv::sf::IFileSystem> contentFs

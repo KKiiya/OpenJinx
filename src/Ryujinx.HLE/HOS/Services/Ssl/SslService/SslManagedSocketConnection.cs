@@ -99,17 +99,37 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
 
         // NOTE: We silence warnings about TLS 1.0 and 1.1 as games will likely use it.
 #pragma warning disable SYSLIB0039
-        private SslProtocols TranslateSslVersion(SslVersion version)
+        internal static SslProtocols TranslateSslVersion(SslVersion version)
         {
-            return (version & SslVersion.VersionMask) switch
+            if (version.HasFlag(SslVersion.Auto))
             {
-                SslVersion.Auto => SslProtocols.Tls | SslProtocols.Tls11 | SslProtocols.Tls12 | SslProtocols.Tls13,
-                SslVersion.TlsV10 => SslProtocols.Tls,
-                SslVersion.TlsV11 => SslProtocols.Tls11,
-                SslVersion.TlsV12 => SslProtocols.Tls12,
-                SslVersion.TlsV13 => SslProtocols.Tls13,
-                _ => throw new NotImplementedException(version.ToString()),
-            };
+                return SslProtocols.Tls | SslProtocols.Tls11 | SslProtocols.Tls12 | SslProtocols.Tls13;
+            }
+
+            // A program can accept several versions: the video player of the browser asks for 1.2 and 1.3.
+            SslProtocols protocols = SslProtocols.None;
+
+            if (version.HasFlag(SslVersion.TlsV10))
+            {
+                protocols |= SslProtocols.Tls;
+            }
+
+            if (version.HasFlag(SslVersion.TlsV11))
+            {
+                protocols |= SslProtocols.Tls11;
+            }
+
+            if (version.HasFlag(SslVersion.TlsV12))
+            {
+                protocols |= SslProtocols.Tls12;
+            }
+
+            if (version.HasFlag(SslVersion.TlsV13))
+            {
+                protocols |= SslProtocols.Tls13;
+            }
+
+            return protocols != SslProtocols.None ? protocols : throw new NotImplementedException(version.ToString());
         }
 #pragma warning restore SYSLIB0039
 

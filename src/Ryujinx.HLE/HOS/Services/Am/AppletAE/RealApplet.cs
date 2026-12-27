@@ -62,6 +62,37 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
         public volatile bool TerminateRequested;
         public bool WasDocked; // the initial setup: the docked mode to give back
         public Action OnExited;
+
+        // Runs while the game does, not while it is suspended (HOME Menu in front, emulation paused).
+        private readonly System.Diagnostics.Stopwatch _playTime = new();
+
+        public void CountPlayTime(bool running)
+        {
+            lock (_playTime)
+            {
+                if (running)
+                {
+                    _playTime.Start();
+                }
+                else
+                {
+                    _playTime.Stop();
+                }
+            }
+        }
+
+        // The time played since this was last asked: each part is only counted once.
+        public TimeSpan TakePlayTime()
+        {
+            lock (_playTime)
+            {
+                TimeSpan played = _playTime.Elapsed;
+
+                _playTime.Reset();
+
+                return played;
+            }
+        }
     }
 
     static class RealAppletManager
@@ -84,6 +115,19 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
             Ryujinx.Common.Configuration.OpenPakGames.Playing = Ryujinx.Common.Configuration.OpenPakGames.HomeMenuId;
             HomeMenuStatus.Set("");
             HomeMenuStatus.Running = false;
+        }
+
+        /// <summary>
+        /// The emulation is about to stop: saves the play time of the game started from the HOME Menu, if one runs.
+        /// </summary>
+        public static void SavePlayTime()
+        {
+            RunningApplication application = _application;
+
+            if (application is { Exited: false } && application.Pid != 0 && !IsSystemProgram(application.Title))
+            {
+                HomeMenuLibrary.NotifyPlayed(application.Title.Id, application.TakePlayTime());
+            }
         }
 
         public static void RegisterSystemApplet(Horizon system, ulong pid)
@@ -276,7 +320,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                 if (!IsSystemProgram(title))
                 {
                     Ryujinx.HLE.HOS.Services.Olsc.OlscTransferQueue.OnApplicationStarted(device, title.Id);
-                    HomeMenuLibrary.NotifyPlayed(title.Id);
+                    HomeMenuLibrary.NotifyPlayed(title.Id, TimeSpan.Zero);
                 }
 
                 Logger.Notice.Print(LogClass.ServiceAm, $"HOME Menu: {title.Name} [{title.Id:X16}] started as process {pid}.");
@@ -291,10 +335,9 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
 
                 HomeMenuStatus.Set(StatusOf(title));
 
-                System.Diagnostics.Stopwatch appRunning = System.Diagnostics.Stopwatch.StartNew();
-
                 while (system.KernelContext.Processes.TryGetValue(pid, out KProcess process) && process.State != ProcessState.Exited)
                 {
+                    application.CountPlayTime(!process.IsPaused && !system.Stopping);
 
                     if (application.TerminateRequested)
                     {
@@ -339,7 +382,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
 
                 if (application.Pid != 0)
                 {
-                    HomeMenuLibrary.NotifyPlayed(application.Title.Id);
+                    HomeMenuLibrary.NotifyPlayed(application.Title.Id, application.TakePlayTime());
                 }
             }
 
@@ -622,11 +665,11 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                 AppletId.PlayerSelect => 0x0100000000001007,
                 AppletId.SoftwareKeyboard => 0x0100000000001008,
                 AppletId.MiiEdit => 0x0100000000001009,
-                AppletId.LibAppletWeb => 0x010000000000100A,
+                AppletId.LibAppletWeb => 0x0100000000001043, // 010000000000100A before firmware 22, an empty program since
                 AppletId.LibAppletShop => 0x010000000000100B,
                 AppletId.PhotoViewer => 0x010000000000100D,
                 AppletId.Settings => 0x010000000000100E,
-                AppletId.LibAppletOff => 0x010000000000100F,
+                AppletId.LibAppletOff or AppletId.OfflineWebApp or AppletId.OfflineWebSystem => 0x010000000000100F,
                 AppletId.LibAppletWhitelisted => 0x0100000000001010,
                 AppletId.LibAppletAuth => 0x0100000000001011,
                 AppletId.MyPage => 0x0100000000001013,
@@ -689,11 +732,8 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                 return null;
             }
 
-            // [OpenPak] The web applets of the firmware need the browser engine of the console
-            // (system data the emulator does not run): started by the HOME Menu (Parental
-            // Controls, the help pages), the real one ended at once and the HOME Menu stopped
-            // (2000-0000). The emulator's own answers as a page the user closed.
-            if (appletId is AppletId.LibAppletWeb or AppletId.LibAppletOff or AppletId.LibAppletWhitelisted)
+            // [OpenPak] Answered by the emulator as a page the user closed.
+            if (appletId == AppletId.LibAppletWhitelisted)
             {
                 return null;
             }

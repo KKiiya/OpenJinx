@@ -54,9 +54,16 @@ namespace Ryujinx.HLE.HOS
         public static Func<HomeMenuTitle, bool> Delete { get; set; }
 
         /// <summary>
-        /// A game of the HOME Menu starts or ends: records when it was last played (set by the interface).
+        /// A game of the HOME Menu starts or ends: records when it was last played, and adds the time it was
+        /// played (set by the interface).
         /// </summary>
-        public static Action<ulong> Played { get; set; }
+        public static Action<ulong, TimeSpan> Played { get; set; }
+
+        /// <summary>
+        /// Saves the play time of the game started from the HOME Menu, if one runs. Call this before the
+        /// emulation stops.
+        /// </summary>
+        public static void SavePlayTime() => Services.Am.AppletAE.RealAppletManager.SavePlayTime();
 
         public static void SetProvider(Func<IReadOnlyList<HomeMenuTitle>> provider)
         {
@@ -95,16 +102,16 @@ namespace Ryujinx.HLE.HOS
         public static IEnumerable<HomeMenuTitle> TitlesByLastPlayed()
             => System.Linq.Enumerable.OrderByDescending(Titles(), title => title.LastPlayed ?? DateTime.MinValue);
 
-        public static void NotifyPlayed(ulong id)
+        public static void NotifyPlayed(ulong id, TimeSpan playTime)
         {
             try
             {
-                Played?.Invoke(id);
+                Played?.Invoke(id, playTime);
             }
             catch (Exception e)
             {
                 // The game goes on: only its place in the list is lost.
-                Ryujinx.Common.Logging.Logger.Warning?.Print(Ryujinx.Common.Logging.LogClass.Service, $"[home] play date of {id:X16} not saved ({e.Message})");
+                Ryujinx.Common.Logging.Logger.Warning?.Print(Ryujinx.Common.Logging.LogClass.Service, $"[home] play time of {id:X16} not saved ({e.Message})");
             }
         }
 
