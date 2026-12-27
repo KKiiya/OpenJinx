@@ -217,7 +217,13 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             // [OpenPak] LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NxCarouselWhatNew] news panel.
             ClearBottomFocus();
-            try { await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync(); }
+            try
+            {
+                if (!await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync())
+                {
+                    Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.OpenPakPatchNotes.LatestReleasePage);
+                }
+            }
             catch (Exception) { /* ignore */ }
         }
 

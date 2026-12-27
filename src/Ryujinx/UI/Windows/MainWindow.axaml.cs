@@ -1407,8 +1407,6 @@ namespace Ryujinx.Ava.UI.Windows
 
             if (showPatchNotes)
             {
-                RevealAfterBackgroundLoad();
-
                 await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
                     try
@@ -1435,7 +1433,7 @@ namespace Ryujinx.Ava.UI.Windows
                             await ready.Task;
                         }
 
-                        await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync();
+                        await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync(RevealAfterBackgroundLoad);
                     }
                     catch (Exception ex)
                     {
