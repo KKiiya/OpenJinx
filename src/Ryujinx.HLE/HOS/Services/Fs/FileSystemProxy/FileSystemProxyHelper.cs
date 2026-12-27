@@ -46,12 +46,24 @@ namespace Ryujinx.HLE.HOS.Services.Fs.FileSystemProxy
 
         public static ResultCode OpenNcaFs(ServiceCtx context, string ncaPath, LibHac.Fs.IStorage ncaStorage, out IFileSystem openedFileSystem)
         {
+            try
+            {
+                return OpenNcaFs(context, new Nca(context.Device.System.KeySet, ncaStorage), out openedFileSystem);
+            }
+            catch (HorizonResultException ex)
+            {
+                openedFileSystem = null;
+
+                return (ResultCode)ex.ResultValue.Value;
+            }
+        }
+
+        public static ResultCode OpenNcaFs(ServiceCtx context, Nca nca, out IFileSystem openedFileSystem)
+        {
             openedFileSystem = null;
 
             try
             {
-                Nca nca = new(context.Device.System.KeySet, ncaStorage);
-
                 if (!nca.SectionExists(NcaSectionType.Data))
                 {
                     return ResultCode.PartitionNotFound;

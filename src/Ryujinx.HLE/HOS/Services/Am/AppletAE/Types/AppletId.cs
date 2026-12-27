@@ -23,6 +23,8 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
         LibAppletWhitelisted = 0x18,
         LibAppletAuth = 0x19,
         MyPage = 0x1A,
+        OfflineWebApp = 0x32, // LibAppletOff on firmware 17 and later: the pages of a game
+        OfflineWebSystem = 0x33, // and those of the system (safety precautions, legal information)
         Lhub = 0x35, // the Nintendo Switch Online entry of the HOME Menu
     }
 }

@@ -316,5 +316,31 @@ Ryujinx.Common.Logging.Logger.Notice.Print(Ryujinx.Common.Logging.LogClass.Servi
     class IDocumentInterface : IpcService
     {
         public IDocumentInterface() { }
+
+        [CommandCmif(2524)] // 19.0.0+
+        // Unknown2524(u8 content_type, nn::ncm::ApplicationId) -> (u8 content_attributes, nn::ncm::ProgramId, buffer<nn::fssrv::sf::FspPath, 0x16>)
+        // Where the pages of a game are, for fsp-srv OpenFileSystemWithId.
+        public ResultCode Unknown2524(ServiceCtx context)
+        {
+            LibHac.Ncm.ContentType type = (LibHac.Ncm.ContentType)context.RequestData.ReadUInt64(); // u8 and its padding
+            ulong applicationId = context.RequestData.ReadUInt64();
+
+            if (ApplicationDocument.Find(context.Device, applicationId, type) == null)
+            {
+                Ryujinx.Common.Logging.Logger.Warning?.Print(Ryujinx.Common.Logging.LogClass.ServiceNs, $"{applicationId:X16} has no {type}");
+
+                return ApplicationDocument.NotFound(type);
+            }
+
+            byte[] path = new byte[context.Request.ReceiveBuff[0].Size];
+
+            System.Text.Encoding.ASCII.GetBytes(ApplicationDocument.PathOf(applicationId, type)).CopyTo(path, 0);
+            context.Memory.Write(context.Request.ReceiveBuff[0].Position, path);
+
+            context.ResponseData.Write(0UL); // no attribute, and its padding
+            context.ResponseData.Write(applicationId);
+
+            return ResultCode.Success;
+        }
     }
 }

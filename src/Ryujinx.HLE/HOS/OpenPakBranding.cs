@@ -1000,6 +1000,13 @@ namespace Ryujinx.HLE.HOS
                 return update;
             }
 
+            // An address the program completes and opens (the "%" is the server environment, as in the video
+            // of the parental controls), not one shown to the player.
+            if (text.StartsWith("https://", StringComparison.Ordinal) && text.Contains('%'))
+            {
+                return text;
+            }
+
             text = _postalAddress.Replace(text, "OpenPak, openpak.org");
 
             // "Nintendo products" stay Nintendo's (the products, not the service).

@@ -27,6 +27,8 @@ namespace Ryujinx.HLE.HOS.Applets
                 case AppletId.LibAppletWeb:
                 case AppletId.LibAppletShop:
                 case AppletId.LibAppletOff:
+                case AppletId.OfflineWebApp:
+                case AppletId.OfflineWebSystem:
                 // LibAppletWhitelisted (0x18) is the "whitelisted" offline web applet. Splatoon 2
                 // launches it via nn::web::ShowLobbyPage when you open a PRIVATE BATTLE lobby.
                 // Without a handler it fell through to DummyApplet (pushes a bare ulong(0) and

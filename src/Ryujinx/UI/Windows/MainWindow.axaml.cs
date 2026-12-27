@@ -1282,17 +1282,18 @@ namespace Ryujinx.Ava.UI.Windows
                 return titles;
             });
 
-            // A game started from the HOME Menu gets its play date here: the emulation itself only
+            // A game started from the HOME Menu gets its play date and time here: the emulation itself only
             // records the program it was started with, which is the HOME Menu.
-            Ryujinx.HLE.HOS.HomeMenuLibrary.Played = id =>
+            Ryujinx.HLE.HOS.HomeMenuLibrary.Played = (id, playTime) =>
             {
-                ApplicationLibrary.LoadAndSaveMetaData($"{id:x16}", metadata => metadata.UpdatePreGame());
+                ApplicationMetadata saved = ApplicationLibrary.LoadAndSaveMetaData($"{id:x16}", metadata => metadata.UpdatePostGame(playTime)).Value;
 
                 foreach (ApplicationData app in ViewModel.Applications.ToArray())
                 {
                     if (app.Id == id)
                     {
-                        app.LastPlayed = DateTime.UtcNow;
+                        app.LastPlayed = saved.LastPlayed;
+                        app.TimePlayed = saved.TimePlayed;
                     }
                 }
             };

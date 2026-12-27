@@ -412,6 +412,28 @@ namespace Ryujinx.HLE.HOS.Services.Settings
             return ResultCode.Success;
         }
 
+        [CommandCmif(55)]
+        // GetWirelessCertificationFileSize() -> u64
+        public ResultCode GetWirelessCertificationFileSize(ServiceCtx context)
+        {
+            context.ResponseData.Write((ulong)WirelessCertification.File.Length);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(56)]
+        // GetWirelessCertificationFile() -> (u64, buffer<bytes, 6>)
+        public ResultCode GetWirelessCertificationFile(ServiceCtx context)
+        {
+            byte[] file = WirelessCertification.File;
+            int size = (int)Math.Min((ulong)file.Length, context.Request.ReceiveBuff[0].Size);
+
+            context.Memory.Write(context.Request.ReceiveBuff[0].Position, file.AsSpan(0, size));
+            context.ResponseData.Write((ulong)size);
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(60)]
         // IsUserSystemClockAutomaticCorrectionEnabled() -> bool
         public ResultCode IsUserSystemClockAutomaticCorrectionEnabled(ServiceCtx context)

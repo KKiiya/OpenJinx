@@ -696,7 +696,12 @@ namespace Ryujinx.Ava.Systems
         // MUST be public to inherit from IDisposable
         public void Dispose()
         {
-            if (Device.Processes != null)
+            if (HomeMenuStatus.Running)
+            {
+                // The timer here ran for the whole session, with the HOME Menu and every game started from it.
+                HomeMenuLibrary.SavePlayTime();
+            }
+            else if (Device.Processes != null)
             {
                 MainWindowViewModel.UpdateGameMetadata(Device.Processes.ActiveApplication?.ProgramIdText, 
                     _playTimer.Elapsed);
