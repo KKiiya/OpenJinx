@@ -28,6 +28,9 @@ namespace Ryujinx.Ava.Common
         private const string FlagFileName = "openpak_patchnote_version";
         private const string LatestReleaseUrl = "https://api.github.com/repos/KKiiya/Ryujinx-OpenPak/releases/latest";
 
+        /// <summary>The same notes, as a page for the browser.</summary>
+        public const string LatestReleasePage = "https://github.com/KKiiya/Ryujinx-OpenPak/releases/latest";
+
         private static string FlagPath => Path.Combine(AppDataManager.BaseDirPath, FlagFileName);
 
         // The base version (before any "+githash"), so the note isn't re-shown just because the
@@ -81,28 +84,41 @@ namespace Ryujinx.Ava.Common
         private const uint Accent = 0xFF3EE8C8;
         private const uint Divider = 0x33808080;
 
-        /// <summary>Shows the condensed patch notes as a modal dialog, then marks them seen.</summary>
-        public static async Task ShowAsync()
+        /// <summary>
+        /// Shows the notes of the latest GitHub release as a modal dialog, then marks them seen.
+        /// Without them (offline, or GitHub's request limit reached) nothing is shown or marked, so
+        /// the next launch tries again.
+        /// </summary>
+        /// <param name="beforeShow">Runs right before the dialog opens.</param>
+        /// <returns>False when the notes could not be loaded or shown.</returns>
+        public static async Task<bool> ShowAsync(Action beforeShow = null)
         {
             try
             {
-                (string title, string body, string url)? release = await FetchLatestReleaseAsync();
+                if (await FetchLatestReleaseAsync() is not { } release)
+                {
+                    return false;
+                }
+
+                beforeShow?.Invoke();
+
                 FAContentDialog dialog = new()
                 {
-                    Title = release?.title ?? LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_PatchNoteTitle],
-                    Content = release is { } latest ? BuildReleaseBody(latest.body, latest.url) : BuildBody(),
+                    Title = release.title,
+                    Content = BuildReleaseBody(release.body, release.url),
                     CloseButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_PatchNoteButton],
                 };
 
                 await ContentDialogHelper.ShowAsync(dialog);
+                MarkShown();
+
+                return true;
             }
             catch (Exception ex)
             {
                 Logger.Warning?.Print(LogClass.UI, $"[OpenPak] patch-note popup failed: {ex.Message}");
-            }
-            finally
-            {
-                MarkShown();
+
+                return false;
             }
         }
 
@@ -179,48 +195,6 @@ namespace Ryujinx.Ava.Common
             {
                 Content = root,
                 MaxHeight = 560,
-                HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            };
-        }
-
-        /// <summary>
-        /// Builds the notes panel. The localized body uses one line per feature; a line starting with
-        /// "## " opens a new version section (its remainder is the version label), any other non-empty
-        /// line is a feature bullet. Bodies without "## " markers render as a single section.
-        /// </summary>
-        private static ScrollViewer BuildBody()
-        {
-            SolidColorBrush accent = new(Accent);
-            SolidColorBrush divider = new(Divider);
-
-            StackPanel root = new() { Margin = new Thickness(2, 0, 2, 0) };
-            bool firstSection = true;
-
-            foreach (string line in LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_PatchNoteBody].Split('\n'))
-            {
-                string trimmed = line.Trim();
-
-                if (trimmed.Length == 0)
-                {
-                    continue;
-                }
-
-                if (trimmed.StartsWith("## ", StringComparison.Ordinal))
-                {
-                    root.Children.Add(BuildVersionHeader(trimmed[3..].Trim(), firstSection, accent, divider));
-                    firstSection = false;
-                }
-                else
-                {
-                    string bullet = trimmed.StartsWith("•", StringComparison.Ordinal) ? trimmed[1..].Trim() : trimmed;
-                    root.Children.Add(BuildBullet(bullet, accent));
-                }
-            }
-
-            return new ScrollViewer
-            {
-                Content = root,
-                MaxHeight = 420,
                 HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
             };
         }
