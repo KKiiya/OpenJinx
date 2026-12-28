@@ -26,10 +26,12 @@ using Ryujinx.SDL3.Common;
 using Ryujinx.OpenPak;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Ryujinx.Ava
@@ -221,7 +223,11 @@ namespace Ryujinx.Ava
                 .Register<FontAwesomeIconProvider>()
                 .Register<MaterialDesignIconProvider>();
 
-            return BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+            int exitCode = BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
+
+            EndProcess(exitCode);
+
+            return exitCode;
         }
 
         public static AppBuilder BuildAvaloniaApp() =>
@@ -558,6 +564,23 @@ namespace Ryujinx.Ava
                 Logger.Flush();
                 Exit();
             }
+        }
+
+        /// <summary>
+        /// Ends the process once every window is closed. Returning from Main is not enough: a thread of
+        /// the emulated console that did not stop would keep the process, and its hold on the
+        /// controllers, alive without a window.
+        /// </summary>
+        private static void EndProcess(int exitCode)
+        {
+            // In case the exit itself gets stuck, in a driver for example.
+            new Thread(() =>
+            {
+                Thread.Sleep(5000);
+                Process.GetCurrentProcess().Kill();
+            }) { Name = "GUI.ExitGuard", IsBackground = true }.Start();
+
+            Environment.Exit(exitCode);
         }
 
         internal static void Exit()
