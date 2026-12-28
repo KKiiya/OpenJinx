@@ -221,7 +221,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             {
                 if (!await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync())
                 {
-                    Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.OpenPakPatchNotes.LatestReleasePage);
+                    Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.OpenPakPatchNotes.ReleasePage);
                 }
             }
             catch (Exception) { /* ignore */ }
