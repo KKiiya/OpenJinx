@@ -167,6 +167,12 @@ namespace Ryujinx.Ava.Systems
                     Logger.Warning?.Print(LogClass.Application,
                         $"[OpenPak] Release {release.DisplayVersion} has no build for this platform.");
 
+                    // The macOS files arrive some minutes after the others: only say it when asked.
+                    if (!showVersionUpToDate)
+                    {
+                        return;
+                    }
+
                     await ContentDialogHelper.CreateWarningDialog(
                         LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_UpdateNoAsset],
                         OpenPakReleasesPage);
@@ -471,6 +477,32 @@ namespace Ryujinx.Ava.Systems
         {
             OpenPakUpdateChannel targetChannel = OpenPakUpdateSettings.EffectiveChannel;
 
+            try
+            {
+                if (await QueryOpenPakReleaseFromApiAsync(targetChannel) is { } release)
+                {
+                    return release;
+                }
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] GitHub API not available: {ex.Message}");
+            }
+
+            try
+            {
+                return await QueryOpenPakReleaseFromWebAsync(targetChannel);
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Release page not available: {ex.Message}");
+
+                return null;
+            }
+        }
+
+        private static async Task<OpenPakRelease> QueryOpenPakReleaseFromApiAsync(OpenPakUpdateChannel targetChannel)
+        {
             using HttpClient http = ConstructHttpClient();
             http.Timeout = TimeSpan.FromSeconds(10);
             http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
@@ -669,22 +701,6 @@ namespace Ryujinx.Ava.Systems
                 return new OpenPakRelease(channel, version, nightlyDate, nightlyRun, tag, displayVersion, null, null, null, null);
             }
 
-            string platform = OperatingSystem.IsWindows() ? "windows"
-                : OperatingSystem.IsLinux() ? "linux"
-                : "macos";
-
-            string[] arches = RuntimeInformation.OSArchitecture switch
-            {
-                Architecture.Arm64 => ["arm64", "aarch64"],
-                Architecture.X64 => ["x64", "amd64", "x86_64"],
-                _ => [],
-            };
-
-            if (OperatingSystem.IsMacOS() && arches.Length > 0)
-            {
-                arches = [.. arches, "universal"];
-            }
-
             string assetName = null;
             string assetUrl = null;
             string digest = null;
@@ -705,33 +721,47 @@ namespace Ryujinx.Ava.Systems
                     continue;
                 }
 
-                if (url is null || arches.Length == 0)
+                int preference = url is null ? 0 : AssetPreference(name);
+
+                if (preference > bestPreference)
                 {
-                    continue;
-                }
-
-                ArchiveKind kind = OpenPakArchiveKindFromUrl(name);
-
-                bool nameMatches = name.Contains(platform, StringComparison.OrdinalIgnoreCase) &&
-                    arches.Any(arch => name.Contains(arch, StringComparison.OrdinalIgnoreCase)) &&
-                    kind != ArchiveKind.Unknown &&
-                    (kind == ArchiveKind.AppImage) == (_appImagePath is not null);
-
-                if (nameMatches)
-                {
-                    int preference = OperatingSystem.IsWindows() && kind == ArchiveKind.Zip ? 2 : 1;
-
-                    if (preference > bestPreference)
-                    {
-                        assetName = name;
-                        assetUrl = url;
-                        digest = assetDigest;
-                        bestPreference = preference;
-                    }
+                    assetName = name;
+                    assetUrl = url;
+                    digest = assetDigest;
+                    bestPreference = preference;
                 }
             }
 
             return new OpenPakRelease(channel, version, nightlyDate, nightlyRun, tag, displayVersion, assetName, assetUrl, digest, checksumUrl);
+        }
+
+        /// <returns>0 for a file that is not for this computer, otherwise higher for the better one</returns>
+        private static int AssetPreference(string name)
+        {
+            string platform = OperatingSystem.IsWindows() ? "windows"
+                : OperatingSystem.IsLinux() ? "linux"
+                : "macos";
+
+            string[] arches = RuntimeInformation.OSArchitecture switch
+            {
+                Architecture.Arm64 => ["arm64", "aarch64"],
+                Architecture.X64 => ["x64", "amd64", "x86_64"],
+                _ => [],
+            };
+
+            if (OperatingSystem.IsMacOS() && arches.Length > 0)
+            {
+                arches = [.. arches, "universal"];
+            }
+
+            ArchiveKind kind = OpenPakArchiveKindFromUrl(name);
+
+            bool matches = name.Contains(platform, StringComparison.OrdinalIgnoreCase) &&
+                arches.Any(arch => name.Contains(arch, StringComparison.OrdinalIgnoreCase)) &&
+                kind != ArchiveKind.Unknown &&
+                (kind == ArchiveKind.AppImage) == (_appImagePath is not null);
+
+            return !matches ? 0 : OperatingSystem.IsWindows() && kind == ArchiveKind.Zip ? 2 : 1;
         }
 
         private static async Task DownloadAndInstallOpenPakReleaseAsync(OpenPakRelease release)
@@ -750,6 +780,10 @@ namespace Ryujinx.Ava.Systems
             try
             {
                 await UpdateRyujinx(release.AssetUrl, checksum);
+            }
+            catch (OperationCanceledException)
+            {
+                Logger.Info?.Print(LogClass.Application, "[OpenPak] Update cancelled.");
             }
             catch (InvalidDataException ex)
             {
@@ -800,26 +834,9 @@ namespace Ryujinx.Ava.Systems
                     return null;
                 }
 
-                string contents = await response.Content.ReadAsStringAsync();
-
-                foreach (string line in contents.Split('\n'))
+                foreach ((string name, string hash) in ReadChecksums(await response.Content.ReadAsStringAsync()))
                 {
-                    string trimmed = line.Trim();
-                    if (trimmed.Length == 0)
-                    {
-                        continue;
-                    }
-
-                    string[] parts = trimmed.Split((char[])null, 2, StringSplitOptions.RemoveEmptyEntries);
-                    if (parts.Length != 2)
-                    {
-                        continue;
-                    }
-
-                    string name = parts[1].Trim().TrimStart('*');
-                    string hash = parts[0].Trim().ToLowerInvariant();
-
-                    if (name.Equals(release.AssetName, StringComparison.OrdinalIgnoreCase) && IsSha256(hash))
+                    if (name.Equals(release.AssetName, StringComparison.OrdinalIgnoreCase))
                     {
                         return hash;
                     }
@@ -831,6 +848,19 @@ namespace Ryujinx.Ava.Systems
             }
 
             return null;
+        }
+
+        private static IEnumerable<(string Name, string Hash)> ReadChecksums(string contents)
+        {
+            foreach (string line in contents.Split('\n'))
+            {
+                string[] parts = line.Trim().Split((char[])null, 2, StringSplitOptions.RemoveEmptyEntries);
+
+                if (parts.Length == 2 && IsSha256(parts[0]))
+                {
+                    yield return (parts[1].Trim().TrimStart('*'), parts[0].ToLowerInvariant());
+                }
+            }
         }
 
         private static bool IsSha256(string value)

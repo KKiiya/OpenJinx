@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using FluentAvalonia.UI.Controls;
+using FluentAvalonia.UI.Windowing;
 using Gommon;
 using Ryujinx.Ava.Common.Locale;
 using Ryujinx.Ava.UI.Helpers;
@@ -22,6 +23,7 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace Ryujinx.Ava.Systems
@@ -32,6 +34,9 @@ namespace Ryujinx.Ava.Systems
         private static readonly string _updateDir = Path.Combine(Path.GetTempPath(), "Ryujinx", "update");
         private static readonly string _updateExtractDir = Path.Combine(_updateDir, "extracted");
         private static readonly string _updatePublishDir = Path.Combine(_updateExtractDir, "publish");
+
+        // A download that receives nothing for this long is given up.
+        private static readonly TimeSpan _downloadStallLimit = TimeSpan.FromSeconds(30);
 
         private static string _expectedUpdateSha256;
         private static bool _updateSuccessful;
@@ -138,13 +143,39 @@ namespace Ryujinx.Ava.Systems
                 XamlRoot = RyujinxApp.MainWindow,
             };
 
+            FATaskDialogButton cancelButton = new(LocaleManager.Instance[LocaleKeys.Common_Buttons_Cancel], FATaskDialogStandardResult.Cancel);
+            taskDialog.Buttons.Add(cancelButton);
+
+            using CancellationTokenSource cancellation = new();
             Exception downloadError = null;
+            bool finished = false;
+
+            // Any way of closing the dialog cancels the download, which then closes it. Once files are being
+            // replaced it stays until the end.
+            taskDialog.Closing += (_, args) =>
+            {
+                if (finished || _updateSuccessful)
+                {
+                    return;
+                }
+
+                args.Cancel = true;
+
+                if (cancelButton.IsEnabled)
+                {
+                    cancelButton.IsEnabled = false;
+                    cancellation.Cancel();
+                }
+            };
 
             taskDialog.Opened += async (_, _) =>
             {
                 try
                 {
-                    await DownloadUpdateAsync(taskDialog, downloadUrl, updateFile);
+                    await DownloadUpdateAsync(taskDialog, downloadUrl, updateFile, cancellation.Token);
+
+                    cancellation.Token.ThrowIfCancellationRequested();
+                    cancelButton.IsEnabled = false;
 
                     if (_archiveKind == ArchiveKind.AppImage && OperatingSystem.IsLinux())
                     {
@@ -158,13 +189,15 @@ namespace Ryujinx.Ava.Systems
                 catch (Exception ex)
                 {
                     downloadError = ex;
+                    finished = true;
 
-                    if (_archiveKind == ArchiveKind.AppImage)
+                    TryDeleteFile(updateFile);
+
+                    if (ex is not OperationCanceledException)
                     {
-                        TryDeleteFile(updateFile);
+                        Logger.Warning?.Print(LogClass.Application, $"Update failed: {ex.Message}");
                     }
 
-                    Logger.Warning?.Print(LogClass.Application, $"Update failed: {ex.Message}");
                     await Dispatcher.UIThread.InvokeAsync(() => taskDialog.Hide());
                 }
             };
@@ -281,27 +314,49 @@ namespace Ryujinx.Ava.Systems
             Environment.Exit(0);
         }
 
-        private static async Task DownloadUpdateAsync(FATaskDialog taskDialog, string downloadUrl, string updateFile)
+        private static async Task DownloadUpdateAsync(FATaskDialog taskDialog, string downloadUrl, string updateFile, CancellationToken cancelled)
+        {
+            using CancellationTokenSource stalled = CancellationTokenSource.CreateLinkedTokenSource(cancelled);
+
+            try
+            {
+                await DownloadUpdateAsync(taskDialog, downloadUrl, updateFile, stalled);
+            }
+            catch (OperationCanceledException) when (!cancelled.IsCancellationRequested)
+            {
+                throw new TimeoutException($"No data received for {_downloadStallLimit.TotalSeconds} seconds.");
+            }
+            finally
+            {
+                RyujinxApp.SetTaskbarProgress(FATaskBarProgressBarState.None);
+            }
+        }
+
+        private static async Task DownloadUpdateAsync(FATaskDialog taskDialog, string downloadUrl, string updateFile, CancellationTokenSource stalled)
         {
             using HttpClient client = ConstructHttpClient();
-            client.Timeout = TimeSpan.FromDays(1);
+            client.Timeout = Timeout.InfiniteTimeSpan;
 
-            using HttpResponseMessage response = await client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead);
+            stalled.CancelAfter(_downloadStallLimit);
+
+            using HttpResponseMessage response = await client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead, stalled.Token);
             response.EnsureSuccessStatusCode();
 
             long totalBytes = response.Content.Headers.ContentLength ?? -1;
             long writtenBytes = 0;
             int lastPercent = -1;
 
-            await using Stream remoteStream = await response.Content.ReadAsStreamAsync();
+            await using Stream remoteStream = await response.Content.ReadAsStreamAsync(stalled.Token);
             await using FileStream localStream = new(updateFile, FileMode.Create, FileAccess.Write, FileShare.None, 128 * 1024, useAsync: true);
             using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
 
             byte[] buffer = new byte[128 * 1024];
             int read;
 
-            while ((read = await remoteStream.ReadAsync(buffer)) > 0)
+            while ((read = await remoteStream.ReadAsync(buffer, stalled.Token)) > 0)
             {
+                stalled.CancelAfter(_downloadStallLimit);
+
                 await localStream.WriteAsync(buffer.AsMemory(0, read));
                 hash.AppendData(buffer, 0, read);
                 writtenBytes += read;
@@ -675,7 +730,7 @@ namespace Ryujinx.Ava.Systems
         {
             try
             {
-                foreach (string file in Directory.EnumerateFiles(_homeDir, "*.ryuold", SearchOption.AllDirectories))
+                foreach (string file in Directory.EnumerateFiles(_homeDir, "*.ryuold", SearchOption.TopDirectoryOnly))
                 {
                     try
                     {
