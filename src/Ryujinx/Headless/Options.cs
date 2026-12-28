@@ -429,6 +429,9 @@ namespace Ryujinx.Headless
         [Option("skip-user-profiles-manager", Required = false, Default = false, HelpText = "Enable skips the Profiles Manager popup during gameplay. Select the desired profile before starting the game")]
         public bool SkipUserProfilesManager { get; set; }
 
+        [Option("parental-controls-pin", Required = false, HelpText = "PIN of the parental controls, for a game they restrict. Without it the PIN is asked in the console.")]
+        public string ParentalControlsPin { get; set; }
+
         // Debug
 
         [Option("enable-gdb-stub", Required = false, Default = false, HelpText = "Enables the GDB stub so that a developer can attach a debugger to the emulated process.")]
