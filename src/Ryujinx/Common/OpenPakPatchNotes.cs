@@ -26,10 +26,13 @@ namespace Ryujinx.Ava.Common
     public static class OpenPakPatchNotes
     {
         private const string FlagFileName = "openpak_patchnote_version";
-        private const string LatestReleaseUrl = "https://api.github.com/repos/KKiiya/Ryujinx-OpenPak/releases/latest";
+        private const string ReleaseUrl = "https://api.github.com/repos/KKiiya/Ryujinx-OpenPak/releases/tags/";
+        private const string ReleasesPage = "https://github.com/KKiiya/Ryujinx-OpenPak/releases";
 
-        /// <summary>The same notes, as a page for the browser.</summary>
-        public const string LatestReleasePage = "https://github.com/KKiiya/Ryujinx-OpenPak/releases/latest";
+        /// <summary>The same notes, as a page for the browser. A build made by hand may have none.</summary>
+        public static string ReleasePage => Ryujinx.Common.ReleaseInformation.IsValid
+            ? $"{ReleasesPage}/tag/{ReleaseTag(CurrentVersion())}"
+            : ReleasesPage;
 
         private static string FlagPath => Path.Combine(AppDataManager.BaseDirPath, FlagFileName);
 
@@ -41,6 +44,14 @@ namespace Ryujinx.Ava.Common
             int plus = v.IndexOf('+');
 
             return plus >= 0 ? v[..plus] : v;
+        }
+
+        // As the workflows name them: v1.1.7, and nightly-1.1.7-20261228-8001 for 1.1.7-nightly.20261228.8001.
+        internal static string ReleaseTag(string version)
+        {
+            string[] parts = version.Split("-nightly.");
+
+            return parts.Length == 2 ? $"nightly-{parts[0]}-{parts[1].Replace('.', '-')}" : $"v{version}";
         }
 
         /// <summary>True when the running version's notes haven't been shown on this install yet.</summary>
@@ -85,8 +96,8 @@ namespace Ryujinx.Ava.Common
         private const uint Divider = 0x33808080;
 
         /// <summary>
-        /// Shows the notes of the latest GitHub release as a modal dialog, then marks them seen.
-        /// Without them (offline, or GitHub's request limit reached) nothing is shown or marked, so
+        /// Shows the notes of the GitHub release of this version as a modal dialog, then marks them seen.
+        /// Without them (offline, no such release, or GitHub's request limit reached) nothing is shown or marked, so
         /// the next launch tries again.
         /// </summary>
         /// <param name="beforeShow">Runs right before the dialog opens.</param>
@@ -95,7 +106,7 @@ namespace Ryujinx.Ava.Common
         {
             try
             {
-                if (await FetchLatestReleaseAsync() is not { } release)
+                if (await FetchReleaseAsync() is not { } release)
                 {
                     return false;
                 }
@@ -122,14 +133,14 @@ namespace Ryujinx.Ava.Common
             }
         }
 
-        private static async Task<(string title, string body, string url)?> FetchLatestReleaseAsync()
+        private static async Task<(string title, string body, string url)?> FetchReleaseAsync()
         {
             try
             {
                 using HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("Ryujinx-OpenPak");
                 http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
-                using HttpResponseMessage response = await http.GetAsync(LatestReleaseUrl);
+                using HttpResponseMessage response = await http.GetAsync(ReleaseUrl + ReleaseTag(CurrentVersion()));
                 response.EnsureSuccessStatusCode();
                 using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 JsonElement root = document.RootElement;
