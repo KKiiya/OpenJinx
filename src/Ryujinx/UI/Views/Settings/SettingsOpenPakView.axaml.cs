@@ -213,19 +213,7 @@ namespace Ryujinx.Ava.UI.Views.Settings
             _history.Clear();
             foreach (OpenPakApi.HistoryItem h in merged)
             {
-                byte[] icon = null;
-                if (!string.IsNullOrEmpty(h.IconBase64))
-                {
-                    try { icon = Convert.FromBase64String(h.IconBase64); } catch { /* ignore */ }
-                }
-
-                _history.Add(new OpenPakHistoryModel
-                {
-                    Name = h.Name,
-                    Icon = icon,
-                    PlayedText = FormatPlayed(h.Seconds),
-                    LastText = FormatLast(h.LastPlayed),
-                });
+                _history.Add(OpenPakHistoryModel.Create(h, FormatPlayed(h.Seconds), FormatLast(h.LastPlayed)));
             }
 
             NoHistoryText.IsVisible = _history.Count == 0;

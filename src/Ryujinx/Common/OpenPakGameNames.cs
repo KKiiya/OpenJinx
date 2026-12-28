@@ -3,6 +3,7 @@ using Ryujinx.Ava.Systems;
 using Ryujinx.Ava.Systems.AppLibrary;
 using System;
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Linq;
 
 namespace Ryujinx.Ava.Common
@@ -85,7 +86,14 @@ namespace Ryujinx.Ava.Common
 
             // Backstop for the games OpenPak actually serves. The compatibility list only knows
             // "Online", on the one game we most want named.
-            return _openpakTitles.TryGetValue(titleId, out string known) ? known : null;
+            if (_openpakTitles.TryGetValue(titleId, out string known))
+            {
+                return known;
+            }
+
+            return ulong.TryParse(titleId, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong id)
+                ? OpenPakServiceCatalog.NameOf(id)
+                : null;
         }
 
         private static readonly System.Collections.Generic.Dictionary<string, string> _openpakTitles = new()
@@ -101,6 +109,12 @@ namespace Ryujinx.Ava.Common
             // of these read as plain "Online" in this list while the website named the game.
             ["0100c2500fc20000"] = "Splatoon 3",
             ["0100abd01785c000"] = "Portal 2",
+            // Played by friends, and in no other list. Read from their covers.
+            ["01001c70249b8000"] = "The Invincible",
+            ["010035101e1cc000"] = "PICO PARK 2",
+            ["0100354017668000"] = "A Little to the Left",
+            ["0100c090153b4000"] = "Crunchyroll",
+            ["0100e870163ca000"] = "Batman: Arkham Asylum",
         };
     }
 }

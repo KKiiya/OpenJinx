@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
@@ -22,6 +23,7 @@ namespace Ryujinx.Ava.Common
         private static readonly SemaphoreSlim RefreshLock = new(1, 1);
         private static readonly HttpClient Http = CreateHttpClient();
         private static Dictionary<string, ServiceListing> _listings = new(StringComparer.OrdinalIgnoreCase);
+        private static Dictionary<string, (string Name, string Art)> _titles = new(StringComparer.OrdinalIgnoreCase);
         private static ApplicationLibrary _library;
         private static Timer _timer;
         private static Func<bool> _visible;
@@ -54,6 +56,51 @@ namespace Ryujinx.Ava.Common
             return http;
         }
 
+        /// <summary>The name of a game in the catalogue, or null.</summary>
+        public static string NameOf(ulong titleId) => TitleOf(titleId).Name;
+
+        /// <summary>The cover of a game, or null when the site has none.</summary>
+        public static async Task<byte[]> DownloadArtAsync(ulong titleId)
+        {
+            Uri site = new(TitlesUrl);
+            string art = TitleOf(titleId).Art;
+
+            // The site has covers of many games that are not in its catalogue.
+            if (string.IsNullOrEmpty(art))
+            {
+                art = $"/titles/icon/{titleId:X16}";
+            }
+
+            // Only from the site of the catalogue itself.
+            if (!Uri.TryCreate(site, art, out Uri uri) ||
+                uri.GetLeftPart(UriPartial.Authority) != site.GetLeftPart(UriPartial.Authority))
+            {
+                return null;
+            }
+
+            using HttpRequestMessage request = new(HttpMethod.Get, uri);
+            request.Headers.Accept.ParseAdd("image/*");
+
+            using HttpResponseMessage response = await Http.SendAsync(request);
+
+            if (response.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+
+            response.EnsureSuccessStatusCode();
+
+            return response.Content.Headers.ContentLength > MaxBytes ? null : await response.Content.ReadAsByteArrayAsync();
+        }
+
+        private static (string Name, string Art) TitleOf(ulong titleId)
+        {
+            lock (Sync)
+            {
+                return _titles.GetValueOrDefault((titleId & ~0x1FFFUL).ToString("x16", CultureInfo.InvariantCulture));
+            }
+        }
+
         public static void Start(ApplicationLibrary library, Func<bool> visible = null)
         {
             if (_timer != null)
@@ -77,11 +124,12 @@ namespace Ryujinx.Ava.Common
                 if (!File.Exists(path) || new FileInfo(path).Length > MaxBytes)
                     return;
 
-                if (TryParseTitles(File.ReadAllText(path), out Dictionary<string, ServiceListing> parsed))
+                if (TryParseTitles(File.ReadAllText(path), out Dictionary<string, ServiceListing> parsed, out Dictionary<string, (string, string)> titles))
                 {
                     lock (Sync)
                     {
                         _listings = parsed;
+                        _titles = titles;
                     }
                 }
             }
@@ -216,12 +264,13 @@ namespace Ryujinx.Ava.Common
                     string body = await response.Content.ReadAsStringAsync();
                     if (body.Length > MaxBytes)
                         throw new InvalidDataException("Title catalog too large.");
-                    if (!TryParseTitles(body, out Dictionary<string, ServiceListing> parsed))
+                    if (!TryParseTitles(body, out Dictionary<string, ServiceListing> parsed, out Dictionary<string, (string, string)> titles))
                         throw new InvalidDataException("Invalid title catalog.");
 
                     lock (Sync)
                     {
                         _listings = parsed;
+                        _titles = titles;
                     }
 
                     SaveCache(body);
@@ -267,9 +316,13 @@ namespace Ryujinx.Ava.Common
             }
         }
 
-        private static bool TryParseTitles(string json, out Dictionary<string, ServiceListing> result)
+        private static bool TryParseTitles(
+            string json,
+            out Dictionary<string, ServiceListing> result,
+            out Dictionary<string, (string Name, string Art)> names)
         {
             result = new Dictionary<string, ServiceListing>(StringComparer.OrdinalIgnoreCase);
+            names = new Dictionary<string, (string Name, string Art)>(StringComparer.OrdinalIgnoreCase);
 
             try
             {
@@ -297,6 +350,9 @@ namespace Ryujinx.Ava.Common
                     bool available = status is "live" or "beta" or "alpha";
 
                     TryGetString(title, "backend", out string protocol);
+                    TryGetString(title, "name", out string name);
+                    TryGetString(title, "art_url", out string art);
+                    (string, string) info = (string.IsNullOrWhiteSpace(name) ? null : name.Trim(), art);
                     ServiceListing listing = new(
                         Version: string.Empty,
                         Protocol: protocol ?? string.Empty,
@@ -306,13 +362,19 @@ namespace Ryujinx.Ava.Common
                         Capabilities: new[] { "versions.any.v1" });
 
                     if (title.TryGetProperty("title_id", out JsonElement single) && single.ValueKind == JsonValueKind.String)
+                    {
                         AddTitleId(result, single.GetString(), listing);
+                        AddTitleId(names, single.GetString(), info);
+                    }
                     if (title.TryGetProperty("title_ids", out JsonElement ids) && ids.ValueKind == JsonValueKind.Array)
                     {
                         foreach (JsonElement id in ids.EnumerateArray())
                         {
                             if (id.ValueKind == JsonValueKind.String)
+                            {
                                 AddTitleId(result, id.GetString(), listing);
+                                AddTitleId(names, id.GetString(), info);
+                            }
                         }
                     }
                 }
@@ -322,18 +384,19 @@ namespace Ryujinx.Ava.Common
             catch
             {
                 result.Clear();
+                names.Clear();
                 return false;
             }
         }
 
-        private static void AddTitleId(Dictionary<string, ServiceListing> result, string raw, ServiceListing listing)
+        private static void AddTitleId<T>(Dictionary<string, T> result, string raw, T value)
         {
             string text = (raw ?? string.Empty).Trim();
             if (text.Length != 16 || !ulong.TryParse(text, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong id))
                 return;
 
             string baseId = (id & ~0x1FFFUL).ToString("x16", CultureInfo.InvariantCulture);
-            result[baseId] = listing;
+            result[baseId] = value;
         }
 
         private static bool TryGetString(JsonElement element, string name, out string value)
