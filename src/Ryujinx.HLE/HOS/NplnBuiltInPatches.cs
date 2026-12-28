@@ -5,7 +5,7 @@ using System.Collections.Generic;
 namespace Ryujinx.HLE.HOS
 {
     /// <summary>
-    /// [OpenPak] NPLN patches used when no signed catalog patch (see NplnPatchCatalog) is stored for a build.
+    /// [OpenPak] The NPLN patches, by build of the game.
     /// NPLN games carry their own TLS client, which only trusts Nintendo's servers: these make it accept
     /// the certificate of the OpenPak server, and its name. They do not check or change the game version.
     /// Only the loaded copy of the game changes. A build ID identifies one exact program.

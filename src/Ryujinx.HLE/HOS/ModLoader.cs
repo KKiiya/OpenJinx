@@ -927,15 +927,6 @@ namespace Ryujinx.HLE.HOS
                     count++;
                 }
 
-                // The signed catalog comes first for NPLN patches. A build it decides on never
-                // receives built-in bytes, even when its guards reject this image.
-                if (NplnPatchCatalog.TryApply(applicationId, nso, out bool catalogApplied))
-                {
-                    count += catalogApplied ? 1 : 0;
-
-                    continue;
-                }
-
                 if (NplnBuiltInPatches.TryApply(Convert.ToHexString(nso.BuildId).TrimEnd('0'), nso.Program))
                 {
                     count++;
