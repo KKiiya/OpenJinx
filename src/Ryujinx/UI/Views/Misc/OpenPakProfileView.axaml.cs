@@ -683,7 +683,6 @@ namespace Ryujinx.Ava.UI.Views.Misc
             {
                 SelectedFriendStatus.Text = gameName is null ? friend.StatusText : LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_DashboardPlayingFormat, gameName);
                 SelectedFriendGameInitial.Text = string.IsNullOrEmpty(gameName) ? "?" : gameName[..1].ToUpperInvariant();
-                SetSelectedFriendGameCover(friend.AppId);
             }
             else
             {
@@ -700,6 +699,11 @@ namespace Ryujinx.Ava.UI.Views.Misc
             _selectedProfileGameName = gameName ?? "";
             _selectedProfileImage = friend.Image;
             _selectedProfileIsFriend = true;
+            if (friend.IsOnline)
+            {
+                _ = SetSelectedFriendGameCover(pid, friend.AppId);
+            }
+
             SelectedFriendFavoriteButton.IsVisible = true;
             SelectedFriendAddButton.IsVisible = false;
             SelectedFriendCodeButton.IsEnabled = !string.IsNullOrWhiteSpace(friend.FriendCode);
@@ -767,7 +771,6 @@ namespace Ryujinx.Ava.UI.Views.Misc
             SelectedFriendGameInitial.Text = string.IsNullOrEmpty(player.GameName) ? "" : player.GameName[..1].ToUpperInvariant();
             SelectedFriendGameImage.Source = null;
             SelectedFriendGameImage.IsVisible = false;
-            SetSelectedFriendGameCover(player.TitleId);
 
             SelectedFriendFavoriteButton.IsVisible = false;
             SelectedFriendAddButton.Tag = pid;
@@ -786,6 +789,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             FriendProfileScroll.IsVisible = true;
             _selectedFriendHistory.Clear();
             NoSelectedFriendHistoryText.IsVisible = true;
+            _ = SetSelectedFriendGameCover(pid, player.TitleId);
             _ = LoadSelectedFriendHistory(pid);
         }
 
@@ -835,19 +839,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             ApplyProfileGameIcon(history);
             foreach (OpenPakApi.HistoryItem item in history)
             {
-                byte[] icon = null;
-                if (!string.IsNullOrEmpty(item.IconBase64))
-                {
-                    try { icon = Convert.FromBase64String(item.IconBase64); } catch { /* Ignore a missing or invalid cover. */ }
-                }
-
-                _selectedFriendHistory.Add(new OpenPakHistoryModel
-                {
-                    Name = string.IsNullOrWhiteSpace(item.Name) ? OpenPakGameNames.Resolve(item.TitleId) ?? item.TitleId : item.Name,
-                    Icon = icon,
-                    PlayedText = FormatPlayed(item.Seconds),
-                    LastText = FormatLast(item.LastPlayed),
-                });
+                _selectedFriendHistory.Add(OpenPakHistoryModel.Create(item, FormatPlayed(item.Seconds), FormatLast(item.LastPlayed)));
             }
 
             NoSelectedFriendHistoryText.IsVisible = _selectedFriendHistory.Count == 0;
@@ -891,18 +883,19 @@ namespace Ryujinx.Ava.UI.Views.Misc
             }
         }
 
-        private void SetSelectedFriendGameCover(string appId)
+        private async Task SetSelectedFriendGameCover(ulong pid, string appId)
         {
             try
             {
-                ApplicationLibrary library = RyujinxApp.MainWindow?.ApplicationLibrary;
-                if (library is null || !TryParseTitleId(appId, out ulong titleId))
+                if (!TryParseTitleId(appId, out ulong titleId))
                 {
                     return;
                 }
 
-                ApplicationData game = library.Applications.Items.FirstOrDefault(app => app.Id == titleId || app.IdBase == (titleId & ~0x1FFFUL));
-                if (game?.Icon is not { Length: > 0 } icon)
+                byte[] icon = await OpenPakGameIcons.GetAsync(titleId.ToString("x16"));
+
+                // Another profile, or another game, may be on screen by now.
+                if (icon is null || SelectedFriendRemoveButton.Tag is not ulong shown || shown != pid || _selectedProfileTitleId != appId)
                 {
                     return;
                 }
@@ -1622,19 +1615,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             _history.Clear();
             foreach (OpenPakApi.HistoryItem h in merged)
             {
-                byte[] icon = null;
-                if (!string.IsNullOrEmpty(h.IconBase64))
-                {
-                    try { icon = Convert.FromBase64String(h.IconBase64); } catch { /* ignore */ }
-                }
-
-                _history.Add(new OpenPakHistoryModel
-                {
-                    Name = h.Name,
-                    Icon = icon,
-                    PlayedText = FormatPlayed(h.Seconds),
-                    LastText = FormatLast(h.LastPlayed),
-                });
+                _history.Add(OpenPakHistoryModel.Create(h, FormatPlayed(h.Seconds), FormatLast(h.LastPlayed)));
             }
 
             NoAccountHistoryText.IsVisible = _history.Count == 0;

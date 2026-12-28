@@ -460,6 +460,11 @@ namespace Ryujinx.Ava.Common
                     name = game.Name;
                 }
 
+                if (string.IsNullOrEmpty(name))
+                {
+                    name = OpenPakGameNames.Resolve(titleId);
+                }
+
                 string lastPlayed = entry.LastPlayedAt > 0
                     ? DateTimeOffset.FromUnixTimeSeconds(entry.LastPlayedAt).UtcDateTime.ToString("o", CultureInfo.InvariantCulture)
                     : "";
