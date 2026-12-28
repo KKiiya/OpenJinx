@@ -18,8 +18,8 @@ namespace Ryujinx.Ava.UI.Helpers
     /// </summary>
     internal static class ParentalControlsPrompt
     {
-        /// <returns>True when the game may start</returns>
-        public static async Task<bool> ConfirmLaunchAsync(ApplicationData application)
+        /// <summary>Tells whether the parental controls keep a game from starting.</summary>
+        public static bool IsRestricted(ApplicationData application, RegionCode region, SystemLanguage language)
         {
             sbyte[] ratings = [];
 
@@ -36,10 +36,16 @@ namespace Ryujinx.Ava.UI.Helpers
                 }
             }
 
+            return ParentalControls.IsRatingRestricted(ratings, region, language);
+        }
+
+        /// <returns>True when the game may start</returns>
+        public static async Task<bool> ConfirmLaunchAsync(ApplicationData application)
+        {
             RegionCode region = (RegionCode)ConfigurationState.Instance.System.Region.Value;
             SystemLanguage language = (SystemLanguage)ConfigurationState.Instance.System.Language.Value;
 
-            if (!ParentalControls.IsRatingRestricted(ratings, region, language))
+            if (!IsRestricted(application, region, language))
             {
                 return true;
             }

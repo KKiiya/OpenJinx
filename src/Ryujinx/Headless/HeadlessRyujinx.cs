@@ -287,6 +287,11 @@ namespace Ryujinx.Headless
             GraphicsConfig.ShadersDumpPath = option.GraphicsShadersDumpPath;
             GraphicsConfig.EnableMacroHLE = !option.DisableMacroHLE;
 
+            if (!ConfirmParentalControls(option))
+            {
+                return;
+            }
+
             DriverUtilities.InitDriverConfig(option.BackendThreading == BackendThreading.Off);
 
             if (_inputConfiguration.OfType<StandardControllerInputConfig>()

@@ -212,6 +212,9 @@ namespace Ryujinx.Ava
             if (noGuiArg)
             {
                 HeadlessRyujinx.Entrypoint(args);
+
+                EndProcess(0);
+
                 return 0;
             }
 
