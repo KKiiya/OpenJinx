@@ -577,19 +577,48 @@ namespace Ryujinx.Ava
         private static void EndProcess(int exitCode)
         {
             // In case the exit itself gets stuck, in a driver for example.
-            new Thread(() =>
-            {
-                Thread.Sleep(5000);
-                Process.GetCurrentProcess().Kill();
-            }) { Name = "GUI.ExitGuard", IsBackground = true }.Start();
+            GuardExit("ending the process", TimeSpan.FromSeconds(5));
 
             Environment.Exit(exitCode);
         }
 
+        private static volatile string _exitStep;
+
+        /// <summary>
+        /// Ends the process by force if it is still there after <paramref name="limit"/>, and leaves a note
+        /// of the step that got stuck. For the way out only: there is no going back.
+        /// </summary>
+        internal static void GuardExit(string step, TimeSpan limit)
+        {
+            _exitStep = step;
+
+            new Thread(() =>
+            {
+                Thread.Sleep(limit);
+
+                try
+                {
+                    // Not in the log: it may be what is stuck.
+                    File.AppendAllText(Path.Combine(AppDataManager.BaseDirPath, "openpak_exit_stuck.txt"),
+                        $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {Version}: closed by force while {_exitStep}{Environment.NewLine}");
+                }
+                catch
+                {
+                    // The note is only a help.
+                }
+
+                Process.GetCurrentProcess().Kill();
+            }) { Name = "GUI.ExitGuard", IsBackground = true }.Start();
+        }
+
+        internal static void ExitStep(string step) => _exitStep = step;
+
         internal static void Exit()
         {
+            ExitStep("closing Discord");
             DiscordIntegrationModule.Exit();
 
+            ExitStep("closing the log");
             Logger.Shutdown();
         }
     }
