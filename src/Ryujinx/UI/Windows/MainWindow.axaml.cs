@@ -1730,17 +1730,24 @@ namespace Ryujinx.Ava.UI.Windows
 
             if (ViewModel.AppHost != null)
             {
+                // Time enough for the saves to reach the cloud, which waits up to 30 seconds.
+                Program.GuardExit("stopping the game", TimeSpan.FromSeconds(60));
+
                 ViewModel.AppHost.AppExit -= ViewModel.AppHost_AppExit;
                 ViewModel.AppHost.AppExit += (_, _) =>
                 {
+                    Program.ExitStep("waiting for the window");
+
                     ViewModel.AppHost = null;
 
                     Dispatcher.UIThread.Post(async () =>
                     {
                         MainContent = null;
 
+                        Program.ExitStep("uploading the saves");
                         await System.Threading.Tasks.Task.Run(() =>
                             Ryujinx.HLE.HOS.Services.Olsc.OlscHost.WaitForPending(System.TimeSpan.FromSeconds(30)));
+                        Program.ExitStep("uploading the play history");
                         await Ryujinx.Ava.Common.OpenPakHistorySync.PushAsync("window-close");
                         Ryujinx.Ava.Common.OpenPakHistorySync.StopPeriodicPush();
 
@@ -1754,16 +1761,20 @@ namespace Ryujinx.Ava.UI.Windows
                 return;
             }
 
+            Program.GuardExit("saving the settings", TimeSpan.FromSeconds(5));
+
             if (ConfigurationState.Instance.RememberWindowState)
             {
                 SaveWindowSizePosition();
             }
 
             ApplicationLibrary.CancelLoading();
+            Program.ExitStep("closing the controllers");
             InputManager.Dispose();
             _appLibraryAppsSubscription?.Dispose();
             Program.Exit();
 
+            Program.ExitStep("closing the windows");
             base.OnClosing(e);
         }
 

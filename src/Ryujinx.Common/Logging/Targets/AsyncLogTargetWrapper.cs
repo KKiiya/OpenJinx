@@ -111,7 +111,9 @@ namespace Ryujinx.Common.Logging.Targets
         {
             GC.SuppressFinalize(this);
             _messageQueue.CompleteAdding();
-            _messageThread.Join();
+
+            // A console with text selected in it stops every write until the selection ends.
+            _messageThread.Join(TimeSpan.FromSeconds(1));
         }
     }
 }
