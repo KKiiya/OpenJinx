@@ -47,7 +47,7 @@ namespace Ryujinx.Ava.Systems
                 return null;
             }
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] Newest {channel} release found without the GitHub API: {newest.Tag}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] Newest {channel} release found without the GitHub API: {newest.Tag}");
 
             return await ReadChecksumsAssetAsync(http, newest);
         }

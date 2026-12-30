@@ -132,11 +132,11 @@ namespace Ryujinx.Ava.Common
                 }
 
                 Logger.Info?.Print(LogClass.Application,
-                    $"[OpenPak][notif] in-game start — baseline {_knownRequests.Count} request(s), {friends.Count} friend(s), {_announcedGame.Count} in a game");
+                    $"[OpenJinx][notif] in-game start — baseline {_knownRequests.Count} request(s), {friends.Count} friend(s), {_announcedGame.Count} in a game");
             }
             catch (Exception ex)
             {
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak][notif] prime failed: {ex.Message}");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx][notif] prime failed: {ex.Message}");
             }
         }
 
@@ -288,7 +288,7 @@ namespace Ryujinx.Ava.Common
                 }
 
                 Logger.Debug?.Print(LogClass.Application,
-                    $"[OpenPak][notif] poll — {requests.Count} request(s), {friends.Count} friend(s) → {fresh.Count} new toast(s)");
+                    $"[OpenJinx][notif] poll — {requests.Count} request(s), {friends.Count} friend(s) → {fresh.Count} new toast(s)");
 
                 if (fresh.Count > 0)
                 {
@@ -303,7 +303,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak][notif] poll failed: {ex.Message}");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx][notif] poll failed: {ex.Message}");
             }
         }
 

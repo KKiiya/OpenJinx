@@ -171,7 +171,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             bool ok = await OpenPakSession.EnsureAsync(uid);
             if (!ok)
             {
-                Logger.Warning?.Print(LogClass.ServiceAcc, "[OpenPak] account: sign-in did not complete; the title receives the offline answer");
+                Logger.Warning?.Print(LogClass.ServiceAcc, "[OpenJinx] account: sign-in did not complete; the title receives the offline answer");
             }
         }
 
@@ -214,7 +214,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             byte[] tokenData = Encoding.ASCII.GetBytes(token);
             if (tokenData.Length > 0 && bufferSize <= (ulong)tokenData.Length)
             {
-                Logger.Warning?.Print(LogClass.ServiceAcc, $"[OpenPak] id_token is {tokenData.Length} bytes, guest buffer is {bufferSize}");
+                Logger.Warning?.Print(LogClass.ServiceAcc, $"[OpenJinx] id_token is {tokenData.Length} bytes, guest buffer is {bufferSize}");
                 return ResultCode.InvalidIdTokenCacheBufferSize;
             }
 
@@ -284,7 +284,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 context.OutputPointerBufferAddress, context.OutputPointerBufferSize);
             if (result != ResultCode.Success)
             {
-                Logger.Warning?.Print(LogClass.ServiceAcc, "[OpenPak account cache] Invalid output buffers.");
+                Logger.Warning?.Print(LogClass.ServiceAcc, "[OpenJinx account cache] Invalid output buffers.");
                 return result;
             }
 
@@ -300,7 +300,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
             context.ResponseData.Write(NetworkServiceAccountIdFor(context));
             Logger.Info?.Print(LogClass.ServiceAcc,
-                $"[OpenPak account cache] Returned 0x68-byte user base; country {(country.Length == 2 ? "set" : "empty")}.");
+                $"[OpenJinx account cache] Returned 0x68-byte user base; country {(country.Length == 2 ? "set" : "empty")}.");
             return ResultCode.Success;
         }
 

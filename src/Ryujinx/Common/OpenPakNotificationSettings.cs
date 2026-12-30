@@ -56,7 +56,7 @@ namespace Ryujinx.Ava.Common
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] could not persist notification setting: {ex.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] could not persist notification setting: {ex.Message}");
                 }
             }
         }

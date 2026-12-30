@@ -56,7 +56,7 @@ namespace Ryujinx.HLE.HOS
 
             if (matches > 1)
             {
-                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] NPLN: build {buildId} left as it is, {matches} places look like the certificate option");
+                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] NPLN: build {buildId} left as it is, {matches} places look like the certificate option");
 
                 return false;
             }
@@ -64,7 +64,7 @@ namespace Ryujinx.HLE.HOS
             uint flag = code[found] & 0x1F;
             code[found] = MovW0One | flag;
 
-            Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] NPLN: certificate option found at 0x{textOffset + found * sizeof(uint):X} in build {buildId}, patch applied");
+            Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] NPLN: certificate option found at 0x{textOffset + found * sizeof(uint):X} in build {buildId}, patch applied");
 
             return true;
         }

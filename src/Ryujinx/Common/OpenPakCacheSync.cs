@@ -28,7 +28,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] cache skip read failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] cache skip read failed: {ex.Message}");
             }
 
             return false;
@@ -42,7 +42,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] cache skip persist failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] cache skip persist failed: {ex.Message}");
             }
         }
 

@@ -1933,7 +1933,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] avatar decode failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] avatar decode failed: {ex.Message}");
                 ReportAvatarImage.IsVisible = false;
                 ReportInitialText.IsVisible = true;
             }
@@ -2019,7 +2019,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
                 _ => LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_NxProfileElReporteNoSePudo, error),
             };
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] report refused: {error}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] report refused: {error}");
             ShowStatus(ModalReportStatus, message, false);
         }
 

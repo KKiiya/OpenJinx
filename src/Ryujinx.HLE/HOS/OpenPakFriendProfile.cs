@@ -91,7 +91,7 @@ namespace Ryujinx.HLE.HOS
                     ShowDetail(device, turn, friend.Status > 0 ? friend.Detail : "");
                     ShowDecoration(device, pid, friend.Decoration);
 
-                    Logger.Info?.Print(LogClass.Application, $"[OpenPak] friend page: banner of 0x{pid:X} ({friend.Badges?.Length ?? 0} badge(s), colour \"{friend.Color}\", {banner.Count} picture(s))");
+                    Logger.Info?.Print(LogClass.Application, $"[OpenJinx] friend page: banner of 0x{pid:X} ({friend.Badges?.Length ?? 0} badge(s), colour \"{friend.Color}\", {banner.Count} picture(s))");
 
                     // A still one: given until the applet has made its texture (it makes it only
                     // when it draws the page: later on a slow machine, after the 12 seconds the
@@ -125,7 +125,7 @@ namespace Ryujinx.HLE.HOS
 
                         if (given == 0)
                         {
-                            Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend page: the banner texture of 0x{pid:X} never appeared");
+                            Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend page: the banner texture of 0x{pid:X} never appeared");
                         }
                     }
 
@@ -142,7 +142,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend page: banner not painted: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend page: banner not painted: {e.Message}");
                 }
             });
         }
@@ -253,7 +253,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] notification: nameplate of 0x{pid:X} not shown: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] notification: nameplate of 0x{pid:X} not shown: {e.Message}");
                 }
             });
         }
@@ -385,7 +385,7 @@ namespace Ryujinx.HLE.HOS
 
                     frames ??= [(new byte[Side * Side * 4], 0)];
 
-                    Logger.Info?.Print(LogClass.Application, $"[OpenPak] friend page: decoration of 0x{pid:X}: {(address.Length == 0 ? "none" : $"{frames.Count} picture(s)")}");
+                    Logger.Info?.Print(LogClass.Application, $"[OpenJinx] friend page: decoration of 0x{pid:X}: {(address.Length == 0 ? "none" : $"{frames.Count} picture(s)")}");
 
                     // the first one until the applet has made its texture (kept in its memory),
                     // then the animation straight away
@@ -412,7 +412,7 @@ namespace Ryujinx.HLE.HOS
 
                         if (Environment.TickCount64 >= until)
                         {
-                            Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend page: the decoration texture of 0x{pid:X} never appeared");
+                            Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend page: the decoration texture of 0x{pid:X} never appeared");
                             return;
                         }
 
@@ -431,7 +431,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend page: decoration not painted: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend page: decoration not painted: {e.Message}");
                 }
                 finally
                 {
@@ -489,7 +489,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend page: detail not painted: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend page: detail not painted: {e.Message}");
                 }
             });
         }
@@ -596,7 +596,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] own page: banner not animated: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] own page: banner not animated: {e.Message}");
                 }
             });
         }
@@ -1065,7 +1065,7 @@ namespace Ryujinx.HLE.HOS
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] banner picture not fetched: {e.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] banner picture not fetched: {e.Message}");
 
                 return null;
             }
@@ -1120,7 +1120,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] banner picture not read: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] banner picture not read: {e.Message}");
                 }
             }
 

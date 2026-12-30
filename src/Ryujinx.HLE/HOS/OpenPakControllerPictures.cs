@@ -73,7 +73,7 @@ namespace Ryujinx.HLE.HOS
                     }
                     catch (Exception e)
                     {
-                        Logger.Warning?.Print(LogClass.Application, $"[OpenPak] button symbols left as they are: {e.Message}");
+                        Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] button symbols left as they are: {e.Message}");
                     }
                 }
 
@@ -103,7 +103,7 @@ namespace Ryujinx.HLE.HOS
                     }
                 }
 
-                Logger.Notice.Print(LogClass.Application, $"[OpenPak] controller picture: {style}, {written} texture(s) rewritten");
+                Logger.Notice.Print(LogClass.Application, $"[OpenJinx] controller picture: {style}, {written} texture(s) rewritten");
             }
         }
 
@@ -142,7 +142,7 @@ namespace Ryujinx.HLE.HOS
                     process.CpuMemory.Write(imageBase + at, becomes);
                 }
 
-                Logger.Info?.Print(LogClass.Loader, "[OpenPak] overlay applet: \"Joy-Con attached\" effect allowed in the dock");
+                Logger.Info?.Print(LogClass.Loader, "[OpenJinx] overlay applet: \"Joy-Con attached\" effect allowed in the dock");
             }
             catch (Exception)
             {

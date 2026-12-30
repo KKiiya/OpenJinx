@@ -163,7 +163,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] NAT check failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] NAT check failed: {ex.Message}");
             }
 
             return result;
@@ -236,7 +236,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] probe {host}:{port} failed: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] probe {host}:{port} failed: {ex.Message}");
 
                 return (null, 0, "");
             }

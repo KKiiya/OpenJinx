@@ -290,7 +290,7 @@ namespace Ryujinx.Ava.Systems
                     catch (Exception ex)
                     {
                         Logger.Warning?.Print(LogClass.Application,
-                            $"[OpenPak] Delayed relaunch failed ({ex.Message}); starting directly.");
+                            $"[OpenJinx] Delayed relaunch failed ({ex.Message}); starting directly.");
                     }
                 }
 
@@ -454,12 +454,12 @@ namespace Ryujinx.Ava.Systems
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Could not delete temporary update file: {ex.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Could not delete temporary update file: {ex.Message}");
                     return;
                 }
             }
 
-            Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Could not delete temporary update file: {path}");
+            Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Could not delete temporary update file: {path}");
         }
 
         private static void InstallUpdate(FATaskDialog taskDialog, string updateFile)
@@ -700,7 +700,7 @@ namespace Ryujinx.Ava.Systems
                     Directory.CreateDirectory(Path.Combine(dest, dirName));
 
                     Logger.Info?.Print(LogClass.Application,
-                        "[OpenPak] Preserving the existing 'portable' folder; the update will not write into it.");
+                        "[OpenJinx] Preserving the existing 'portable' folder; the update will not write into it.");
 
                     continue;
                 }

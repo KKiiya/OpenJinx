@@ -750,7 +750,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
             {
                 if (length != 0 && (length > int.MaxValue || !context.Memory.IsRangeMapped(position, length)))
                 {
-                    Logger.Warning?.Print(LogClass.ServiceBsd, $"[OpenPak] receive buffer is not mapped va=0x{position:x} size=0x{length:x} -> EFAULT");
+                    Logger.Warning?.Print(LogClass.ServiceBsd, $"[OpenJinx] receive buffer is not mapped va=0x{position:x} size=0x{length:x} -> EFAULT");
                     return false;
                 }
 
@@ -759,7 +759,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
             }
             catch (Exception ex) when (ex is NullReferenceException || ex is InvalidMemoryRegionException)
             {
-                Logger.Warning?.Print(LogClass.ServiceBsd, $"[OpenPak] receive buffer is unreadable va=0x{position:x} size=0x{length:x} ({ex.GetType().Name}) -> EFAULT");
+                Logger.Warning?.Print(LogClass.ServiceBsd, $"[OpenJinx] receive buffer is unreadable va=0x{position:x} size=0x{length:x} ({ex.GetType().Name}) -> EFAULT");
                 return false;
             }
         }

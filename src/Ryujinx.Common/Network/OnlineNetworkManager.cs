@@ -128,6 +128,11 @@ namespace Ryujinx.Common.Network
                 ExternalNetworkClient.InvalidateCaches();
                 Logger.Info?.Print(LogClass.Application, $"[OpenJinx] Active online network switched to {DisplayName(kind)}");
 
+                if (kind == OnlineNetworkKind.OpenPak)
+                {
+                    _ = System.Threading.Tasks.Task.Run(Ryujinx.OpenPak.OpenPakBoot.Run);
+                }
+
                 try
                 {
                     ActiveNetworkChanged?.Invoke(kind);

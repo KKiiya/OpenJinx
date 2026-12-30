@@ -154,7 +154,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Lib
             // (Horizon.Dispose) terminates the process safely.
 
             Logger.Info?.Print(LogClass.Service,
-                "[OpenPak] applet 0x0100000000001009 requested ExitProcessAndReturn; stopping emulation to return to the launcher.");
+                "[OpenJinx] applet 0x0100000000001009 requested ExitProcessAndReturn; stopping emulation to return to the launcher.");
 
             context.Device.Processes.AppletExitRequested = true;
 

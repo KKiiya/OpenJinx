@@ -100,7 +100,7 @@ namespace Ryujinx.HLE.HOS
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] texts of {programId:X16} left as they are ({e.GetType().Name}: {e.Message})");
+                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] texts of {programId:X16} left as they are ({e.GetType().Name}: {e.Message})");
 
                 return baseStorage;
             }
@@ -264,7 +264,7 @@ namespace Ryujinx.HLE.HOS
                         changed[path] = Yaz0Encode(layout);
                     }
 
-                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] HOME Menu: OpenPak logo in {path} ({texture}) {(replaced ? "done" : "not done")}");
+                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] HOME Menu: OpenPak logo in {path} ({texture}) {(replaced ? "done" : "not done")}");
                 }
             }
 
@@ -293,11 +293,11 @@ namespace Ryujinx.HLE.HOS
                         changed[OpenPakFriendPage.NotificationArchive] = Yaz0Encode(notification);
                     }
 
-                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] friend notification: picture {(notification != null ? "enlarged" : "left as it is")}");
+                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] friend notification: picture {(notification != null ? "enlarged" : "left as it is")}");
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] friend notification left as it is: {e.Message}");
+                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] friend notification left as it is: {e.Message}");
                 }
             }
 
@@ -315,11 +315,11 @@ namespace Ryujinx.HLE.HOS
                         changed[OpenPakFriendPage.Archive] = Yaz0Encode(page);
                     }
 
-                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] friend page: banner and badges {(page != null ? "added" : "not added")}");
+                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] friend page: banner and badges {(page != null ? "added" : "not added")}");
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] friend page left as it is: {e.Message}");
+                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] friend page left as it is: {e.Message}");
                 }
             }
 
@@ -335,7 +335,7 @@ namespace Ryujinx.HLE.HOS
                     changed[ControllerLayout] = Yaz0Encode(layout);
                 }
 
-                Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] Controllers page: {replaced}/{pictures.Count} controller layer(s)");
+                Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] Controllers page: {replaced}/{pictures.Count} controller layer(s)");
             }
 
             // [OpenPak, HOME Menu themes] The pictures of the themes added to its themes page.
@@ -372,7 +372,7 @@ namespace Ryujinx.HLE.HOS
                 }
             }
 
-            Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] texts of {programId:X16}: {strings} string(s) in {changed.Count} file(s) name OpenPak, {Interlocked.Exchange(ref _systemUpdateHits, 0)} of the System Update page");
+            Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] texts of {programId:X16}: {strings} string(s) in {changed.Count} file(s) name OpenPak, {Interlocked.Exchange(ref _systemUpdateHits, 0)} of the System Update page");
 
             return builder.Build();
         }
@@ -457,7 +457,7 @@ namespace Ryujinx.HLE.HOS
 
                 if (width <= 0 || height <= 0 || gobLog2 < 0 || gobLog2 > 5)
                 {
-                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] texture {name}: unusable size {width}x{height} (gob {gobLog2})");
+                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] texture {name}: unusable size {width}x{height} (gob {gobLog2})");
                     return false;
                 }
 
@@ -466,7 +466,7 @@ namespace Ryujinx.HLE.HOS
 
                 if (sizeInfo.TotalSize != size)
                 {
-                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] texture {name}: {width}x{height} BC4 needs 0x{sizeInfo.TotalSize:X} bytes, texture has 0x{size:X}");
+                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] texture {name}: {width}x{height} BC4 needs 0x{sizeInfo.TotalSize:X} bytes, texture has 0x{size:X}");
                     return false;
                 }
 
@@ -738,7 +738,7 @@ namespace Ryujinx.HLE.HOS
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] themes page entries left as they are: {e.Message}");
+                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] themes page entries left as they are: {e.Message}");
 
                 return null;
             }
@@ -783,7 +783,7 @@ namespace Ryujinx.HLE.HOS
 
                 if (size != data.Length)
                 {
-                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] texture {name}: 0x{size:X} bytes, 0x{data.Length:X} given, left as it is");
+                    Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] texture {name}: 0x{size:X} bytes, 0x{data.Length:X} given, left as it is");
 
                     return false;
                 }
@@ -882,13 +882,13 @@ namespace Ryujinx.HLE.HOS
                     return storage;
                 }
 
-                Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] controller pictures: {style} in {replaced} archive(s)");
+                Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] controller pictures: {style} in {replaced} archive(s)");
 
                 return replaced > 0 ? builder.Build() : storage;
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenPak] controller pictures left as they are: {e.Message}");
+                Logger.Warning?.Print(LogClass.ModLoader, $"[OpenJinx] controller pictures left as they are: {e.Message}");
 
                 return storage;
             }

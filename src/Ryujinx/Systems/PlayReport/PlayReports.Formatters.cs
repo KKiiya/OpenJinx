@@ -469,7 +469,7 @@ namespace Ryujinx.Ava.Systems.PlayReport
             if (circuit.Length > 0)
             {
                 Logger.Debug?.Print(LogClass.Application,
-                    $"[OpenPak] race finished on {circuit} ({mode} {rule} {engine})");
+                    $"[OpenJinx] race finished on {circuit} ({mode} {rule} {engine})");
             }
 
             return DiscordIntegrationModule.PrepareMultilineRpcString(string.Join(" · ", header), "");

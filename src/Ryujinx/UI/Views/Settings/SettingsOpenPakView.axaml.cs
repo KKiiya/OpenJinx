@@ -102,12 +102,7 @@ namespace Ryujinx.Ava.UI.Views.Settings
             try
             {
                 OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
-                NetworkProviderCombo.SelectedIndex = active switch
-                {
-                    OnlineNetworkKind.Rustendo => 1,
-                    OnlineNetworkKind.Pando => 2,
-                    _ => 0,
-                };
+                NetworkProviderCombo.SelectedIndex = active == OnlineNetworkKind.Rustendo ? 1 : 0;
 
                 Color badgeColor = Color.Parse(OnlineNetworkManager.BadgeHexColor(active));
                 ActiveNetworkBadge.Background = new SolidColorBrush(Color.FromArgb(0x33, badgeColor.R, badgeColor.G, badgeColor.B));
@@ -128,12 +123,9 @@ namespace Ryujinx.Ava.UI.Views.Settings
                 return;
             }
 
-            OnlineNetworkKind selected = NetworkProviderCombo.SelectedIndex switch
-            {
-                1 => OnlineNetworkKind.Rustendo,
-                2 => OnlineNetworkKind.Pando,
-                _ => OnlineNetworkKind.OpenPak,
-            };
+            OnlineNetworkKind selected = NetworkProviderCombo.SelectedIndex == 1
+                ? OnlineNetworkKind.Rustendo
+                : OnlineNetworkKind.OpenPak;
 
             OnlineNetworkManager.SetActiveNetwork(selected);
             SyncNetworkSelector();

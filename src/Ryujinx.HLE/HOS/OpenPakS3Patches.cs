@@ -110,7 +110,7 @@ namespace Ryujinx.HLE.HOS
             }
 
             Logger.Info?.Print(LogClass.ModLoader,
-                $"[OpenPak] {patches.Length} built-in online patch(es) applied (build {buildId})");
+                $"[OpenJinx] {patches.Length} built-in online patch(es) applied (build {buildId})");
 
             return patches.Length;
         }

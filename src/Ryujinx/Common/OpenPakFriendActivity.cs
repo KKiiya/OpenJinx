@@ -147,7 +147,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] friend-activity publish failed: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] friend-activity publish failed: {ex.Message}");
             }
         }
     }

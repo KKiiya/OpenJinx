@@ -789,7 +789,7 @@ namespace Ryujinx.Ava.UI.Windows
 
                     if (!renamed.Wait(TimeSpan.FromSeconds(10)) || !renamed.Result.ok)
                     {
-                        Logger.Warning?.Print(LogClass.Application, $"[OpenPak] nickname from the HOME Menu refused: {(renamed.IsCompleted ? renamed.Result.message : "no answer")}");
+                        Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] nickname from the HOME Menu refused: {(renamed.IsCompleted ? renamed.Result.message : "no answer")}");
 
                         return false;
                     }
@@ -807,13 +807,13 @@ namespace Ryujinx.Ava.UI.Windows
 
                     if (!pictured.Wait(TimeSpan.FromSeconds(15)) || !pictured.Result)
                     {
-                        Logger.Warning?.Print(LogClass.Application, "[OpenPak] icon from the HOME Menu refused by the account.");
+                        Logger.Warning?.Print(LogClass.Application, "[OpenJinx] icon from the HOME Menu refused by the account.");
 
                         return false;
                     }
                 }
 
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] profile edited from the HOME Menu sent to the account (name {(name ?? "unchanged")}, icon {(image != null ? "new" : "unchanged")}).");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] profile edited from the HOME Menu sent to the account (name {(name ?? "unchanged")}, icon {(image != null ? "new" : "unchanged")}).");
 
                 return true;
             };
@@ -1437,7 +1437,7 @@ namespace Ryujinx.Ava.UI.Windows
                     }
                     catch (Exception ex)
                     {
-                        Logger.Warning?.Print(LogClass.UI, $"[OpenPak] patch-note popup failed: {ex.Message}");
+                        Logger.Warning?.Print(LogClass.UI, $"[OpenJinx] patch-note popup failed: {ex.Message}");
                     }
                 });
             }
@@ -1855,7 +1855,7 @@ namespace Ryujinx.Ava.UI.Windows
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] game folder not watched ({folder}): {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] game folder not watched ({folder}): {e.Message}");
                 }
             }
         }

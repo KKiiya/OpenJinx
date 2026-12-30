@@ -38,7 +38,7 @@ namespace Ryujinx.Ava.Common
 
             OvlnNotifications.Post(FriendOnlineTag, data);
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak][notif] console notification: friend {friendId:X} online");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx][notif] console notification: friend {friendId:X} online");
         }
 
         public static void FriendRequestReceived()
@@ -47,7 +47,7 @@ namespace Ryujinx.Ava.Common
             {
                 OvlnNotifications.Post(FriendRequestTag, user);
 
-                Logger.Info?.Print(LogClass.Application, "[OpenPak][notif] console notification: friend request received");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx][notif] console notification: friend request received");
             }
         }
 
@@ -65,7 +65,7 @@ namespace Ryujinx.Ava.Common
 
             OvlnNotifications.Post(FriendsOnlineTag, data);
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak][notif] console notification: {count} friend(s) online");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx][notif] console notification: {count} friend(s) online");
         }
 
         // The user bound to the OpenPak account, as the console writes a user (high half, then

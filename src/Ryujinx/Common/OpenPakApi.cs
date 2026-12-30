@@ -406,7 +406,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] history sync failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] history sync failed: {ex.Message}");
             }
 
             return result.Where(h => !OpenPakGames.IsSystemProgram(h.TitleId)).OrderByDescending(h => ParseHistoryTime(h.LastPlayed)).ToList();
@@ -521,7 +521,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend history failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend history failed: {ex.Message}");
             }
 
             history.Sort((a, b) => b.LastPlayed.CompareTo(a.LastPlayed));
@@ -625,7 +625,7 @@ namespace Ryujinx.Ava.Common
             catch (Exception ex)
             {
                 LastSocialReachable = false;
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] GetSocial failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] GetSocial failed: {ex.Message}");
             }
 
             return (friends, requests);
@@ -801,7 +801,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] RemoveFriend failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] RemoveFriend failed: {ex.Message}");
             }
         }
 
@@ -816,7 +816,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] SetFavorite failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] SetFavorite failed: {ex.Message}");
             }
         }
 
@@ -885,7 +885,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] GetGameInvitations failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] GetGameInvitations failed: {ex.Message}");
                 return null;
             }
         }
@@ -898,7 +898,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] DismissGameInvitation failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] DismissGameInvitation failed: {ex.Message}");
             }
         }
 
@@ -1076,7 +1076,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] SetProfileImage failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] SetProfileImage failed: {ex.Message}");
                 return false;
             }
         }

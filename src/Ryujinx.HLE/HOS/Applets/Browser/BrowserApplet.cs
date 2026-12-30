@@ -127,21 +127,21 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             lobbyParameter = lobbyParameter?.Split('\0')[0];
 
             Logger.Info?.Print(LogClass.ServiceAm,
-                $"[OpenPak][webapplet] created: title={_system.Device.Processes.ActiveApplication?.ProgramId:X16} version=0x{_commonArguments.AppletVersion:x8} shim={_shimKind} args={_arguments.Count} input=0x{webArguments.Length:X}");
+                $"[OpenJinx][webapplet] created: title={_system.Device.Processes.ActiveApplication?.ProgramId:X16} version=0x{_commonArguments.AppletVersion:x8} shim={_shimKind} args={_arguments.Count} input=0x{webArguments.Length:X}");
 
             if (!string.IsNullOrEmpty(initialUrl))
             {
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] initialUrl={initialUrl}");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] initialUrl={initialUrl}");
             }
 
             if (!string.IsNullOrEmpty(callbackUrl))
             {
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] callbackUrl={callbackUrl}");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] callbackUrl={callbackUrl}");
             }
 
             if (!string.IsNullOrEmpty(lobbyParameter))
             {
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] lobbyParameter={lobbyParameter}");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] lobbyParameter={lobbyParameter}");
             }
 
             foreach (BrowserArgument argument in _arguments)
@@ -162,7 +162,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                     value = value[..512] + "...";
                 }
 
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] arg {argument.Type} (0x{(ushort)argument.Type:X}): {value}");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] arg {argument.Type} (0x{(ushort)argument.Type:X}): {value}");
             }
             if (_shimKind == ShimKind.Web && _commonArguments.AppletVersion >= 0x80000 &&
                 IsPokemonTermsTitle(_system.Device.Processes.ActiveApplication?.ProgramId) &&
@@ -235,7 +235,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             }
 
             Logger.Info?.Print(LogClass.ServiceAm,
-                $"[OpenPak][webapplet] answering shim={_shimKind} result={responseDescription} response=0x{response.Length:X} bytes");
+                $"[OpenJinx][webapplet] answering shim={_shimKind} result={responseDescription} response=0x{response.Length:X} bytes");
 
             _normalSession.Push(response);
 
@@ -271,10 +271,10 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] web view failed: {ex.GetType().Name}: {ex.Message}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] web view failed: {ex.GetType().Name}: {ex.Message}");
             }
 
-            Logger.Info?.Print(LogClass.ServiceAm, "[OpenPak][webapplet] no web view available, using the host browser");
+            Logger.Info?.Print(LogClass.ServiceAm, "[OpenJinx][webapplet] no web view available, using the host browser");
 
             try
             {
@@ -284,7 +284,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] could not open host browser: {ex.Message}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] could not open host browser: {ex.Message}");
 
                 return false;
             }
@@ -400,12 +400,12 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
 
                 if (IsExitRequested())
                 {
-                    Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] bridge cancelled before opening shim={shimKind}");
+                    Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] bridge cancelled before opening shim={shimKind}");
                 }
                 else if (page.Status != 200 || page.BodyBytes.Length == 0)
                 {
                     Logger.Warning?.Print(LogClass.ServiceAm,
-                        $"[OpenPak][webapplet] bridge page {upstreamHost}{upstreamPathAndQuery} unavailable (status {page.Status}); falling back");
+                        $"[OpenJinx][webapplet] bridge page {upstreamHost}{upstreamPathAndQuery} unavailable (status {page.Status}); falling back");
                 }
                 else
                 {
@@ -426,19 +426,19 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                     if (!IsExitRequested())
                     {
                         Logger.Info?.Print(LogClass.ServiceAm,
-                            $"[OpenPak][webapplet] bridge opened {shimKind} page {upstreamHost}{upstreamPathAndQuery} at {server.LocalUrl} (screenshot={screenshot?.Length ?? 0} bytes)");
+                            $"[OpenJinx][webapplet] bridge opened {shimKind} page {upstreamHost}{upstreamPathAndQuery} at {server.LocalUrl} (screenshot={screenshot?.Length ?? 0} bytes)");
 
                         result = await RunPageAsync(_system, _callerPid, $"OpenPak {shimKind}", server, GetPageArguments(), TimeSpan.FromMinutes(10));
 
                         Logger.Info?.Print(LogClass.ServiceAm, result == null
-                            ? $"[OpenPak][webapplet] bridge not opened or timed out shim={shimKind}"
-                            : $"[OpenPak][webapplet] bridge result shim={shimKind} result={result.Result} service={result.Service} id={result.Id}");
+                            ? $"[OpenJinx][webapplet] bridge not opened or timed out shim={shimKind}"
+                            : $"[OpenJinx][webapplet] bridge result shim={shimKind} result={result.Result} service={result.Service} id={result.Id}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] bridge failed: {ex.GetType().Name}: {ex.Message}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] bridge failed: {ex.GetType().Name}: {ex.Message}");
             }
             finally
             {
@@ -458,7 +458,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             }
 
             Logger.Info?.Print(LogClass.ServiceAm,
-                $"[OpenPak][webapplet] answering shim={shimKind} result=bridge response=0x{response.Length:X} bytes");
+                $"[OpenJinx][webapplet] answering shim={shimKind} result=bridge response=0x{response.Length:X} bytes");
 
             _normalSession.Push(response);
             AppletStateChanged?.Invoke(this, null);
@@ -695,7 +695,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                 if (page.Status != 200 || page.BodyBytes.Length == 0)
                 {
                     Logger.Warning?.Print(LogClass.ServiceAm,
-                        $"[OpenPak][webapplet] shop page {UpstreamHost}{UpstreamPath} unavailable (status {page.Status})");
+                        $"[OpenJinx][webapplet] shop page {UpstreamHost}{UpstreamPath} unavailable (status {page.Status})");
                     return;
                 }
 
@@ -712,7 +712,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                     token);
 
                 Logger.Info?.Print(LogClass.ServiceAm,
-                    $"[OpenPak][webapplet] opened Shop page {UpstreamHost}{UpstreamPath} at {server.LocalUrl} (token={(string.IsNullOrEmpty(token) ? "none" : "present")})");
+                    $"[OpenJinx][webapplet] opened Shop page {UpstreamHost}{UpstreamPath} at {server.LocalUrl} (token={(string.IsNullOrEmpty(token) ? "none" : "present")})");
 
                 setCancelPage(server.RequestCancel);
 
@@ -720,8 +720,8 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
 
                 Logger.Info?.Print(LogClass.ServiceAm,
                     result == null
-                        ? "[OpenPak][webapplet] Shop not opened or timed out"
-                        : $"[OpenPak][webapplet] Shop closed result={result.Result}");
+                        ? "[OpenJinx][webapplet] Shop not opened or timed out"
+                        : $"[OpenJinx][webapplet] Shop closed result={result.Result}");
 
                 // Like the console: what was chosen in the shop is downloaded once the shop has closed.
                 foreach ((string taskId, string titleId) in server.ShopDownloads)
@@ -732,7 +732,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             catch (Exception ex)
             {
                 Logger.Warning?.Print(LogClass.ServiceAm,
-                    $"[OpenPak][webapplet] Shop bridge failed: {ex.GetType().Name}: {ex.Message}");
+                    $"[OpenJinx][webapplet] Shop bridge failed: {ex.GetType().Name}: {ex.Message}");
             }
             finally
             {

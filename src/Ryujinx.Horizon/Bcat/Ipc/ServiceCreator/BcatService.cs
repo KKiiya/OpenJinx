@@ -30,7 +30,7 @@ namespace Ryujinx.Horizon.Bcat.Ipc
             deliveryCacheProgressService = new DeliveryCacheProgressService();
 
             Ryujinx.Common.Logging.Logger.Info?.Print(Ryujinx.Common.Logging.LogClass.ServiceBcat,
-                $"[OpenPak] RequestSyncDeliveryCacheWithDirectoryName(\"{directoryName}\") -> synchronisation consideree comme terminee");
+                $"[OpenJinx] RequestSyncDeliveryCacheWithDirectoryName(\"{directoryName}\") -> synchronisation consideree comme terminee");
 
             return Result.Success;
         }

@@ -1101,7 +1101,7 @@ namespace Ryujinx.Graphics.Vulkan
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.Gpu, $"[OpenPak] Vulkan {what} dispose failed: {ex.GetType().Name}");
+                    Logger.Warning?.Print(LogClass.Gpu, $"[OpenJinx] Vulkan {what} dispose failed: {ex.GetType().Name}");
                 }
             }
 

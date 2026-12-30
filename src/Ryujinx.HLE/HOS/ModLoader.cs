@@ -117,7 +117,7 @@ namespace Ryujinx.HLE.HOS
             if (_rejectedMods.Count > 0)
             {
                 Logger.Warning?.Print(LogClass.ModLoader,
-                    $"[OpenPak] Application {applicationId:X16} : {_rejectedMods.Count} mod(s) IGNORE(S) — {string.Join(", ", _rejectedMods)}");
+                    $"[OpenJinx] Application {applicationId:X16} : {_rejectedMods.Count} mod(s) IGNORE(S) — {string.Join(", ", _rejectedMods)}");
             }
         }
 

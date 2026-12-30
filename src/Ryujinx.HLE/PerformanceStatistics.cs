@@ -137,7 +137,7 @@ namespace Ryujinx.HLE
 
                 /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                 Logger.Info?.Print(LogClass.Emulation,
-                    $"[OpenPak][perf] fps={averageRate:0.0} min={minRate:0.0} frame={frameTimeMs:0.0}ms fifo={GetFifoPercent():0.0}% cpuCores={cpuCores:0.00} " +
+                    $"[OpenJinx][perf] fps={averageRate:0.0} min={minRate:0.0} frame={frameTimeMs:0.0}ms fifo={GetFifoPercent():0.0}% cpuCores={cpuCores:0.00} " +
                     $"gc={gc0 - _reportGc0}/{gc1 - _reportGc1}/{gc2 - _reportGc2} gcPause={gcPauseMs:0.0}ms heap={heapMb:0}MiB " +
                     $"pipes={snapshot.GraphicsPipelines}/{snapshot.GraphicsPipelineMs:0.0}ms(max {snapshot.GraphicsPipelineMaxMs:0.0}) " +
                     $"compute={snapshot.ComputePipelines}/{snapshot.ComputePipelineMs:0.0}ms " +
@@ -171,7 +171,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] bufSet=[direct:{bufferSetPaths[0]},signaled:{bufferSetPaths[1]},mirror:{bufferSetPaths[2]},push:{bufferSetPaths[3]},staging:{bufferSetPaths[4]},unmapped:{bufferSetPaths[5]}]");
+                        $"[OpenJinx][perf] bufSet=[direct:{bufferSetPaths[0]},signaled:{bufferSetPaths[1]},mirror:{bufferSetPaths[2]},push:{bufferSetPaths[3]},staging:{bufferSetPaths[4]},unmapped:{bufferSetPaths[5]}]");
                     */
                 }
 
@@ -181,7 +181,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] drawPath=[flush:{drawPath[0]},pipeLookup:{drawPath[1]},descBind:{drawPath[2]},vbBind:{drawPath[3]}]");
+                        $"[OpenJinx][perf] drawPath=[flush:{drawPath[0]},pipeLookup:{drawPath[1]},descBind:{drawPath[2]},vbBind:{drawPath[3]}]");
                     */
                 }
 
@@ -197,7 +197,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] drawTime=[recreate:{drawTime[0]:0.0}ms,pipe:{drawTime[1]:0.0}ms,desc:{drawTime[2]:0.0}ms,bar:{drawTime[3]:0.0}ms,bind:{drawTime[4]:0.0}ms,begin:{drawTime[5]:0.0}ms,cmd:{drawTime[6]:0.0}ms]");
+                        $"[OpenJinx][perf] drawTime=[recreate:{drawTime[0]:0.0}ms,pipe:{drawTime[1]:0.0}ms,desc:{drawTime[2]:0.0}ms,bar:{drawTime[3]:0.0}ms,bind:{drawTime[4]:0.0}ms,begin:{drawTime[5]:0.0}ms,cmd:{drawTime[6]:0.0}ms]");
                     */
                 }
 
@@ -213,7 +213,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] presentTime=[acquire:{presentTime[0]:0.0}ms,flush:{presentTime[1]:0.0}ms,record:{presentTime[2]:0.0}ms,submit:{presentTime[3]:0.0}ms,queue:{presentTime[4]:0.0}ms]");
+                        $"[OpenJinx][perf] presentTime=[acquire:{presentTime[0]:0.0}ms,flush:{presentTime[1]:0.0}ms,record:{presentTime[2]:0.0}ms,submit:{presentTime[3]:0.0}ms,queue:{presentTime[4]:0.0}ms]");
                     */
                 }
 
@@ -229,7 +229,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] waitTime=[pool:{waitTime[0]:0.0}ms,sync:{waitTime[1]:0.0}ms,fifo:{waitTime[2]:0.0}ms,frame:{waitTime[3]:0.0}ms,maps:{waitTime[4]:0.0}ms,interrupt:{waitTime[5]:0.0}ms,fence:{waitTime[6]:0.0}ms,bufSync:{waitTime[7]:0.0}ms,texSync:{waitTime[8]:0.0}ms]");
+                        $"[OpenJinx][perf] waitTime=[pool:{waitTime[0]:0.0}ms,sync:{waitTime[1]:0.0}ms,fifo:{waitTime[2]:0.0}ms,frame:{waitTime[3]:0.0}ms,maps:{waitTime[4]:0.0}ms,interrupt:{waitTime[5]:0.0}ms,fence:{waitTime[6]:0.0}ms,bufSync:{waitTime[7]:0.0}ms,texSync:{waitTime[8]:0.0}ms]");
                     */
                 }
 
@@ -288,7 +288,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] gpuTime=[{string.Join(", ", gpuParts, 0, gpuPartCount)}]");
+                        $"[OpenJinx][perf] gpuTime=[{string.Join(", ", gpuParts, 0, gpuPartCount)}]");
                     */
                 }
 
@@ -298,7 +298,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] fifoOps=[words:{fifoWords},sends:{fifoSends}]");
+                        $"[OpenJinx][perf] fifoOps=[words:{fifoWords},sends:{fifoSends}]");
                     */
                 }
 
@@ -308,7 +308,7 @@ namespace Ryujinx.HLE
                 {
                     /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                     Logger.Info?.Print(LogClass.Emulation,
-                        $"[OpenPak][perf] copyStats=[batches:{copyStats[0]},slices:{copyStats[1]},bytes:{copyStats[2] / 1048576.0:0.0}MiB]");
+                        $"[OpenJinx][perf] copyStats=[batches:{copyStats[0]},slices:{copyStats[1]},bytes:{copyStats[2] / 1048576.0:0.0}MiB]");
                     */
                 }
 

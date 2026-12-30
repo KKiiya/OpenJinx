@@ -44,7 +44,7 @@ namespace Ryujinx.Common.Configuration
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] could not read server override: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] could not read server override: {ex.Message}");
             }
 
             return _cache;
@@ -93,12 +93,12 @@ namespace Ryujinx.Common.Configuration
 
                 Logger.Info?.Print(LogClass.Application,
                     enabled
-                        ? $"[OpenPak] network redirect ACTIVE: game -> {r.ServerIp}, NAT -> {(string.IsNullOrEmpty(r.NatIp) ? "(inchange)" : r.NatIp)}"
-                        : "[OpenPak] network redirect disabled, returning to official servers");
+                        ? $"[OpenJinx] network redirect ACTIVE: game -> {r.ServerIp}, NAT -> {(string.IsNullOrEmpty(r.NatIp) ? "(inchange)" : r.NatIp)}"
+                        : "[OpenJinx] network redirect disabled, returning to official servers");
             }
             catch (Exception ex)
             {
-                Logger.Error?.Print(LogClass.Application, $"[OpenPak] server override could not be saved: {ex.Message}");
+                Logger.Error?.Print(LogClass.Application, $"[OpenJinx] server override could not be saved: {ex.Message}");
             }
         }
 

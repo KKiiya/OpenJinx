@@ -83,7 +83,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                 OnExited = onClosed,
             };
 
-            Logger.Info?.Print(LogClass.ServiceAm, "[OpenPak][webapplet] page opened in the browser of the console");
+            Logger.Info?.Print(LogClass.ServiceAm, "[OpenJinx][webapplet] page opened in the browser of the console");
 
             RealAppletManager.Start(device, applet, FindProgram(device));
 

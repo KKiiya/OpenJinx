@@ -41,7 +41,7 @@ namespace Ryujinx.Ava.Systems
 
             _told = version;
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak][notif] update available: {version}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx][notif] update available: {version}");
 
             OpenPakConsoleToasts.Show(
                 LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ConsoleUpdateTitle],

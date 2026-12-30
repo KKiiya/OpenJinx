@@ -58,14 +58,14 @@ namespace Ryujinx.HLE.HOS
                 if (program.Length < offset + _openpakModulus.Length ||
                     !program.AsSpan(offset, _eaModulusPrefix.Length).SequenceEqual(_eaModulusPrefix))
                 {
-                    Logger.Error?.Print(LogClass.ModLoader, "[OpenPak] PvZ BfN: CA entry not found, trust patch skipped");
+                    Logger.Error?.Print(LogClass.ModLoader, "[OpenJinx] PvZ BfN: CA entry not found, trust patch skipped");
 
                     return false;
                 }
 
                 _openpakModulus.CopyTo(program, offset);
 
-                Logger.Info?.Print(LogClass.ModLoader, "[OpenPak] PvZ BfN: built-in CA trust patch applied");
+                Logger.Info?.Print(LogClass.ModLoader, "[OpenJinx] PvZ BfN: built-in CA trust patch applied");
 
                 return true;
             }

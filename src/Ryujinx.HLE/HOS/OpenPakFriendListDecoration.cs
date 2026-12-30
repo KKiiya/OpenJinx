@@ -162,7 +162,7 @@ namespace Ryujinx.HLE.HOS
                         return;
                     }
 
-                    Logger.Info?.Print(LogClass.Application, $"[OpenPak] friend list: decoration of 0x{pid:X} ({frames.Count} picture(s), mark {mark})");
+                    Logger.Info?.Print(LogClass.Application, $"[OpenJinx] friend list: decoration of 0x{pid:X} ({frames.Count} picture(s), mark {mark})");
 
                     Dictionary<(int, int, int), byte[]> sized = [];
 
@@ -208,7 +208,7 @@ namespace Ryujinx.HLE.HOS
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] friend list: decoration of 0x{pid:X} not animated: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] friend list: decoration of 0x{pid:X} not animated: {e.Message}");
                 }
             });
         }

@@ -90,7 +90,7 @@ namespace Ryujinx.Ava.Systems
                 }
                 catch (Exception ex)
                 {
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] presence poll: {ex.Message}");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] presence poll: {ex.Message}");
                 }
 
                 try
@@ -126,7 +126,7 @@ namespace Ryujinx.Ava.Systems
             }
             catch (Exception ex)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] presence notify: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] presence notify: {ex.Message}");
             }
         }
     }

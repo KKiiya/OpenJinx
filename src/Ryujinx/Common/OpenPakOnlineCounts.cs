@@ -218,7 +218,7 @@ namespace Ryujinx.Ava.Common
                 }
                 catch (Exception ex)
                 {
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] online-count publish failed: {ex.Message}");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] online-count publish failed: {ex.Message}");
                 }
             });
         }

@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Ryujinx.Common.Network;
+using Ryujinx.OpenPak;
 
 namespace Ryujinx.Tests.Common
 {
@@ -32,6 +33,22 @@ namespace Ryujinx.Tests.Common
 
             Assert.That(OnlineNetworkManager.DefaultServerUrl(OnlineNetworkKind.Rustendo), Is.EqualTo("https://rustendo.network"));
             Assert.That(OnlineNetworkManager.DefaultServerUrl(OnlineNetworkKind.Pando), Is.EqualTo("https://pandoproject.net"));
+        }
+
+        [Test]
+        public void OpenPakBoot_DoesNotRunWhenRustendoIsActive()
+        {
+            OnlineNetworkKind previous = OnlineNetworkManager.ActiveNetwork;
+            try
+            {
+                OnlineNetworkManager.SetActiveNetwork(OnlineNetworkKind.Rustendo);
+                OpenPakBootResult boot = OpenPakBoot.Run();
+                Assert.That(boot.Enabled, Is.False);
+            }
+            finally
+            {
+                OnlineNetworkManager.SetActiveNetwork(previous);
+            }
         }
     }
 }

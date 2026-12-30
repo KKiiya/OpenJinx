@@ -72,7 +72,7 @@ namespace Ryujinx.Horizon.Bcat.Ipc
                             ref libHacService.Ref, new LibHac.ApplicationId(launchProperty.ApplicationId.Id));
 
                         Ryujinx.Common.Logging.Logger.Info?.Print(Ryujinx.Common.Logging.LogClass.ServiceBcat,
-                            $"[OpenPak] pid {pid} -> titre {launchProperty.ApplicationId.Id:X16}, repli admin -> 0x{resultCode.Value:X}");
+                            $"[OpenJinx] pid {pid} -> titre {launchProperty.ApplicationId.Id:X16}, repli admin -> 0x{resultCode.Value:X}");
                     }
                 }
             }
@@ -97,7 +97,7 @@ namespace Ryujinx.Horizon.Bcat.Ipc
             LibHac.Result resultCode = _libHacService.Get.CreateDeliveryCacheStorageServiceWithApplicationId(ref libHacService.Ref, new LibHac.ApplicationId(applicationId.Id));
 
             Ryujinx.Common.Logging.Logger.Info?.Print(Ryujinx.Common.Logging.LogClass.ServiceBcat,
-                $"[OpenPak] CreateDeliveryCacheStorageServiceWithApplicationId -> 0x{resultCode.Value:X} ({(resultCode.IsSuccess() ? "success" : "FAILED")})");
+                $"[OpenJinx] CreateDeliveryCacheStorageServiceWithApplicationId -> 0x{resultCode.Value:X} ({(resultCode.IsSuccess() ? "success" : "FAILED")})");
 
             if (resultCode.IsSuccess())
             {

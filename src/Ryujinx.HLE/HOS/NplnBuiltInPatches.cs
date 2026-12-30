@@ -120,7 +120,7 @@ namespace Ryujinx.HLE.HOS
             {
                 if (write.Offset + sizeof(uint) > program.Length)
                 {
-                    Logger.Error?.Print(LogClass.ModLoader, $"[OpenPak] NPLN: built-in patch not applied to build {buildId}, the program ends before 0x{write.Offset:X}");
+                    Logger.Error?.Print(LogClass.ModLoader, $"[OpenJinx] NPLN: built-in patch not applied to build {buildId}, the program ends before 0x{write.Offset:X}");
 
                     return false;
                 }
@@ -130,11 +130,11 @@ namespace Ryujinx.HLE.HOS
                 if (write.Original == null)
                 {
                     // Noted for reports, so that the expected instruction can be added above.
-                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] NPLN: build {buildId} has 0x{found:X8} at 0x{write.Offset:X}");
+                    Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] NPLN: build {buildId} has 0x{found:X8} at 0x{write.Offset:X}");
                 }
                 else if (found != write.Original)
                 {
-                    Logger.Error?.Print(LogClass.ModLoader, $"[OpenPak] NPLN: built-in patch not applied to build {buildId}, 0x{found:X8} at 0x{write.Offset:X} instead of 0x{write.Original:X8}");
+                    Logger.Error?.Print(LogClass.ModLoader, $"[OpenJinx] NPLN: built-in patch not applied to build {buildId}, 0x{found:X8} at 0x{write.Offset:X} instead of 0x{write.Original:X8}");
 
                     return false;
                 }
@@ -145,7 +145,7 @@ namespace Ryujinx.HLE.HOS
                 BitConverter.TryWriteBytes(program[write.Offset..], write.Patched);
             }
 
-            Logger.Info?.Print(LogClass.ModLoader, $"[OpenPak] NPLN: built-in patch applied to build {buildId}");
+            Logger.Info?.Print(LogClass.ModLoader, $"[OpenJinx] NPLN: built-in patch applied to build {buildId}");
 
             return true;
         }

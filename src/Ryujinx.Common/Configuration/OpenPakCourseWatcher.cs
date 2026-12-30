@@ -69,7 +69,7 @@ namespace Ryujinx.Common.Configuration
             string found = System.Text.Encoding.ASCII.GetString(name);
 
             Current = found;
-            Logger.Debug?.Print(LogClass.Application, $"[OpenPak] loading course: {found}");
+            Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] loading course: {found}");
             Notify();
         }
 
@@ -101,7 +101,7 @@ namespace Ryujinx.Common.Configuration
             }
             catch (Exception ex)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] course watcher: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] course watcher: {ex.Message}");
             }
         }
     }

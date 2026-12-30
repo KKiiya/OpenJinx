@@ -247,7 +247,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                     if (fire)
                     {
                         Logger.Info?.Print(LogClass.ServiceAm,
-                            $"[OpenPak][webapplet] bridge page never announced itself shim={_shimKind}; answering cancel");
+                            $"[OpenJinx][webapplet] bridge page never announced itself shim={_shimKind}; answering cancel");
                         _result.TrySetResult(CreateCancelResult());
                     }
                 }
@@ -483,7 +483,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                     HttpRequest request = await ReadRequestAsync(stream, _cancellation.Token);
                     if (request == null)
                     {
-                        Logger.Warning?.Print(LogClass.ServiceAm, "[OpenPak][webapplet] connection closed without a request");
+                        Logger.Warning?.Print(LogClass.ServiceAm, "[OpenJinx][webapplet] connection closed without a request");
 
                         return;
                     }
@@ -493,7 +493,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] local request failed: {ex.GetType().Name}: {ex.Message}");
+                    Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] local request failed: {ex.GetType().Name}: {ex.Message}");
                 }
             }
         }
@@ -661,7 +661,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             {
                 string text = Encoding.UTF8.GetString(request.Body, 0, Math.Min(request.Body.Length, 500)).ReplaceLineEndings(" ");
 
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] page: {text}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] page: {text}");
                 await WriteResponseAsync(stream, 204, "text/plain", Array.Empty<byte>());
                 return;
             }
@@ -720,7 +720,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             if (path.Equals(_localPagePath, StringComparison.OrdinalIgnoreCase))
             {
                 await WriteResponseAsync(stream, 200, "text/html; charset=utf-8", _pageBytes);
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] page served ({_pageBytes.Length} bytes)");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] page served ({_pageBytes.Length} bytes)");
                 return;
             }
 
@@ -779,7 +779,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             }
             catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException)
             {
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][webapplet] shop download not understood: {ex.Message}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][webapplet] shop download not understood: {ex.Message}");
             }
         }
 

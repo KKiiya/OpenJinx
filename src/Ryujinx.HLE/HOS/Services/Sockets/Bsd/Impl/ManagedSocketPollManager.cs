@@ -119,7 +119,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
                             }
 
                             Logger.Debug?.Print(LogClass.ServiceBsd,
-                                $"[OpenPak] synthesized POLLHUP fd={evnt.Data.SocketFd} req={evnt.Data.InputEvents} hardError={hardError}");
+                                $"[OpenJinx] synthesized POLLHUP fd={evnt.Data.SocketFd} req={evnt.Data.InputEvents} hardError={hardError}");
                         }
                     }
                     else

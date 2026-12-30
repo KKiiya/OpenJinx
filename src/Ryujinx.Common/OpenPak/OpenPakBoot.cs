@@ -1,4 +1,5 @@
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -41,6 +42,11 @@ namespace Ryujinx.OpenPak
 
         public static OpenPakBootResult Run()
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                return new OpenPakBootResult { Enabled = false };
+            }
+
             lock (_lock)
             {
                 if (_ran)
@@ -61,7 +67,7 @@ namespace Ryujinx.OpenPak
                         Enabled = false,
                         Error = ex.Message,
                     };
-                    Logger.Error?.Print(LogClass.Application, $"[OpenPak] Boot connection failed: {ex.Message}");
+                    Logger.Error?.Print(LogClass.Application, $"[OpenJinx] Boot connection failed: {ex.Message}");
                 }
 
                 _result = result;
@@ -114,12 +120,12 @@ namespace Ryujinx.OpenPak
                 error = string.IsNullOrEmpty(error)
                     ? $"{website} handed out no certificate authority this build could check"
                     : error;
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Not connected to {website}: {error}; the console stays offline");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Not connected to {website}: {error}; the console stays offline");
             }
             else if (string.IsNullOrEmpty(consoleServer))
             {
                 error = "no console server address";
-                Logger.Warning?.Print(LogClass.Application, "[OpenPak] Not connected: no console server address");
+                Logger.Warning?.Print(LogClass.Application, "[OpenJinx] Not connected: no console server address");
             }
             else
             {
@@ -130,7 +136,7 @@ namespace Ryujinx.OpenPak
                 {
                     if (!OpenPakConfig.WriteServerJson(website, consoleServer))
                     {
-                        Logger.Warning?.Print(LogClass.Application, "[OpenPak] Could not write server.json");
+                        Logger.Warning?.Print(LogClass.Application, "[OpenJinx] Could not write server.json");
                     }
                 }
 
@@ -154,7 +160,7 @@ namespace Ryujinx.OpenPak
             };
 
             Logger.Info?.Print(LogClass.Application,
-                $"[OpenPak] Boot connection: {(enabled ? "on" : "off")} ({(boot.Online ? "online" : "offline")}, {start.ElapsedMilliseconds} ms), " +
+                $"[OpenJinx] Boot connection: {(enabled ? "on" : "off")} ({(boot.Online ? "online" : "offline")}, {start.ElapsedMilliseconds} ms), " +
                 $"profile {boot.ProfileSource} v{boot.ProfileVersion}, ceiling {boot.CeilingSource} v{boot.CeilingVersion}, " +
                 $"console server {(string.IsNullOrEmpty(consoleServer) ? "none" : consoleServer)}");
             return boot;

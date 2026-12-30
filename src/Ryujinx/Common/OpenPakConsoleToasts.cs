@@ -66,7 +66,7 @@ namespace Ryujinx.Ava.Common
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak][notif] notification not shown: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx][notif] notification not shown: {e.Message}");
                 }
                 finally
                 {

@@ -192,7 +192,7 @@ namespace Ryujinx.Ava.Systems
                 }
 
                 Logger.Info?.Print(LogClass.UI,
-                    $"[OpenPak] Discord (app {appId}) kept large_image=\"{e.Presence.Assets.LargeImageID}\" " +
+                    $"[OpenJinx] Discord (app {appId}) kept large_image=\"{e.Presence.Assets.LargeImageID}\" " +
                     $"external={e.Presence.Assets.IsLargeImageKeyExternal}");
             };
 

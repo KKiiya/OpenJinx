@@ -223,7 +223,7 @@ namespace Ryujinx.OpenPak
 
             if (first)
             {
-                Logger.Info?.Print(LogClass.Application, "[OpenPak] The friends surface refused the active user (401): treated as not linked until the next sign-in");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx] The friends surface refused the active user (401): treated as not linked until the next sign-in");
             }
         }
 
@@ -288,13 +288,13 @@ namespace Ryujinx.OpenPak
         {
             if (response.Status == 0)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] {what} did not reach the server");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] {what} did not reach the server");
                 return (response, null);
             }
 
             if (response.Status < 200 || response.Status >= 300)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] {what} returned {response.Status} ({response.BodyBytes.Length} bytes)");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] {what} returned {response.Status} ({response.BodyBytes.Length} bytes)");
                 return (response, null);
             }
 
@@ -304,7 +304,7 @@ namespace Ryujinx.OpenPak
             }
             catch
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] {what} answered with something that is not JSON");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] {what} answered with something that is not JSON");
                 return (response, null);
             }
         }
@@ -409,7 +409,7 @@ namespace Ryujinx.OpenPak
                 if (!string.IsNullOrEmpty(refusal) && AauthRefusalDescription(refusal) != null)
                 {
                     login.AauthRefusal = refusal;
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] aauth refused the title (code {refusal})");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] aauth refused the title (code {refusal})");
                 }
 
                 (OpenPakResponse _, JsonDocument aauthDoc) = JsonResponse(aauthResponse, "application auth token");
@@ -647,7 +647,7 @@ namespace Ryujinx.OpenPak
 
                 Ryujinx.Common.Configuration.OpenPakAccount.RefreshMetadataForProfile(uid);
 
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] A firmware user signed in on the console server (linked: {login.Linked})");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] A firmware user signed in on the console server (linked: {login.Linked})");
                 return true;
             }
         }
@@ -705,7 +705,7 @@ namespace Ryujinx.OpenPak
 
             if (changed)
             {
-                Logger.Info?.Print(LogClass.Application, "[OpenPak] The active firmware user changed");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx] The active firmware user changed");
             }
 
             return changed;
@@ -736,7 +736,7 @@ namespace Ryujinx.OpenPak
 
             if (!SignIn(who, string.Empty, out string error))
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Sign-in failed: {error}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Sign-in failed: {error}");
                 return false;
             }
 
@@ -877,7 +877,7 @@ namespace Ryujinx.OpenPak
             }
             catch (Exception ex)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] {method} {host} failed: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] {method} {host} failed: {ex.Message}");
                 return new OpenPakResponse();
             }
         }
@@ -954,7 +954,7 @@ namespace Ryujinx.OpenPak
                 {
                 }
 
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] Profile picture sent ({jpeg.Length} bytes)");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] Profile picture sent ({jpeg.Length} bytes)");
                 return true;
             });
         }
@@ -997,7 +997,7 @@ namespace Ryujinx.OpenPak
                     identity.Nickname = nickname;
                 }
 
-                Logger.Info?.Print(LogClass.Application, "[OpenPak] Nickname sent");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx] Nickname sent");
                 return true;
             });
         }
@@ -1467,7 +1467,7 @@ namespace Ryujinx.OpenPak
 
             if (result.Status is < 200 or >= 300)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] Presence returned {result.Status}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Presence returned {result.Status}");
                 return false;
             }
 
@@ -1647,7 +1647,7 @@ namespace Ryujinx.OpenPak
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Heartbeat beat failed: {ex.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Heartbeat beat failed: {ex.Message}");
                 }
             }
         }

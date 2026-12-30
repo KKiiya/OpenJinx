@@ -210,7 +210,7 @@ namespace Ryujinx.Common
                         string path = item.TryGetProperty("path", out JsonElement pathElement) && pathElement.ValueKind == JsonValueKind.String ? pathElement.GetString() : string.Empty;
                         if (!TryParsePath(path, out string directory, out string name))
                         {
-                            Logger.Warning?.Print(LogClass.ServiceBcat, $"[OpenPak] BCAT {title}: invalid path '{path}' ignored");
+                            Logger.Warning?.Print(LogClass.ServiceBcat, $"[OpenJinx] BCAT {title}: invalid path '{path}' ignored");
                             continue;
                         }
 
@@ -325,12 +325,12 @@ namespace Ryujinx.Common
                     }
                 }
 
-                Logger.Info?.Print(LogClass.ServiceBcat, $"[OpenPak] BCAT {title}: {files.Count} file(s) delivered");
+                Logger.Info?.Print(LogClass.ServiceBcat, $"[OpenJinx] BCAT {title}: {files.Count} file(s) delivered");
                 return true;
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.ServiceBcat, $"[OpenPak] BCAT {title}: {ex.Message}");
+                Logger.Warning?.Print(LogClass.ServiceBcat, $"[OpenJinx] BCAT {title}: {ex.Message}");
                 return false;
             }
         }

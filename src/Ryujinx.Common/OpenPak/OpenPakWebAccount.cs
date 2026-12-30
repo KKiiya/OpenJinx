@@ -520,7 +520,7 @@ namespace Ryujinx.OpenPak
 
                     if (other != null)
                     {
-                        Logger.Warning?.Print(LogClass.Application, "[OpenPak] account: profile is already bound to another account");
+                        Logger.Warning?.Print(LogClass.Application, "[OpenJinx] account: profile is already bound to another account");
                         return false;
                     }
                 }
@@ -767,7 +767,7 @@ namespace Ryujinx.OpenPak
             if (response.Status is not (200 or 201 or 202))
             {
                 OpenPakAccountStatus failure = StatusFromResponse(response);
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] account: sign-in failed ({failure}, HTTP {response.Status})");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] account: sign-in failed ({failure}, HTTP {response.Status})");
                 return failure;
             }
 
@@ -794,7 +794,7 @@ namespace Ryujinx.OpenPak
                 OpenPakWebProfile profile = FetchProfile(bearer, out OpenPakAccountStatus profileStatus);
                 if (profile == null)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] account: profile lookup failed ({profileStatus})");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] account: profile lookup failed ({profileStatus})");
                     return profileStatus == OpenPakAccountStatus.Ok ? OpenPakAccountStatus.Failed : profileStatus;
                 }
 
@@ -809,7 +809,7 @@ namespace Ryujinx.OpenPak
                     }
                     else if (IsStaleProfileLinkLocked(account, profile))
                     {
-                        Logger.Warning?.Print(LogClass.Application, "[OpenPak] account: local profile link did not match this account; a new profile will be created");
+                        Logger.Warning?.Print(LogClass.Application, "[OpenJinx] account: local profile link did not match this account; a new profile will be created");
                         account.LinkedUid = string.Empty;
                         account.Nickname = string.Empty;
                         account.FriendCode = string.Empty;
@@ -828,7 +828,7 @@ namespace Ryujinx.OpenPak
                     SaveLocked();
                 }
 
-                Logger.Info?.Print(LogClass.Application, "[OpenPak] account: signed in");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx] account: signed in");
                 return OpenPakAccountStatus.Ok;
             }
             catch
@@ -888,7 +888,7 @@ namespace Ryujinx.OpenPak
             OpenPakResponse response = SendToSite("POST", "/api/v1/register", JsonSerializer.Serialize(payload));
             if (response.Status is 200 or 201 or 202)
             {
-                Logger.Info?.Print(LogClass.Application, "[OpenPak] account: registration asked");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx] account: registration asked");
                 return OpenPakAccountStatus.Ok;
             }
 
@@ -1033,7 +1033,7 @@ namespace Ryujinx.OpenPak
             }
 
             Revoke(account.Bearer);
-            Logger.Info?.Print(LogClass.Application, "[OpenPak] account: signed out");
+            Logger.Info?.Print(LogClass.Application, "[OpenJinx] account: signed out");
         }
 
         public static void SignOut()
@@ -1059,7 +1059,7 @@ namespace Ryujinx.OpenPak
                 Revoke(account.Bearer);
             }
 
-            Logger.Info?.Print(LogClass.Application, "[OpenPak] account: signed out of all accounts");
+            Logger.Info?.Print(LogClass.Application, "[OpenJinx] account: signed out of all accounts");
         }
 
         public static async Task<string> LinkCurrentUserAsync(string uid)

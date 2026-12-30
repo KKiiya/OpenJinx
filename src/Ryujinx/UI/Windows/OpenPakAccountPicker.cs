@@ -43,13 +43,34 @@ namespace Ryujinx.Ava.UI.Windows
         private bool _leaving;
 
         /// <summary>
-        /// Makes sure the right online account is active before something that uses it. Asks only
-        /// when several accounts are connected across networks. False if the player closed the picker.
+        /// Determines whether the account picker should prompt the user before proceeding.
+        /// Prompts when multiple accounts exist across networks, or when the active network has
+        /// no signed-in account while another network does.
+        /// </summary>
+        public static bool ShouldPromptForAccount(int openPakCount, int externalCount, bool activeNetworkSignedIn)
+        {
+            int total = openPakCount + externalCount;
+            if (total > 1)
+            {
+                return true;
+            }
+
+            return total == 1 && !activeNetworkSignedIn;
+        }
+
+        /// <summary>
+        /// Makes sure the right online account is active before something that uses it.
+        /// Prompts when multiple accounts exist across networks or when the active network has no
+        /// signed-in account while another network does. False if the player closed the picker.
         /// </summary>
         public static async Task<bool> EnsureChosen(Window owner = null)
         {
-            int totalAccounts = OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count;
-            if (totalAccounts <= 1)
+            bool activeSignedIn = OnlineNetworkManager.IsOpenPak
+                ? OpenPakAccount.IsLinked
+                : ExternalNetworkClient.IsActiveNetworkSignedIn;
+
+            int externalCount = ExternalNetworkClient.GetAllAccounts().Count;
+            if (!ShouldPromptForAccount(OpenPakAccount.Count, externalCount, activeSignedIn))
             {
                 if (OnlineNetworkManager.IsOpenPak && OpenPakAccount.IsLinked)
                 {

@@ -322,7 +322,7 @@ namespace Ryujinx.Ava.UI.Windows
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] avatar decode failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] avatar decode failed: {ex.Message}");
                 ReportAvatarImage.IsVisible = false;
                 ReportInitialText.IsVisible = true;
             }
@@ -414,7 +414,7 @@ namespace Ryujinx.Ava.UI.Windows
                 _ => LocaleKeys.Dialog_OpenPak_ReportFailed,
             };
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] report refused: {error}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] report refused: {error}");
             ShowModalStatus(LocaleManager.Instance[key], false);
         }
 

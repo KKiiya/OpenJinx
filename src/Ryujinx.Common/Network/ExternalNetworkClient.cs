@@ -64,7 +64,14 @@ namespace Ryujinx.Common.Network
         private const string OAuthCallbackPath = "/callback";
         private static readonly TimeSpan OAuthTimeout = TimeSpan.FromMinutes(5);
 
-        private static readonly HttpClient _http = new() { Timeout = TimeSpan.FromSeconds(15) };
+        private static readonly HttpClient _http = CreateHttpClient();
+
+        private static HttpClient CreateHttpClient()
+        {
+            HttpClient client = new() { Timeout = TimeSpan.FromSeconds(15) };
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("OpenJinx");
+            return client;
+        }
         private static readonly object _stateLock = new();
         private static readonly object _cacheLock = new();
         private static readonly SemaphoreSlim _tokenRefreshGate = new(1, 1);

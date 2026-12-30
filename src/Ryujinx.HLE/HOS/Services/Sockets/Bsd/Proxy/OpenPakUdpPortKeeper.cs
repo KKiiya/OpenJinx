@@ -98,7 +98,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy
                 };
 
                 Logger.Debug?.Print(LogClass.ServiceBsd,
-                    $"[OpenPak] Parked udp/{local.Port} to keep its NAT mapping alive");
+                    $"[OpenJinx] Parked udp/{local.Port} to keep its NAT mapping alive");
 
                 return true;
             }
@@ -128,7 +128,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy
                 socket = parked.Socket;
 
                 Logger.Info?.Print(LogClass.ServiceBsd,
-                    $"[OpenPak] Reusing the parked udp/{local.Port} socket: its NAT mapping — the one the " +
+                    $"[OpenJinx] Reusing the parked udp/{local.Port} socket: its NAT mapping — the one the " +
                     "NAT-check server observed — stays valid for peer-to-peer");
 
                 return true;
@@ -173,7 +173,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy
                 _parked[port].Socket.Dispose();
                 _parked.Remove(port);
 
-                Logger.Debug?.Print(LogClass.ServiceBsd, $"[OpenPak] Released parked udp/{port} (not reclaimed)");
+                Logger.Debug?.Print(LogClass.ServiceBsd, $"[OpenJinx] Released parked udp/{port} (not reclaimed)");
             }
         }
     }

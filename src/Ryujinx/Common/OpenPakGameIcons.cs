@@ -68,7 +68,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] no cover for {id:x16}: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] no cover for {id:x16}: {ex.Message}");
 
                 return null;
             }

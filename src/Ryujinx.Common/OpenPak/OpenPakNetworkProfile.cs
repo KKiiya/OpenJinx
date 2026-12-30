@@ -170,13 +170,13 @@ namespace Ryujinx.OpenPak
 
                 if (announce)
                 {
-                    Logger.Info?.Print(LogClass.Application, $"[OpenPak] network profile: the redirects for {platform} changed; a restart applies them");
+                    Logger.Info?.Print(LogClass.Application, $"[OpenJinx] network profile: the redirects for {platform} changed; a restart applies them");
                     notifier?.Invoke();
                 }
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network profile re-check failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network profile re-check failed: {ex.Message}");
             }
 
             lock (_watchMutex)
@@ -466,7 +466,7 @@ namespace Ryujinx.OpenPak
                     !doc.RootElement.TryGetProperty("profile", out JsonElement profile) ||
                     profile.ValueKind != JsonValueKind.Object)
                 {
-                    Logger.Warning?.Print(LogClass.Application, "[OpenPak] network profile: the stored copy is unreadable");
+                    Logger.Warning?.Print(LogClass.Application, "[OpenJinx] network profile: the stored copy is unreadable");
                     return false;
                 }
 
@@ -476,7 +476,7 @@ namespace Ryujinx.OpenPak
             }
             catch
             {
-                Logger.Warning?.Print(LogClass.Application, "[OpenPak] network profile: the stored copy is unreadable");
+                Logger.Warning?.Print(LogClass.Application, "[OpenJinx] network profile: the stored copy is unreadable");
                 return false;
             }
         }
@@ -492,14 +492,14 @@ namespace Ryujinx.OpenPak
             OpenPakNetworkProfileData parsed = Parse(body, out string error);
             if (parsed == null)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network profile: stored copy unreadable: {error}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network profile: stored copy unreadable: {error}");
                 return null;
             }
 
             string invalid = Validate(parsed, platform);
             if (invalid != null)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network profile: stored copy rejected: {invalid}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network profile: stored copy rejected: {invalid}");
                 return null;
             }
 
@@ -524,7 +524,7 @@ namespace Ryujinx.OpenPak
                 }, new JsonSerializerOptions { WriteIndented = true });
                 if (!OpenPakConfig.WriteAtomically(OpenPakConfig.NetworkProfilePath, json))
                 {
-                    Logger.Warning?.Print(LogClass.Application, "[OpenPak] network profile: could not store the profile");
+                    Logger.Warning?.Print(LogClass.Application, "[OpenJinx] network profile: could not store the profile");
                     return false;
                 }
 
@@ -562,7 +562,7 @@ namespace Ryujinx.OpenPak
 
             if (!TrySplitHttpsUrl(profile.CaUrl, out string origin, out string path))
             {
-                Logger.Warning?.Print(LogClass.Application, "[OpenPak] network profile: the CA address is not https");
+                Logger.Warning?.Print(LogClass.Application, "[OpenJinx] network profile: the CA address is not https");
                 return false;
             }
 
@@ -574,7 +574,7 @@ namespace Ryujinx.OpenPak
                 using HttpResponseMessage response = client.Send(request);
                 if (!response.IsSuccessStatusCode)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network profile: could not download the CA from {profile.CaUrl}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network profile: could not download the CA from {profile.CaUrl}");
                     return false;
                 }
 
@@ -584,22 +584,22 @@ namespace Ryujinx.OpenPak
                 {
                     string digest = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
                     Logger.Warning?.Print(LogClass.Application,
-                        $"[OpenPak] network profile {profile.Version}: CA digest mismatch ({digest} != {profile.CaSha256}); not trusted");
+                        $"[OpenJinx] network profile {profile.Version}: CA digest mismatch ({digest} != {profile.CaSha256}); not trusted");
                     return false;
                 }
 
                 if (!OpenPakConfig.WriteAtomically(OpenPakConfig.CaPath, bytes))
                 {
-                    Logger.Warning?.Print(LogClass.Application, "[OpenPak] network profile: could not write ca.pem");
+                    Logger.Warning?.Print(LogClass.Application, "[OpenJinx] network profile: could not write ca.pem");
                     return false;
                 }
 
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] Pinned the console-facing CA from network profile {profile.Version}");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] Pinned the console-facing CA from network profile {profile.Version}");
                 return true;
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network profile: CA download failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network profile: CA download failed: {ex.Message}");
                 return false;
             }
         }
@@ -759,7 +759,7 @@ namespace Ryujinx.OpenPak
             }
 
             Logger.Info?.Print(LogClass.Application,
-                $"[OpenPak] network profile: fetched platform {platform} -> {SourceName(result.Source)} source, version {result.Profile.Version}" +
+                $"[OpenJinx] network profile: fetched platform {platform} -> {SourceName(result.Source)} source, version {result.Profile.Version}" +
                 (fetch.Status == 304 && result.Confirmed ? " (unchanged, 304)" : string.Empty) +
                 (string.IsNullOrEmpty(result.Error) ? string.Empty : $" ({result.Error})"));
             return result;

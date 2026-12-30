@@ -117,7 +117,7 @@ namespace Ryujinx.Audio.Renderer.Server
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.AudioRenderer, $"[OpenPak] renderer of an ended program not disposed: {e.Message}");
+                    Logger.Warning?.Print(LogClass.AudioRenderer, $"[OpenJinx] renderer of an ended program not disposed: {e.Message}");
                 }
             }
 

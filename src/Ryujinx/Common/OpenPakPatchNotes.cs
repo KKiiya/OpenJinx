@@ -88,7 +88,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] could not write patch-note flag: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] could not write patch-note flag: {ex.Message}");
             }
         }
 
@@ -127,7 +127,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.UI, $"[OpenPak] patch-note popup failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.UI, $"[OpenJinx] patch-note popup failed: {ex.Message}");
 
                 return false;
             }
@@ -154,7 +154,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.UI, $"[OpenPak] could not load GitHub release notes: {ex.Message}");
+                Logger.Warning?.Print(LogClass.UI, $"[OpenJinx] could not load GitHub release notes: {ex.Message}");
                 return null;
             }
         }

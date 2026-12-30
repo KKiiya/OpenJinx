@@ -160,7 +160,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             File.WriteAllText(System.IO.Path.Combine(outDir, "manifest.json"),
                 "{\n  \"avatars\": [\n    " + string.Join(",\n    ", names) + "\n  ]\n}\n");
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] {i} avatars firmware exportes -> {outDir}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] {i} avatars firmware exportes -> {outDir}");
 
             return outDir;
         }

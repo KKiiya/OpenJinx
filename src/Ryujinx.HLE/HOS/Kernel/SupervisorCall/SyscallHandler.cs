@@ -36,7 +36,7 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
             if (id == 0x7F)
             {
                 Logger.Warning?.Print(LogClass.KernelSvc,
-                    $"[OpenPak] svcCallSecureMonitor stub: x0={context.GetX(0):x16} x1={context.GetX(1):x16} " +
+                    $"[OpenJinx] svcCallSecureMonitor stub: x0={context.GetX(0):x16} x1={context.GetX(1):x16} " +
                     $"x2={context.GetX(2):x16} x3={context.GetX(3):x16} x4={context.GetX(4):x16}");
                 // Benign SMC result: x0=0 (SMCCC_SUCCESS), everything else unchanged.
                 context.SetX(0, 0);

@@ -73,7 +73,7 @@ namespace Ryujinx.OpenPak
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Could not create the device certificate: {ex.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Could not create the device certificate: {ex.Message}");
                     return false;
                 }
             }
@@ -103,7 +103,7 @@ namespace Ryujinx.OpenPak
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Could not load the device certificate: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Could not load the device certificate: {ex.Message}");
                 return null;
             }
         }
@@ -421,7 +421,7 @@ namespace Ryujinx.OpenPak
                 catch (Exception ex)
                 {
                     Exception root = ex.GetBaseException();
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] {method} {targetHost} failed: {ex.GetType().Name}: {ex.Message} ({root.GetType().Name}: {root.Message})");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] {method} {targetHost} failed: {ex.GetType().Name}: {ex.Message} ({root.GetType().Name}: {root.Message})");
                     return new OpenPakResponse();
                 }
             }
@@ -469,7 +469,7 @@ namespace Ryujinx.OpenPak
             catch (Exception ex)
             {
                 Exception root = ex.GetBaseException();
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] {method} {site.GetLeftPart(UriPartial.Authority)}{pathAndQuery} failed: {ex.GetType().Name}: {ex.Message} ({root.GetType().Name}: {root.Message})");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] {method} {site.GetLeftPart(UriPartial.Authority)}{pathAndQuery} failed: {ex.GetType().Name}: {ex.Message} ({root.GetType().Name}: {root.Message})");
                 return new OpenPakResponse();
             }
         }

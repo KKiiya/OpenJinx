@@ -139,12 +139,12 @@ namespace Ryujinx.HLE.Loaders.Processes
                 if (bcatResult.IsSuccess())
                 {
                     Logger.Info?.Print(LogClass.Application,
-                        $"[OpenPak] BCAT delivery cache ready for {applicationId.Value:X16} ({bcatSize} bytes).");
+                        $"[OpenJinx] BCAT delivery cache ready for {applicationId.Value:X16} ({bcatSize} bytes).");
                 }
                 else
                 {
                     Logger.Warning?.Print(LogClass.Application,
-                        $"[OpenPak] BCAT delivery cache: {bcatResult.ToStringWithName()}");
+                        $"[OpenJinx] BCAT delivery cache: {bcatResult.ToStringWithName()}");
                 }
             }
 
@@ -268,7 +268,7 @@ namespace Ryujinx.HLE.Loaders.Processes
 
             ref readonly Meta meta = ref npdm.Meta;
 
-            Logger.Warning?.Print(LogClass.Loader, $"[OpenPak] NPDM meta.Flags=0x{meta.Flags:X2} (bit0/Is64Bit={(meta.Flags & 1)}, addrSpace={((meta.Flags >> 1) & 7)}) execCount={executables.Length}");
+            Logger.Warning?.Print(LogClass.Loader, $"[OpenJinx] NPDM meta.Flags=0x{meta.Flags:X2} (bit0/Is64Bit={(meta.Flags & 1)}, addrSpace={((meta.Flags >> 1) & 7)}) execCount={executables.Length}");
 
             ulong argsStart = 0;
             uint argsSize = 0;
@@ -288,7 +288,7 @@ namespace Ryujinx.HLE.Loaders.Processes
             }
 
             Logger.Notice.Print(LogClass.Loader,
-                $"[OpenPak] build ids: {string.Join(", ", buildIds.Where(b => !string.IsNullOrEmpty(b)))}");
+                $"[OpenJinx] build ids: {string.Join(", ", buildIds.Where(b => !string.IsNullOrEmpty(b)))}");
 
             string dumpDirectory = Environment.GetEnvironmentVariable("OPENPAK_DUMP_NSO");
             if (!string.IsNullOrEmpty(dumpDirectory))
@@ -304,7 +304,7 @@ namespace Ryujinx.HLE.Loaders.Processes
                     string path = System.IO.Path.Combine(dumpDirectory, $"{buildIds[i].TrimEnd('0')}.bin");
                     System.IO.File.WriteAllBytes(path, executables[i].Program);
                     Logger.Notice.Print(LogClass.Loader,
-                        $"[OpenPak] image written: {path} ({executables[i].Program.Length} bytes)");
+                        $"[OpenJinx] image written: {path} ({executables[i].Program.Length} bytes)");
                 }
             }
 

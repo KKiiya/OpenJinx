@@ -48,11 +48,11 @@ namespace Ryujinx.HLE.HOS.Applets.Nso
             {
                 Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
 
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak] Nintendo Switch Online entry: opened {url}");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx] Nintendo Switch Online entry: opened {url}");
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak] Nintendo Switch Online entry: could not open {url}: {e.Message}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx] Nintendo Switch Online entry: could not open {url}: {e.Message}");
             }
 
             Complete(normalSession);

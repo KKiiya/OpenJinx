@@ -1231,7 +1231,7 @@ namespace Ryujinx.OpenPak
             (JsonDocument inboxDoc, string why) = GetOrFailJson(RequestBoxPath(userId, true, 0, 100));
             if (inboxDoc == null)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] Friend request boxes: {why}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Friend request boxes: {why}");
                 return;
             }
 
@@ -1240,7 +1240,7 @@ namespace Ryujinx.OpenPak
             {
                 if (outboxDoc == null)
                 {
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] Friend request boxes: {why2}");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Friend request boxes: {why2}");
                     return;
                 }
 
@@ -1281,14 +1281,14 @@ namespace Ryujinx.OpenPak
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Answering a friend request: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Answering a friend request: {ex.Message}");
                 return false;
             }
 
             OpenPakBaasReply reply = Send("PATCH", BaasHost, $"/2.0.0/friend_requests/{requestId:x16}", JsonPatch, body);
             if (!reply.Success)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Answering a friend request with {state}: {BaasError(reply)}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Answering a friend request with {state}: {BaasError(reply)}");
                 return false;
             }
 
@@ -1531,7 +1531,7 @@ namespace Ryujinx.OpenPak
                 }
                 catch (Exception ex)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Friends background task failed: {ex.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Friends background task failed: {ex.Message}");
                 }
             }
         }

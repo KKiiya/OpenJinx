@@ -44,7 +44,7 @@ namespace Ryujinx.Ava.Common
             }
 
             Logger.Info?.Print(LogClass.Application,
-                $"[OpenPak] history: periodic push every {PushInterval.TotalMinutes:0} min");
+                $"[OpenJinx] history: periodic push every {PushInterval.TotalMinutes:0} min");
         }
 
         public static void StopPeriodicPush()
@@ -98,7 +98,7 @@ namespace Ryujinx.Ava.Common
                 WriteStateToDisk();
 
                 Logger.Info?.Print(LogClass.Application,
-                    $"[OpenPak] history: baseline established ({currentSnapshot.Count} local title(s)), nothing sent on this first pass");
+                    $"[OpenJinx] history: baseline established ({currentSnapshot.Count} local title(s)), nothing sent on this first pass");
             }
         }
 
@@ -248,7 +248,7 @@ namespace Ryujinx.Ava.Common
         {
             if (!OpenPakAccount.IsLinked)
             {
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] history push skipped ({reason}): account not linked");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] history push skipped ({reason}): account not linked");
                 return;
             }
 
@@ -260,7 +260,7 @@ namespace Ryujinx.Ava.Common
 
                 if (local.Count == 0)
                 {
-                    Logger.Info?.Print(LogClass.Application, $"[OpenPak] history push skipped ({reason}): nothing played");
+                    Logger.Info?.Print(LogClass.Application, $"[OpenJinx] history push skipped ({reason}): nothing played");
                     return;
                 }
 
@@ -269,7 +269,7 @@ namespace Ryujinx.Ava.Common
                 List<OpenPakApi.HistoryItem> toSend = SelectHistoryToSend(local);
                 if (toSend.Count == 0)
                 {
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] history push skipped ({reason}): nothing new");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] history push skipped ({reason}): nothing new");
                     return;
                 }
 
@@ -278,11 +278,11 @@ namespace Ryujinx.Ava.Common
 
                 int withIcon = toSend.Count(x => !string.IsNullOrEmpty(x.IconBase64));
                 Logger.Info?.Print(LogClass.Application,
-                    $"[OpenPak] history pushed ({reason}): {toSend.Count} title(s), {withIcon} icon(s)");
+                    $"[OpenJinx] history pushed ({reason}): {toSend.Count} title(s), {withIcon} icon(s)");
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] history push failed ({reason}): {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] history push failed ({reason}): {ex.Message}");
             }
         }
 

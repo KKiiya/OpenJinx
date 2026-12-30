@@ -96,7 +96,7 @@ namespace Ryujinx.HLE.HOS
 
                 string path = Download(titleId, name, token, keySet);
 
-                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenPak][shop] {name} ({titleId}) installed: {path}");
+                Logger.Info?.Print(LogClass.ServiceAm, $"[OpenJinx][shop] {name} ({titleId}) installed: {path}");
 
                 // The server's list of downloads: this one is done, no other console has to fetch it.
                 OpenPakHttp.Send("POST", ShopHost, $"/ashigaru/api/v1/tasks/{taskId}/progress", "application/json",
@@ -106,7 +106,7 @@ namespace Ryujinx.HLE.HOS
             }
             catch (Exception e)
             {
-                Logger.Error?.Print(LogClass.ServiceAm, $"[OpenPak][shop] {name} ({titleId}) not installed: {e.GetType().Name}: {e.Message}");
+                Logger.Error?.Print(LogClass.ServiceAm, $"[OpenJinx][shop] {name} ({titleId}) not installed: {e.GetType().Name}: {e.Message}");
                 Tell(OpenPakShopDownloadState.Failed, id, name);
             }
             finally
@@ -126,7 +126,7 @@ namespace Ryujinx.HLE.HOS
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenPak][shop] {state} not shown: {e.Message}");
+                Logger.Warning?.Print(LogClass.ServiceAm, $"[OpenJinx][shop] {state} not shown: {e.Message}");
             }
         }
 

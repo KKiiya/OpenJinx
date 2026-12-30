@@ -133,7 +133,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletOE.ApplicationProxyService.Applicati
                 LibHac.Result bcatResult = hos.Fs.EnsureApplicationBcatDeliveryCacheStorage(out long bcatSize, applicationId, in nacp);
 
                 Logger.Info?.Print(LogClass.ServiceAm,
-                    $"[OpenPak] BCAT delivery cache for title {applicationId.Value:X16}: {(bcatResult.IsSuccess() ? "ready" : $"failed 0x{bcatResult.Value:X}")} ({bcatSize} bytes requested)");
+                    $"[OpenJinx] BCAT delivery cache for title {applicationId.Value:X16}: {(bcatResult.IsSuccess() ? "ready" : $"failed 0x{bcatResult.Value:X}")} ({bcatSize} bytes requested)");
             }
 
             context.ResponseData.Write(requiredSize);

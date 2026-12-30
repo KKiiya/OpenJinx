@@ -234,20 +234,20 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
                         sub = sub.MapToIPv6();
                     }
 
-                    Logger.Info?.PrintMsg(LogClass.ServiceBsd, $"[OpenPak] Connect target was {a}:{remoteEndPoint.Port} (lost address) -> substituting {sub}");
+                    Logger.Info?.PrintMsg(LogClass.ServiceBsd, $"[OpenJinx] Connect target was {a}:{remoteEndPoint.Port} (lost address) -> substituting {sub}");
                     remoteEndPoint = new IPEndPoint(sub, remoteEndPoint.Port);
                     grpcConnect = true;
                 }
                 else if (isAny)
                 {
                     Logger.Warning?.PrintMsg(LogClass.ServiceBsd,
-                        $"[OpenPak] Connect target was {a}:{remoteEndPoint.Port} (lost address) - no redirect for this port, leaving it unchanged");
+                        $"[OpenJinx] Connect target was {a}:{remoteEndPoint.Port} (lost address) - no redirect for this port, leaving it unchanged");
                 }
             }
 
             if (TryRewriteIpRedirect(remoteEndPoint, tcp: true, out IPEndPoint redirected))
             {
-                Logger.Info?.PrintMsg(LogClass.ServiceBsd, $"[OpenPak] bsd: connect {remoteEndPoint.Address}:{remoteEndPoint.Port} -> {redirected.Address}:{redirected.Port} (ip redirect)");
+                Logger.Info?.PrintMsg(LogClass.ServiceBsd, $"[OpenJinx] bsd: connect {remoteEndPoint.Address}:{remoteEndPoint.Port} -> {redirected.Address}:{redirected.Port} (ip redirect)");
                 remoteEndPoint = redirected;
             }
 
@@ -299,7 +299,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
                             if (Socket.Poll(2_000_000, System.Net.Sockets.SelectMode.SelectWrite)
                                 && !Socket.Poll(0, System.Net.Sockets.SelectMode.SelectError))
                             {
-                                Logger.Info?.PrintMsg(LogClass.ServiceBsd, "[OpenPak] grpc connect completed synchronously (blocked for host completion) -> SUCCESS");
+                                Logger.Info?.PrintMsg(LogClass.ServiceBsd, "[OpenJinx] grpc connect completed synchronously (blocked for host completion) -> SUCCESS");
 
                                 return LinuxError.SUCCESS;
                             }

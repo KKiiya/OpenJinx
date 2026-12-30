@@ -112,7 +112,7 @@ namespace Ryujinx.HLE
 
             /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
             Logger.Info?.Print(LogClass.Emulation,
-                $"[OpenPak][perf] timing: vsync={VSyncMode} interval={TargetVSyncInterval} tickScalar={TickScalar} docked={System.State.DockedMode}");
+                $"[OpenJinx][perf] timing: vsync={VSyncMode} interval={TargetVSyncInterval} tickScalar={TickScalar} docked={System.State.DockedMode}");
             */
 
             Shared = this;

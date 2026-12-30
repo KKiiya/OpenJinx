@@ -458,7 +458,7 @@ namespace Ryujinx.Ava.Systems
                         }
                         catch (Exception ex)
                         {
-                            Logger.Warning?.Print(LogClass.Application, $"[OpenPak] screenshot notification: {ex.Message}");
+                            Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] screenshot notification: {ex.Message}");
                         }
                     }
                 });
@@ -1020,7 +1020,7 @@ namespace Ryujinx.Ava.Systems
                 return;
             }
 
-            Logger.Info?.Print(LogClass.Emulation, "[OpenPak] sleep mode");
+            Logger.Info?.Print(LogClass.Emulation, "[OpenJinx] sleep mode");
 
             _wakeArmed = false;
             _sleeping = true;
@@ -1034,7 +1034,7 @@ namespace Ryujinx.Ava.Systems
         {
             _sleeping = false;
 
-            Logger.Info?.Print(LogClass.Emulation, "[OpenPak] woken up");
+            Logger.Info?.Print(LogClass.Emulation, "[OpenJinx] woken up");
 
             // The HOME Menu cannot come back from its own sleep without the console's power
             // services: the emulator starts again, on the lock screen, as a console waking up.
@@ -1468,7 +1468,7 @@ namespace Ryujinx.Ava.Systems
             if (activeApplication is null)
             {
                 Logger.Info?.Print(LogClass.Application,
-                    "[OpenPak] guest main process exited; stopping emulation");
+                    "[OpenJinx] guest main process exited; stopping emulation");
 
                 _isActive = false;
 

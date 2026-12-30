@@ -48,7 +48,7 @@ namespace Ryujinx.Ava.Common
             }
 
             bool changed = await OpenPakBcat.SyncAsync(app.Id, SeedRoot, force: true);
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] BCAT sync {app.IdString}: {(changed ? "updated" : "unchanged")}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] BCAT sync {app.IdString}: {(changed ? "updated" : "unchanged")}");
             return changed || IsInstalled(app);
         }
     }

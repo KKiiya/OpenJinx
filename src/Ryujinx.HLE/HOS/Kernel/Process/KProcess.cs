@@ -1368,7 +1368,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
 
             if (firstTry)
             {
-                Logger.Warning?.Print(LogClass.Cpu, $"[OpenPak] undefined-heal @ 0x{address:X16} opcode=0x{(uint)opCode:X8} isAarch32={context.IsAarch32} is64Bit={Flags.HasFlag(ProcessCreationFlags.Is64Bit)}");
+                Logger.Warning?.Print(LogClass.Cpu, $"[OpenJinx] undefined-heal @ 0x{address:X16} opcode=0x{(uint)opCode:X8} isAarch32={context.IsAarch32} is64Bit={Flags.HasFlag(ProcessCreationFlags.Is64Bit)}");
 
                 // We only run 64-bit Switch titles, so any AArch32 decode is a bug. Force AArch64
                 // unconditionally, invalidate the stale translation, and let the dispatcher

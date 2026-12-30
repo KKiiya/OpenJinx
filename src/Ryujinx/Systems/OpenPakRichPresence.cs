@@ -69,7 +69,7 @@ namespace Ryujinx.Ava.Systems
             catch (Exception ex)
             {
                 // Presence detail is a nicety; a malformed report must never disturb the game.
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] play report ignored: {ex.Message}");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] play report ignored: {ex.Message}");
             }
         }
 

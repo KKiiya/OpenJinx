@@ -35,7 +35,6 @@
                         <ComboBox Grid.Column="1" Name="NetworkProviderCombo" HorizontalAlignment="Stretch">
                             <ComboBoxItem Content="OpenPak (openpak.org)" Tag="OpenPak" />
                             <ComboBoxItem Content="Rustendo (rustendo.network)" Tag="Rustendo" />
-                            <ComboBoxItem Content="Pando (pandoproject.net)" Tag="Pando" />
                         </ComboBox>
                     </Grid>
                 </Border>

@@ -78,7 +78,7 @@ namespace Ryujinx.HLE.HOS
         public static IStorage Apply(ulong applicationId, IStorage baseStorage)
         {
             Logger.Info?.Print(LogClass.ModLoader,
-                $"[OpenPak] title screen: apply for {applicationId:X16} (romfs {(baseStorage == null ? "absent" : "present")})");
+                $"[OpenJinx] title screen: apply for {applicationId:X16} (romfs {(baseStorage == null ? "absent" : "present")})");
 
             if (applicationId != Splatoon3 || baseStorage == null)
             {
@@ -88,7 +88,7 @@ namespace Ryujinx.HLE.HOS
             string logo = RequestedLogo();
 
             Logger.Info?.Print(LogClass.ModLoader,
-                $"[OpenPak] title screen: requested={RequestedVariant ?? "(none)"} env={Environment.GetEnvironmentVariable("OPENPAK_LOGO_TITRE") ?? "(none)"} -> {logo ?? "no swap"}");
+                $"[OpenJinx] title screen: requested={RequestedVariant ?? "(none)"} env={Environment.GetEnvironmentVariable("OPENPAK_LOGO_TITRE") ?? "(none)"} -> {logo ?? "no swap"}");
 
             if (logo == null)
             {
@@ -102,7 +102,7 @@ namespace Ryujinx.HLE.HOS
             catch (Exception e)
             {
                 Logger.Warning?.Print(LogClass.ModLoader,
-                    $"[OpenPak] title screen: swap aborted ({e.GetType().Name}: {e.Message}); keeping the original romfs");
+                    $"[OpenJinx] title screen: swap aborted ({e.GetType().Name}: {e.Message}); keeping the original romfs");
 
                 return baseStorage;
             }
@@ -116,7 +116,7 @@ namespace Ryujinx.HLE.HOS
             if (compressed == null)
             {
                 Logger.Info?.Print(LogClass.ModLoader,
-                    $"[OpenPak] title screen: {LayoutPath} is missing from the game; nothing to do");
+                    $"[OpenJinx] title screen: {LayoutPath} is missing from the game; nothing to do");
 
                 return baseStorage;
             }
@@ -131,7 +131,7 @@ namespace Ryujinx.HLE.HOS
             }
 
             Logger.Info?.Print(LogClass.ModLoader,
-                $"[OpenPak] title screen: {compressed.Length} bytes compressed -> {plain.Length} bytes decompressed");
+                $"[OpenJinx] title screen: {compressed.Length} bytes compressed -> {plain.Length} bytes decompressed");
 
             int sizeBefore = plain.Length;
 
@@ -142,7 +142,7 @@ namespace Ryujinx.HLE.HOS
             if (!applied)
             {
                 Logger.Info?.Print(LogClass.ModLoader,
-                    $"[OpenPak] title screen: {reason}; keeping the original romfs");
+                    $"[OpenJinx] title screen: {reason}; keeping the original romfs");
 
                 return baseStorage;
             }
@@ -172,7 +172,7 @@ namespace Ryujinx.HLE.HOS
             }
 
             Logger.Info?.Print(LogClass.ModLoader,
-                $"[OpenPak] title screen: {NormalLogo} <-> {logo} ({sizeBefore} bytes unchanged)");
+                $"[OpenJinx] title screen: {NormalLogo} <-> {logo} ({sizeBefore} bytes unchanged)");
 
             return builder.Build();
         }
@@ -287,7 +287,7 @@ namespace Ryujinx.HLE.HOS
             BinaryPrimitives.WriteUInt32LittleEndian(plain.AsSpan(target.Brti + 0x1C, 4), Bc7Srgb);
 
             Logger.Info?.Print(LogClass.ModLoader,
-                $"[OpenPak] title screen: injected logo placed in {NormalLogo} ({block.Length} bytes, format -> BC7)");
+                $"[OpenJinx] title screen: injected logo placed in {NormalLogo} ({block.Length} bytes, format -> BC7)");
 
             reason = null;
 

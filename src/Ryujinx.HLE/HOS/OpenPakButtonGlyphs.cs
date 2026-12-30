@@ -268,7 +268,7 @@ namespace Ryujinx.HLE.HOS
                 }
             }
 
-            Logger.Notice.Print(LogClass.Application, $"[OpenPak] button symbols: {now}, {drawn} drawn again");
+            Logger.Notice.Print(LogClass.Application, $"[OpenJinx] button symbols: {now}, {drawn} drawn again");
         }
 
         // A character of a font, as the texture holds it: one byte a pixel, w by h.

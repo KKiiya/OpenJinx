@@ -56,7 +56,7 @@ namespace Ryujinx.Ava.Common
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] controller picture left as it is: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] controller picture left as it is: {e.Message}");
                 }
             });
         }
@@ -120,7 +120,7 @@ namespace Ryujinx.Ava.Common
                 Ryujinx.Horizon.Ovln.OvlnNotifications.PostNow(RailEffectTag, data);
             }
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] controller {(gone == 0 ? "plugged in" : "unplugged")} ({name}): effect in #{color:X6}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] controller {(gone == 0 ? "plugged in" : "unplugged")} ({name}): effect in #{color:X6}");
         }
 
         // The one gone was the one shown: the one of a controller still there, or the console's.
@@ -250,7 +250,7 @@ namespace Ryujinx.Ava.Common
             }
             catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak][notif] known games not kept: {e.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx][notif] known games not kept: {e.Message}");
             }
 
             if (first)
@@ -260,7 +260,7 @@ namespace Ryujinx.Ava.Common
 
             foreach ((ulong id, string name, byte[] icon) in added)
             {
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak][notif] game added: {name} ({id:X16})");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx][notif] game added: {name} ({id:X16})");
 
                 OpenPakConsoleToasts.Show(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NotifGameAdded], name, icon);
             }

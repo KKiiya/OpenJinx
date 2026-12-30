@@ -573,7 +573,7 @@ namespace Ryujinx.OpenPak
             if (!string.IsNullOrEmpty(decision.Result.Error) &&
                 (fetched != null || decision.Result.Error.StartsWith("cached", StringComparison.Ordinal)))
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network ceiling: {decision.Result.Error}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network ceiling: {decision.Result.Error}");
             }
 
             lock (_mutex)
@@ -581,7 +581,7 @@ namespace Ryujinx.OpenPak
                 _current = decision.Result.Ceiling;
             }
 
-            Logger.Info?.Print(LogClass.Application, $"[OpenPak] network ceiling: {SourceName(decision.Result.Source)} v{decision.Result.Ceiling.Version}");
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx] network ceiling: {SourceName(decision.Result.Source)} v{decision.Result.Ceiling.Version}");
             return decision.Result;
         }
 
@@ -657,7 +657,7 @@ namespace Ryujinx.OpenPak
 
                 if (log)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] network profile: dropped {what} {name}: outside this platform's ceiling");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] network profile: dropped {what} {name}: outside this platform's ceiling");
                 }
 
                 dropped.Add(name);

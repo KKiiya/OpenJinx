@@ -69,7 +69,6 @@ namespace Ryujinx.Ava.UI.Views.Main
             OpenPakLoginMenuItem.Command = Commands.Create(OpenOpenPakAccount);
             NetworkOpenPakMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.OpenPak));
             NetworkRustendoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Rustendo));
-            NetworkPandoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Pando));
             UpdateNetworkMenuHeaders();
             OnlineNetworkManager.ActiveNetworkChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
             OpenPakHomeMenuSettingsMenuItem.Command = Commands.Create(OpenPakHomeMenuWindow.Open);
@@ -293,7 +292,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                     OpenPakAccount.RollbackSignIn(previousLinkedUid);
                 }
 
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] local profile bind failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] local profile bind failed: {ex.Message}");
                 return (false, ex.Message);
             }
 
@@ -354,14 +353,14 @@ namespace Ryujinx.Ava.UI.Views.Main
                 {
                     Ryujinx.Common.Logging.Logger.Warning?.Print(
                         Ryujinx.Common.Logging.LogClass.Application,
-                        $"[OpenPak] startup profile heal failed: {healMessage}");
+                        $"[OpenJinx] startup profile heal failed: {healMessage}");
                 }
             }
             catch (Exception ex)
             {
                 Ryujinx.Common.Logging.Logger.Warning?.Print(
                     Ryujinx.Common.Logging.LogClass.Application,
-                    $"[OpenPak] startup profile heal failed: {ex.Message}");
+                    $"[OpenJinx] startup profile heal failed: {ex.Message}");
             }
         }
 
@@ -469,7 +468,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                 (bool linked, string linkError) = await Ryujinx.Ava.Common.OpenPakApi.LinkProfileAsync(uidText);
                 if (!linked)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] profile link failed: {linkError}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] profile link failed: {linkError}");
 
                     bool nowBound = string.Equals(OpenPakAccount.ProfileUserId, uidText, StringComparison.OrdinalIgnoreCase);
                     if (!nowBound)
@@ -557,43 +556,79 @@ namespace Ryujinx.Ava.UI.Views.Main
         // settings panel when linked, or the login dialog when not.
         public async Task OpenOpenPakAccount()
         {
-            if (!OpenPakAccount.IsLinked && OpenPakAccount.Count > 0)
+            while (true)
             {
-                OpenPakAccount.Stored first = OpenPakAccount.All.FirstOrDefault();
-                if (first != null && OpenPakAccount.ActivateForProfile(first.ProfileUserId))
+                if (!OnlineNetworkManager.IsOpenPak)
                 {
-                    OpenPakAccountPicker.OpenProfile(first.ProfileUserId);
-                }
-            }
-
-            if (OpenPakAccount.IsLinked)
-            {
-                if (OpenPakAccount.Count > 1)
-                {
-                    ulong? chosen = await OpenPakAccountPicker.Pick(Window, allowAdd: true);
-
-                    if (chosen == null)
+                    PanelNext rustendoNext = await ShowRustendoAccountPanel();
+                    if (rustendoNext == PanelNext.SwitchNetwork)
                     {
-                        return;
+                        continue;
                     }
 
-                    if (chosen != OpenPakAccountPicker.AddAccount)
+                    if (rustendoNext == PanelNext.Switch)
                     {
-                        await AccountPanelThen();
-                        return;
+                        ulong? picked = await OpenPakAccountPicker.Pick(Window, allowAdd: true);
+                        if (picked is > 0)
+                        {
+                            continue;
+                        }
                     }
-                }
-                else if (await ShowOpenPakAccountPanel() != PanelNext.Add)
-                {
+
                     return;
                 }
-            }
 
-            await SignInOpenPakAccount();
+                if (!OpenPakAccount.IsLinked && OpenPakAccount.Count > 0)
+                {
+                    OpenPakAccount.Stored first = OpenPakAccount.All.FirstOrDefault();
+                    if (first != null && OpenPakAccount.ActivateForProfile(first.ProfileUserId))
+                    {
+                        OpenPakAccountPicker.OpenProfile(first.ProfileUserId);
+                    }
+                }
+
+                int totalAccounts = OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count;
+
+                if (OpenPakAccount.IsLinked)
+                {
+                    PanelNext next = await ShowOpenPakAccountPanel();
+                    if (next == PanelNext.SwitchNetwork)
+                    {
+                        continue;
+                    }
+
+                    if (next == PanelNext.Switch)
+                    {
+                        ulong? chosen = await OpenPakAccountPicker.Pick(Window, allowAdd: true);
+                        if (chosen == null)
+                        {
+                            return;
+                        }
+
+                        if (chosen == OpenPakAccountPicker.AddAccount)
+                        {
+                            await SignInOpenPakAccount();
+                        }
+
+                        continue;
+                    }
+
+                    if (next == PanelNext.Add)
+                    {
+                        await SignInOpenPakAccount();
+                        continue;
+                    }
+
+                    return;
+                }
+
+                await SignInOpenPakAccount();
+                return;
+            }
         }
 
         // What the account panel asks for once it closes.
-        private enum PanelNext { None, Add, Switch }
+        private enum PanelNext { None, Add, Switch, SwitchNetwork }
 
         private async Task AccountPanelThen()
         {
@@ -603,6 +638,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                     await SignInOpenPakAccount();
                     break;
                 case PanelNext.Switch:
+                case PanelNext.SwitchNetwork:
                     await OpenOpenPakAccount();
                     break;
             }
@@ -636,12 +672,12 @@ namespace Ryujinx.Ava.UI.Views.Main
 
                 if (!bound)
                 {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] account profile bind failed: {idMsg}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] account profile bind failed: {idMsg}");
                     await ContentDialogHelper.CreateErrorDialog(idMsg);
                     return;
                 }
 
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] account signed in{idMsg}");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] account signed in{idMsg}");
             }
             catch (Exception ex)
             {
@@ -650,7 +686,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                     OpenPakAccount.RollbackSignIn(previousLinkedUid);
                 }
 
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] account profile bind failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] account profile bind failed: {ex.Message}");
 
                 if (string.IsNullOrEmpty(OpenPakAccount.ProfileUserId))
                 {
@@ -680,19 +716,26 @@ namespace Ryujinx.Ava.UI.Views.Main
                     new TextBlock { Text = LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_AccountPanelConnectedAsFormat, OpenPakAccount.Username), FontWeight = Avalonia.Media.FontWeight.Bold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                     new TextBlock { Text = LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_AccountPanelFriendCodeFormat, OpenPakAccount.FriendCode), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                     new TextBlock { Text = LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_AccountPanelNetworkIdFormat, OpenPakAccount.Pid), Foreground = Avalonia.Media.Brushes.Gray, FontSize = 12 },
-                    MakeOpenSiteButton(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelOpenAccountButton], "/account"),
+                    MakeOpenSiteButton("Open my account on openpak.org", "/account"),
                     status,
                 },
             };
 
             FAContentDialog dialog = null;
 
+            panel.Children.Insert(0, BuildNetworkSwitchRow(OnlineNetworkKind.OpenPak, switched =>
+            {
+                OnlineNetworkManager.SetActiveNetwork(switched);
+                next = PanelNext.SwitchNetwork;
+                dialog?.Hide();
+            }));
+
             StackPanel accounts = new() { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
             Button addAccount = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPickerAdd] };
             addAccount.Click += (_, _) => { next = PanelNext.Add; dialog?.Hide(); };
             accounts.Children.Add(addAccount);
 
-            if (OpenPakAccount.Count > 1)
+            if (OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count > 1)
             {
                 Button switchAccount = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelSwitchAccount] };
                 switchAccount.Click += (_, _) => { next = PanelNext.Switch; dialog?.Hide(); };
@@ -703,7 +746,7 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             if (avatar is { Length: > 0 })
             {
-                panel.Children.Insert(0, new Avalonia.Controls.Border
+                panel.Children.Insert(1, new Avalonia.Controls.Border
                 {
                     Width = 76,
                     Height = 76,
@@ -720,7 +763,7 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             dialog = new()
             {
-                Title = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelDialogTitle],
+                Title = "OpenPak Account",
                 Content = panel,
                 PrimaryButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogCloseButton],
                 SecondaryButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogSignOutButton],
@@ -753,6 +796,197 @@ namespace Ryujinx.Ava.UI.Views.Main
             return next;
         }
 
+        private static StackPanel BuildNetworkSwitchRow(OnlineNetworkKind current, Action<OnlineNetworkKind> onSelect)
+        {
+            StackPanel row = new()
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Spacing = 8,
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+            };
+
+            Button MakeNetBtn(OnlineNetworkKind kind)
+            {
+                bool active = kind == current;
+                Avalonia.Media.Color accent = Avalonia.Media.Color.Parse(OnlineNetworkManager.BadgeHexColor(kind));
+                Button btn = new()
+                {
+                    Content = (active ? "● " : "") + OnlineNetworkManager.DisplayName(kind),
+                    Padding = new Avalonia.Thickness(12, 5),
+                };
+
+                if (active)
+                {
+                    btn.Background = new Avalonia.Media.SolidColorBrush(Avalonia.Media.Color.FromArgb(0x40, accent.R, accent.G, accent.B));
+                    btn.BorderBrush = new Avalonia.Media.SolidColorBrush(accent);
+                }
+
+                btn.Click += (_, _) =>
+                {
+                    if (!active)
+                    {
+                        onSelect(kind);
+                    }
+                };
+
+                return btn;
+            }
+
+            row.Children.Add(MakeNetBtn(OnlineNetworkKind.OpenPak));
+            row.Children.Add(MakeNetBtn(OnlineNetworkKind.Rustendo));
+            return row;
+        }
+
+        private async Task<PanelNext> ShowRustendoAccountPanel()
+        {
+            PanelNext next = PanelNext.None;
+            ExternalAccountRecord account = ExternalNetworkClient.GetActiveAccount(OnlineNetworkKind.Rustendo);
+            string serverUrl = account?.Server ?? OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.Rustendo);
+
+            TextBlock status = new() { Text = "", TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 380, IsVisible = false };
+            FAContentDialog dialog = null;
+            System.Threading.CancellationTokenSource signInCts = null;
+
+            StackPanel panel = new() { Spacing = 10, MinWidth = 380 };
+
+            panel.Children.Add(BuildNetworkSwitchRow(OnlineNetworkKind.Rustendo, switched =>
+            {
+                signInCts?.Cancel();
+                OnlineNetworkManager.SetActiveNetwork(switched);
+                next = PanelNext.SwitchNetwork;
+                dialog?.Hide();
+            }));
+
+            if (account != null)
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = $"Signed in as {account.Username}",
+                    FontWeight = Avalonia.Media.FontWeight.Bold,
+                    FontSize = 15,
+                });
+
+                if (!string.IsNullOrWhiteSpace(account.FriendCode))
+                {
+                    panel.Children.Add(new TextBlock { Text = $"Friend code: {account.FriendCode}" });
+                }
+
+                panel.Children.Add(new TextBlock
+                {
+                    Text = $"Network ID (PID): {account.Pid}",
+                    Foreground = Avalonia.Media.Brushes.Gray,
+                    FontSize = 12,
+                });
+
+                panel.Children.Add(new TextBlock
+                {
+                    Text = $"Server: {account.Server}",
+                    Foreground = Avalonia.Media.Brushes.Gray,
+                    FontSize = 12,
+                });
+
+                Button openSite = new() { Content = $"Open {new Uri(account.Server).Host}", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                openSite.Click += (_, _) =>
+                {
+                    try { OpenHelper.OpenUrl(account.Server); } catch { }
+                };
+                panel.Children.Add(openSite);
+
+                if (OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count > 1)
+                {
+                    Button switchBtn = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelSwitchAccount] };
+                    switchBtn.Click += (_, _) => { next = PanelNext.Switch; dialog?.Hide(); };
+                    panel.Children.Add(switchBtn);
+                }
+            }
+            else
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Sign in with your Rustendo account in your browser (OAuth 2.0 PKCE).",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    MaxWidth = 380,
+                });
+
+                TextBox serverBox = new() { Text = serverUrl, PlaceholderText = OnlineNetworkManager.DefaultRustendoServer };
+                panel.Children.Add(serverBox);
+
+                Button signInBtn = new() { Content = "Sign in with Rustendo (Browser)", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                Button cancelBtn = new() { Content = "Cancel", IsVisible = false, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+
+                signInBtn.Click += async (_, _) =>
+                {
+                    signInCts?.Cancel();
+                    signInCts = new System.Threading.CancellationTokenSource();
+                    signInBtn.IsEnabled = false;
+                    cancelBtn.IsVisible = true;
+                    status.IsVisible = true;
+                    status.Foreground = Avalonia.Media.Brushes.Gray;
+                    status.Text = "Waiting for Rustendo sign-in in your browser...";
+
+                    try
+                    {
+                        await ExternalNetworkClient.SignInWithBrowserAsync(
+                            OnlineNetworkKind.Rustendo,
+                            serverBox.Text,
+                            url => OpenHelper.OpenUrl(url),
+                            signInCts.Token);
+
+                        next = PanelNext.SwitchNetwork;
+                        dialog?.Hide();
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        status.Foreground = Avalonia.Media.Brushes.Gray;
+                        status.Text = "Sign-in cancelled.";
+                    }
+                    catch (Exception ex)
+                    {
+                        status.Foreground = Avalonia.Media.Brushes.IndianRed;
+                        status.Text = ex.Message;
+                    }
+                    finally
+                    {
+                        signInBtn.IsEnabled = true;
+                        cancelBtn.IsVisible = false;
+                    }
+                };
+
+                cancelBtn.Click += (_, _) => signInCts?.Cancel();
+
+                panel.Children.Add(signInBtn);
+                panel.Children.Add(cancelBtn);
+            }
+
+            panel.Children.Add(status);
+
+            dialog = new()
+            {
+                Title = "Rustendo Account",
+                Content = panel,
+                PrimaryButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogCloseButton],
+                SecondaryButtonText = account != null ? LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogSignOutButton] : null,
+                DefaultButton = FAContentDialogButton.Primary,
+            };
+
+            if (account != null)
+            {
+                dialog.SecondaryButtonClick += async (_, args) =>
+                {
+                    var deferral = args.GetDeferral();
+                    args.Cancel = true;
+                    await ExternalNetworkClient.SignOutAsync(OnlineNetworkKind.Rustendo, account.Pid);
+                    next = PanelNext.SwitchNetwork;
+                    deferral.Complete();
+                    dialog?.Hide();
+                };
+            }
+
+            await ContentDialogHelper.ShowAsync(dialog);
+            signInCts?.Cancel();
+            return next;
+        }
+
         private void SwitchOnlineNetwork(OnlineNetworkKind kind)
         {
             OnlineNetworkManager.SetActiveNetwork(kind);
@@ -762,10 +996,11 @@ namespace Ryujinx.Ava.UI.Views.Main
         private void UpdateNetworkMenuHeaders()
         {
             OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
-            SwitchNetworkMenuItem.Header = $"Network: {OnlineNetworkManager.DisplayName(active)}";
+            string name = OnlineNetworkManager.DisplayName(active);
+            OnlineTopMenuItem.Header = $"Online ({name})";
+            SwitchNetworkMenuItem.Header = $"Switch Network ({name})";
             NetworkOpenPakMenuItem.Header = (active == OnlineNetworkKind.OpenPak ? "✓ " : "   ") + "OpenPak (openpak.org)";
             NetworkRustendoMenuItem.Header = (active == OnlineNetworkKind.Rustendo ? "✓ " : "   ") + "Rustendo (rustendo.network)";
-            NetworkPandoMenuItem.Header = (active == OnlineNetworkKind.Pando ? "✓ " : "   ") + "Pando (pandoproject.net)";
         }
 
         // A button (placed inside a dialog) that opens the OpenPak website at a path.

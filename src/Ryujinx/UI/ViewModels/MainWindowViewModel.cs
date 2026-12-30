@@ -2154,8 +2154,10 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
-            if (application.Id != 0x0100000000001000 && Ryujinx.Common.Configuration.OpenPakAccount.IsLinked
-                && !OpenPakServerOverride.IsCustomServer)
+            if (application.Id != 0x0100000000001000 &&
+                Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak &&
+                Ryujinx.Common.Configuration.OpenPakAccount.IsLinked &&
+                !OpenPakServerOverride.IsCustomServer)
             {
                 try
                 {
@@ -2168,7 +2170,8 @@ namespace Ryujinx.Ava.UI.ViewModels
 
             // ignores.
             //
-            if (Ryujinx.HLE.HOS.ModLoader.AreModsBlocked(application.Id))
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak &&
+                Ryujinx.HLE.HOS.ModLoader.AreModsBlocked(application.Id))
             {
                 List<string> modsIgnores = Ryujinx.HLE.HOS.ModLoader.GetInstalledModsFor(application.Id);
 
@@ -2196,12 +2199,12 @@ namespace Ryujinx.Ava.UI.ViewModels
             // [OpenPak, HOME Menu work] System titles (firmware applets, qlaunch) are not games:
             // no service catalog entry can exist for them, so no online check applies.
             bool systemTitle = application.Id is >= 0x0100000000000000 and <= 0x0100000000001FFF;
-            Logger.Notice.Print(LogClass.Application, $"[home-menu] LoadApplication reached the online gate, id={application.Id:x16} system={systemTitle}");
-            if (!application.IsOpenPakCompatible && !OpenPakServerOverride.IsCustomServer && !systemTitle)
+            Logger.Notice.Print(LogClass.Application, $"[home-menu] LoadApplication reached the online gate, id={application.Id:x16} system={systemTitle} network={Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName}");
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak && !application.IsOpenPakCompatible && !OpenPakServerOverride.IsCustomServer && !systemTitle)
             {
                 serviceLaunch = await Ryujinx.Ava.Common.OpenPakServiceCatalog.EvaluateLaunchAsync(application);
             }
-            bool openPakOnlineTitle = !systemTitle && (application.IsOpenPakCompatible || serviceLaunch.Managed);
+            bool openPakOnlineTitle = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak && !systemTitle && (application.IsOpenPakCompatible || serviceLaunch.Managed);
             if (openPakOnlineTitle && OpenPakNetworkWarning.Enabled && !OpenPakNetworkSettingsMatch())
             {
                 UserResult networkChoice = await ContentDialogHelper.CreateDeniableConfirmationDialog(

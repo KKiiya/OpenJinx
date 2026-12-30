@@ -100,7 +100,7 @@ namespace Ryujinx.HLE.HOS.Services.SurfaceFlinger
 
                 /* [OpenPak] Temporary performance logging, disabled to keep logs quiet.
                 Logger.Info?.Print(LogClass.SurfaceFlinger,
-                    $"[OpenPak][perf] composer swap interval {swapInterval}, target vsync {_targetVSyncInterval}, ticks per frame {_ticksPerFrame}");
+                    $"[OpenJinx][perf] composer swap interval {swapInterval}, target vsync {_targetVSyncInterval}, ticks per frame {_ticksPerFrame}");
                 */
             }
         }

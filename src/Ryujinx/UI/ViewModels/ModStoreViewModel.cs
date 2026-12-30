@@ -104,7 +104,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] mod store init failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod store init failed: {ex.Message}");
                 Status = L(LocaleKeys.Dialog_OpenPak_ModStoreLoadError);
             }
             finally
@@ -243,7 +243,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] mod store load failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod store load failed: {ex.Message}");
                 Status = L(LocaleKeys.Dialog_OpenPak_ModStoreLoadError);
             }
             finally
@@ -275,7 +275,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] mod store load-more failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod store load-more failed: {ex.Message}");
             }
             finally
             {
@@ -881,7 +881,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] mod enable/disable failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod enable/disable failed: {ex.Message}");
             }
         }
 
@@ -1174,7 +1174,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 catch (Exception zex)
                 {
                     Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreUnsupportedFormat, item.Name, Path.GetExtension(fileName));
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenPak] mod extract failed: {zex.Message}");
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod extract failed: {zex.Message}");
                     return;
                 }
 
@@ -1201,12 +1201,12 @@ namespace Ryujinx.Ava.UI.ViewModels
                 item.Installed = true;
                 item.UpdateAvailable = false;
                 Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreInstalledFormat, item.Name);
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] GameBanana mod installed: {target}");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] GameBanana mod installed: {target}");
             }
             catch (Exception ex)
             {
                 Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreDownloadFailedFormat, item.Name);
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] mod download failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod download failed: {ex.Message}");
             }
             finally
             {
@@ -1241,7 +1241,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 Status = item.Installed
                     ? LF(LocaleKeys.Dialog_OpenPak_ModStoreDeleteFailedFormat, item.Name)
                     : LF(LocaleKeys.Dialog_OpenPak_ModStoreDeletedSuccessFormat, item.Name);
-                Logger.Info?.Print(LogClass.Application, $"[OpenPak] GameBanana mod removed: {item.Name} (gb{item.ModId})");
+                Logger.Info?.Print(LogClass.Application, $"[OpenJinx] GameBanana mod removed: {item.Name} (gb{item.ModId})");
             }
             catch (Exception ex)
             {
@@ -1402,7 +1402,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 if (!resolved.StartsWith(destFull, StringComparison.Ordinal))
                 {
                     Logger.Warning?.Print(LogClass.Application,
-                        $"[OpenPak] mod archive: skipped path-traversal entry '{key}'");
+                        $"[OpenJinx] mod archive: skipped path-traversal entry '{key}'");
                     continue;
                 }
 

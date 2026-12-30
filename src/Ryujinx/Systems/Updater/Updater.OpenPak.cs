@@ -128,7 +128,7 @@ namespace Ryujinx.Ava.Systems
                 if (!TryGetInstalledIdentity(out OpenPakBuildIdentity current))
                 {
                     Logger.Warning?.Print(LogClass.Application,
-                        $"[OpenPak] Cannot parse the running version ('{Program.Version}'); skipping update check.");
+                        $"[OpenJinx] Cannot parse the running version ('{Program.Version}'); skipping update check.");
 
                     return;
                 }
@@ -157,7 +157,7 @@ namespace Ryujinx.Ava.Systems
                             OpenPakReleasesPage);
                     }
 
-                    Logger.Info?.Print(LogClass.Application, "[OpenPak] Up to date.");
+                    Logger.Info?.Print(LogClass.Application, "[OpenJinx] Up to date.");
 
                     return;
                 }
@@ -165,7 +165,7 @@ namespace Ryujinx.Ava.Systems
                 if (string.IsNullOrEmpty(release.AssetUrl))
                 {
                     Logger.Warning?.Print(LogClass.Application,
-                        $"[OpenPak] Release {release.DisplayVersion} has no build for this platform.");
+                        $"[OpenJinx] Release {release.DisplayVersion} has no build for this platform.");
 
                     // The macOS files arrive some minutes after the others: only say it when asked.
                     if (!showVersionUpToDate)
@@ -183,7 +183,7 @@ namespace Ryujinx.Ava.Systems
                 if (!OpenPakIsOwnReleaseUrl(release.AssetUrl))
                 {
                     Logger.Error?.Print(LogClass.Application,
-                        $"[OpenPak] Refusing update: asset url is not served by GitHub for this repo ({release.AssetUrl}).");
+                        $"[OpenJinx] Refusing update: asset url is not served by GitHub for this repo ({release.AssetUrl}).");
 
                     await ContentDialogHelper.CreateWarningDialog(
                         LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_UpdateUntrustedUrl],
@@ -212,7 +212,7 @@ namespace Ryujinx.Ava.Systems
             }
             catch (Exception ex)
             {
-                Logger.Error?.Print(LogClass.Application, $"[OpenPak] Update check failed: {ex.Message}");
+                Logger.Error?.Print(LogClass.Application, $"[OpenJinx] Update check failed: {ex.Message}");
             }
             finally
             {
@@ -232,7 +232,7 @@ namespace Ryujinx.Ava.Systems
             {
                 if (!TryGetInstalledIdentity(out OpenPakBuildIdentity current))
                 {
-                    Logger.Info?.Print(LogClass.Application, $"[OpenPak] HOME Menu update check: local build '{Program.Version}', not updated");
+                    Logger.Info?.Print(LogClass.Application, $"[OpenJinx] HOME Menu update check: local build '{Program.Version}', not updated");
 
                     return null;
                 }
@@ -266,7 +266,7 @@ namespace Ryujinx.Ava.Systems
                 }
                 catch (Exception ex)
                 {
-                    Logger.Error?.Print(LogClass.Application, $"[OpenPak] HOME Menu update failed: {ex.Message}");
+                    Logger.Error?.Print(LogClass.Application, $"[OpenJinx] HOME Menu update failed: {ex.Message}");
                 }
                 finally
                 {
@@ -486,7 +486,7 @@ namespace Ryujinx.Ava.Systems
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] GitHub API not available: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] GitHub API not available: {ex.Message}");
             }
 
             try
@@ -495,7 +495,7 @@ namespace Ryujinx.Ava.Systems
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Release page not available: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Release page not available: {ex.Message}");
 
                 return null;
             }
@@ -513,7 +513,7 @@ namespace Ryujinx.Ava.Systems
                 if (!response.IsSuccessStatusCode)
                 {
                     Logger.Warning?.Print(LogClass.Application,
-                        $"[OpenPak] stable release check returned {(int)response.StatusCode}.");
+                        $"[OpenJinx] stable release check returned {(int)response.StatusCode}.");
 
                     return null;
                 }
@@ -537,7 +537,7 @@ namespace Ryujinx.Ava.Systems
             if (!nightlyResponse.IsSuccessStatusCode)
             {
                 Logger.Warning?.Print(LogClass.Application,
-                    $"[OpenPak] nightly release check returned {(int)nightlyResponse.StatusCode}.");
+                    $"[OpenJinx] nightly release check returned {(int)nightlyResponse.StatusCode}.");
 
                 return null;
             }
@@ -572,7 +572,7 @@ namespace Ryujinx.Ava.Systems
                     out long date, out long run, out string display) ||
                     channel != OpenPakUpdateChannel.Nightly)
                 {
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] Skipping unparsable nightly release tag '{tag}'.");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Skipping unparsable nightly release tag '{tag}'.");
 
                     continue;
                 }
@@ -599,7 +599,7 @@ namespace Ryujinx.Ava.Systems
             if (!response.IsSuccessStatusCode)
             {
                 Logger.Warning?.Print(LogClass.Application,
-                    $"[OpenPak] stable release list check returned {(int)response.StatusCode}.");
+                    $"[OpenJinx] stable release list check returned {(int)response.StatusCode}.");
 
                 return null;
             }
@@ -634,7 +634,7 @@ namespace Ryujinx.Ava.Systems
                     out long date, out long run, out string display) ||
                     channel != OpenPakUpdateChannel.Stable)
                 {
-                    Logger.Debug?.Print(LogClass.Application, $"[OpenPak] Skipping unparsable stable release tag '{tag}'.");
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Skipping unparsable stable release tag '{tag}'.");
 
                     continue;
                 }
@@ -679,7 +679,7 @@ namespace Ryujinx.Ava.Systems
                 out long date, out long run, out string display) ||
                 channel != OpenPakUpdateChannel.Stable)
             {
-                Logger.Debug?.Print(LogClass.Application, $"[OpenPak] Skipping unparsable stable release tag '{tag}'.");
+                Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Skipping unparsable stable release tag '{tag}'.");
 
                 return null;
             }
@@ -783,16 +783,16 @@ namespace Ryujinx.Ava.Systems
             }
             catch (OperationCanceledException)
             {
-                Logger.Info?.Print(LogClass.Application, "[OpenPak] Update cancelled.");
+                Logger.Info?.Print(LogClass.Application, "[OpenJinx] Update cancelled.");
             }
             catch (InvalidDataException ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Update rejected: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Update rejected: {ex.Message}");
                 await ShowUpdateWarningAsync(LocaleKeys.Dialog_OpenPak_UpdateChecksumFailed);
             }
             catch (Exception ex)
             {
-                Logger.Error?.Print(LogClass.Application, $"[OpenPak] Update failed: {ex.Message}");
+                Logger.Error?.Print(LogClass.Application, $"[OpenJinx] Update failed: {ex.Message}");
                 await ShowUpdateWarningAsync(LocaleKeys.Dialog_OpenPak_UpdateInstallFailed);
             }
         }
@@ -844,7 +844,7 @@ namespace Ryujinx.Ava.Systems
             }
             catch (Exception ex)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenPak] Checksum download failed: {ex.Message}");
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Checksum download failed: {ex.Message}");
             }
 
             return null;

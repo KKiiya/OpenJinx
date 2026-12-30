@@ -215,14 +215,13 @@
             <!-- [OpenPak] Top-level, and deliberately WITHOUT EnableNonGameRunningControls: the
                  Actions menu above hides itself while a game runs, which is precisely why players
                  had to stop emulation to reach their friends list. -->
-            <MenuItem VerticalAlignment="Center" Header="{ext:Locale Dialog_OpenPak_MenuBarOpenPak}">
+            <MenuItem Name="OnlineTopMenuItem" VerticalAlignment="Center" Header="Online (OpenPak)">
                 <MenuItem
                     Name="SwitchNetworkMenuItem"
                     Header="Switch Network"
                     Icon="{ext:Icon fa-solid fa-globe}">
                     <MenuItem Name="NetworkOpenPakMenuItem" Header="OpenPak (openpak.org)" />
                     <MenuItem Name="NetworkRustendoMenuItem" Header="Rustendo (rustendo.network)" />
-                    <MenuItem Name="NetworkPandoMenuItem" Header="Pando (pandoproject.net)" />
                 </MenuItem>
                 <Separator />
                 <MenuItem
