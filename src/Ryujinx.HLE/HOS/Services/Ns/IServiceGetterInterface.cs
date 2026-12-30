@@ -317,6 +317,22 @@ Ryujinx.Common.Logging.Logger.Notice.Print(Ryujinx.Common.Logging.LogClass.Servi
     {
         public IDocumentInterface() { }
 
+        [CommandCmif(92)] // 5.0.0+
+        // GetRunningApplicationProgramId(nn::ncm::ApplicationId) -> nn::ncm::ProgramId
+        public ResultCode GetRunningApplicationProgramId(ServiceCtx context)
+        {
+            ulong applicationId = context.RequestData.ReadUInt64();
+            ulong programId = context.Device.Processes.ActiveApplication is { } active &&
+                              active.ProgramId != 0 &&
+                              (active.ProgramId == applicationId || (active.ProgramId & ~0xFFFUL) == (applicationId & ~0xFFFUL))
+                ? active.ProgramId
+                : applicationId;
+
+            context.ResponseData.Write(programId);
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(2524)] // 19.0.0+
         // Unknown2524(u8 content_type, nn::ncm::ApplicationId) -> (u8 content_attributes, nn::ncm::ProgramId, buffer<nn::fssrv::sf::FspPath, 0x16>)
         // Where the pages of a game are, for fsp-srv OpenFileSystemWithId.

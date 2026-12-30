@@ -66,6 +66,21 @@ namespace Ryujinx.HLE.HOS.Services.News
 
     class INewsService : IpcService
     {
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, uint> _subscriptions = new();
+
+        private static string ReadTopicKey(ServiceCtx context)
+        {
+            if (context.Request.PtrBuff.Count == 0 || context.Request.PtrBuff[0].Size == 0)
+            {
+                return string.Empty;
+            }
+
+            byte[] raw = new byte[System.Math.Min(context.Request.PtrBuff[0].Size, 0x80UL)];
+            context.Memory.Read(context.Request.PtrBuff[0].Position, raw);
+
+            return System.Convert.ToHexString(raw);
+        }
+
         // [OpenPak, HOME Menu work]
         [CommandCmif(10100)]
         // PostLocalNews(buffer<bytes, 5>)
@@ -74,11 +89,57 @@ namespace Ryujinx.HLE.HOS.Services.News
             return ResultCode.Success;
         }
 
+        [CommandCmif(30100)]
+        // GetSubscriptionStatus(buffer<bytes, 9>) -> u32
+        public ResultCode GetSubscriptionStatus(ServiceCtx context)
+        {
+            string key = ReadTopicKey(context);
+            uint status = _subscriptions.TryGetValue(key, out uint value) ? value : 0u;
+
+            context.ResponseData.Write(status);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(30101)] // 3.0.0+
+        // GetTopicList(u32) -> (s32, buffer<bytes, 6>)
+        public ResultCode GetTopicList(ServiceCtx context)
+        {
+            context.ResponseData.Write(0);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(30110)] // 6.0.0+
+        // GetSavedataUsage() -> (u64 used, u64 total)
+        public ResultCode GetSavedataUsage(ServiceCtx context)
+        {
+            context.ResponseData.Write(0UL);
+            context.ResponseData.Write(0UL);
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(30200)]
         // IsSystemUpdateRequired() -> bool
         public ResultCode IsSystemUpdateRequired(ServiceCtx context)
         {
             context.ResponseData.Write(false);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(40100)]
+        // SetSubscriptionStatus(u32, buffer<bytes, 9>)
+        public ResultCode SetSubscriptionStatus(ServiceCtx context)
+        {
+            uint status = context.RequestData.ReadUInt32();
+            string key = ReadTopicKey(context);
+
+            if (!string.IsNullOrEmpty(key))
+            {
+                _subscriptions[key] = status;
+            }
 
             return ResultCode.Success;
         }
