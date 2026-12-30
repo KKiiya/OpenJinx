@@ -20,7 +20,7 @@ if arch not in ("x64", "arm64"):
 
 rid = {"windows": "win", "linux": "linux"}[platform]
 publish_dir = os.environ.get("PUBLISH_DIR") or os.path.join("publish", f"{rid}-{arch}")
-excluded = {"portable", "openpak_client_id.txt", "openpak_env.txt", "openpak_baas.pem"}
+excluded = {"portable", "openpak_client_id.txt", "rustendo_client_id.txt", "openpak_env.txt", "openpak_baas.pem"}
 
 
 def files_in(base):

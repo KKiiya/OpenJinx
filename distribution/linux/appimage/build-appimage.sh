@@ -19,7 +19,7 @@ for item in "$BUILDDIR"/*; do
     [ -e "$item" ] || continue
     name=$(basename "$item")
     case "$name" in
-        portable|openpak_client_id.txt|openpak_env.txt|openpak_baas.pem|*.pdb|*.ryuold) continue ;;
+        portable|openpak_client_id.txt|rustendo_client_id.txt|openpak_env.txt|openpak_baas.pem|*.pdb|*.ryuold) continue ;;
     esac
     cp -r "$item" AppDir/usr/lib/
 done

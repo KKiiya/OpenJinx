@@ -192,5 +192,7 @@ distribution/macos/output/
 publish-*/
 
 src/Ryujinx/Common/OpenPakAppSecrets.cs
+src/Ryujinx.Common/Network/OpenJinxNetworkSecrets.cs
+rustendo_client_id.txt
 *.zip
 OpenJinx-*

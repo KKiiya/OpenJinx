@@ -7,6 +7,16 @@
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
   </PropertyGroup>
 
+  <Target Name="EnsureOpenJinxNetworkSecrets" BeforeTargets="BeforeBuild" Condition="!Exists('$(MSBuildProjectDirectory)\Network\OpenJinxNetworkSecrets.cs')">
+    <Copy SourceFiles="$(MSBuildProjectDirectory)\Network\OpenJinxNetworkSecrets.template.cs" DestinationFiles="$(MSBuildProjectDirectory)\Network\OpenJinxNetworkSecrets.cs" />
+  </Target>
+
+  <ItemGroup>
+    <Compile Remove="Network\OpenJinxNetworkSecrets.template.cs" />
+    <Compile Remove="Network\OpenJinxNetworkSecrets.cs" />
+    <Compile Include="Network\OpenJinxNetworkSecrets.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Microsoft.IO.RecyclableMemoryStream" />
     <PackageReference Include="MsgPack.Cli" />

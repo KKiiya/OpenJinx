@@ -59,10 +59,45 @@ namespace Ryujinx.Common.Network
     public static class ExternalNetworkClient
     {
         // OAuth2 PKCE parameters for Rustendo-compatible servers.
-        private const string RustendoOAuthClientId = "9257248bda451502";
+        private const string RustendoOAuthScope = "identity friends presence game saves";
         private const int OAuthCallbackPort = 47213;
         private const string OAuthCallbackPath = "/callback";
         private static readonly TimeSpan OAuthTimeout = TimeSpan.FromMinutes(5);
+
+        private static string ResolveOAuthClientId()
+        {
+            string fromEnv = Environment.GetEnvironmentVariable("OPENJINX_RUSTENDO_CLIENT_ID")?.Trim();
+            if (!string.IsNullOrEmpty(fromEnv))
+            {
+                return fromEnv;
+            }
+
+            foreach (string dir in (ReadOnlySpan<string>)[AppContext.BaseDirectory, AppDataManager.BaseDirPath])
+            {
+                if (string.IsNullOrEmpty(dir))
+                {
+                    continue;
+                }
+
+                string path = Path.Combine(dir, "rustendo_client_id.txt");
+                if (File.Exists(path))
+                {
+                    try
+                    {
+                        string text = File.ReadAllText(path).Trim();
+                        if (!string.IsNullOrEmpty(text))
+                        {
+                            return text;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+
+            return OpenJinxNetworkSecrets.RustendoClientId?.Trim() ?? string.Empty;
+        }
 
         private static readonly HttpClient _http = CreateHttpClient();
 
@@ -207,11 +242,19 @@ namespace Ryujinx.Common.Network
                 throw new InvalidOperationException($"Loopback port {OAuthCallbackPort} is already in use. Close any other sign-in window and try again.", ex);
             }
 
-            string authUrl = $"{server}/oauth/authorize?client_id={RustendoOAuthClientId}" +
+            string clientId = ResolveOAuthClientId();
+            if (string.IsNullOrEmpty(clientId))
+            {
+                throw new InvalidOperationException("No Rustendo OAuth Client ID is configured in this build.");
+            }
+
+            string authUrl = $"{server}/oauth/authorize?response_type=code" +
+                             $"&client_id={Uri.EscapeDataString(clientId)}" +
                              $"&redirect_uri={Uri.EscapeDataString(redirectUri)}" +
-                             $"&state={Uri.EscapeDataString(stateToken)}" +
+                             $"&scope={Uri.EscapeDataString(RustendoOAuthScope)}" +
+                             $"&code_challenge_method=S256" +
                              $"&code_challenge={Uri.EscapeDataString(challenge)}" +
-                             "&code_challenge_method=S256";
+                             $"&state={Uri.EscapeDataString(stateToken)}";
 
             launchBrowser(authUrl);
 
@@ -223,7 +266,7 @@ namespace Ryujinx.Common.Network
             JsonNode tokenResponse = await PostUrlEncodedAsync($"{server}/oauth/token", new Dictionary<string, string>
             {
                 ["grant_type"] = "authorization_code",
-                ["client_id"] = RustendoOAuthClientId,
+                ["client_id"] = clientId,
                 ["redirect_uri"] = redirectUri,
                 ["code"] = code,
                 ["code_verifier"] = verifier,
@@ -602,10 +645,11 @@ namespace Ryujinx.Common.Network
                     return;
                 }
 
+                string clientId = ResolveOAuthClientId();
                 JsonNode refreshed = await PostUrlEncodedAsync($"{account.Server}/oauth/token", new Dictionary<string, string>
                 {
                     ["grant_type"] = "refresh_token",
-                    ["client_id"] = RustendoOAuthClientId,
+                    ["client_id"] = clientId,
                     ["refresh_token"] = account.RefreshToken,
                 }, cancellationToken);
 
