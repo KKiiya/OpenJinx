@@ -542,6 +542,12 @@ namespace Ryujinx.Ava.Common
                 bool reachable = false;
                 await Task.Run(() =>
                 {
+                    if (!OpenPakBaas.Ready)
+                    {
+                        OpenPakBoot.Run();
+                        OpenPakSession.Ensure(string.Empty);
+                    }
+
                     int error = OpenPakBaas.SyncFriendList(true);
                     LastSocialReachable = error == OpenPakBaas.Ok;
                     if (error != OpenPakBaas.Ok)
@@ -594,6 +600,7 @@ namespace Ryujinx.Ava.Common
                             Pid = baas.Id,
                             Username = baas.Nickname,
                             Name = baas.Nickname,
+                            FriendCode = string.IsNullOrWhiteSpace(baas.FriendCode) ? "" : NormalizeFriendCode(baas.FriendCode),
                             Favorite = baas.IsFavorite,
                             OnlineStatus = baas.State,
                             AppId = baas.ApplicationId != 0 ? baas.ApplicationId.ToString("x16") : "",
@@ -615,6 +622,7 @@ namespace Ryujinx.Ava.Common
                             Pid = request.OtherId,
                             Username = request.Nickname,
                             Name = request.Nickname,
+                            FriendCode = string.IsNullOrWhiteSpace(request.FriendCode) ? "" : NormalizeFriendCode(request.FriendCode),
                             ImageBase64 = ImageBase64Of(request.OtherId),
                         });
                     }

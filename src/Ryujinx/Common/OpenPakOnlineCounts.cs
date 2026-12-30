@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using Ryujinx.Ava.Systems.AppLibrary;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.OpenPak;
 using System;
 using System.Collections.Generic;
@@ -22,9 +23,35 @@ namespace Ryujinx.Ava.Common
         private static readonly object Sync = new();
         private static readonly SemaphoreSlim RefreshGate = new(1, 1);
         private static Dictionary<string, int> _counts = new(StringComparer.OrdinalIgnoreCase);
+        private static HashSet<string> _externalSupported = new(StringComparer.OrdinalIgnoreCase);
+        private static bool _externalCatalogLoaded;
         private static DateTimeOffset _updatedAt;
         private static Timer _timer;
         private static ApplicationLibrary _library;
+
+        public static bool ExternalCatalogLoaded
+        {
+            get
+            {
+                lock (Sync)
+                {
+                    return _externalCatalogLoaded;
+                }
+            }
+        }
+
+        public static bool IsExternalSupported(string titleIdString)
+        {
+            if (string.IsNullOrEmpty(titleIdString))
+            {
+                return false;
+            }
+
+            lock (Sync)
+            {
+                return _externalSupported.Contains(titleIdString.ToLowerInvariant());
+            }
+        }
 
         /// <summary>Players currently online for a title id, or 0 when unknown.</summary>
         public static int For(string titleIdString) => TryGetCount(titleIdString, out int count) ? count : 0;
@@ -72,6 +99,19 @@ namespace Ryujinx.Ava.Common
                     return;
                 }
 
+                OnlineNetworkManager.ActiveNetworkChanged += kind =>
+                {
+                    lock (Sync)
+                    {
+                        _counts.Clear();
+                        _externalSupported.Clear();
+                        _externalCatalogLoaded = false;
+                    }
+
+                    Publish();
+                    _ = RefreshAsync();
+                };
+
                 _timer = new Timer(_ => _ = RefreshAsync(), null, TimeSpan.FromSeconds(1), PollInterval);
             }
         }
@@ -85,7 +125,74 @@ namespace Ryujinx.Ava.Common
 
             try
             {
+                OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
                 using HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("OpenJinx");
+
+                if (active == OnlineNetworkKind.Pando)
+                {
+                    string pandoServer = OnlineNetworkManager.GetServerUrl(active);
+                    using HttpResponseMessage pandoResp = await http.GetAsync($"{pandoServer}/api/online-counts");
+                    if (!pandoResp.IsSuccessStatusCode)
+                    {
+                        return;
+                    }
+
+                    string pandoJson = await pandoResp.Content.ReadAsStringAsync();
+                    if (!TryParsePandoCounts(pandoJson, out Dictionary<string, int> pandoCounts, out HashSet<string> pandoSupported))
+                    {
+                        return;
+                    }
+
+                    if (OnlineNetworkManager.ActiveNetwork != active)
+                    {
+                        return;
+                    }
+
+                    lock (Sync)
+                    {
+                        _counts = pandoCounts;
+                        _externalSupported = pandoSupported;
+                        _externalCatalogLoaded = true;
+                        _updatedAt = DateTimeOffset.UtcNow;
+                    }
+
+                    Publish();
+                    return;
+                }
+
+                if (active != OnlineNetworkKind.OpenPak)
+                {
+                    string server = OnlineNetworkManager.GetServerUrl(active);
+                    using HttpResponseMessage extResponse = await http.GetAsync($"{server}/api/games");
+                    if (!extResponse.IsSuccessStatusCode)
+                    {
+                        return;
+                    }
+
+                    string extJson = await extResponse.Content.ReadAsStringAsync();
+                    if (!TryParseRustendoGames(extJson, out Dictionary<string, int> extCounts, out HashSet<string> supported))
+                    {
+                        return;
+                    }
+
+                    if (OnlineNetworkManager.ActiveNetwork != active)
+                    {
+                        return;
+                    }
+
+                    lock (Sync)
+                    {
+                        _counts = extCounts;
+                        _externalSupported = supported;
+                        _externalCatalogLoaded = true;
+                        _updatedAt = DateTimeOffset.UtcNow;
+                    }
+
+                    Publish();
+                    return;
+                }
+
                 http.DefaultRequestHeaders.TryAddWithoutValidation("X-OpenPak-Client", OpenPakConfig.ClientHeader());
 
                 Uri statusUri = new(new Uri(OpenPakNetworkProfile.Site()), "/api/v1/status");
@@ -97,6 +204,11 @@ namespace Ryujinx.Ava.Common
 
                 string json = await response.Content.ReadAsStringAsync();
                 if (!TryParse(json, out Dictionary<string, int> parsed))
+                {
+                    return;
+                }
+
+                if (!OnlineNetworkManager.IsOpenPak)
                 {
                     return;
                 }
@@ -116,6 +228,107 @@ namespace Ryujinx.Ava.Common
             finally
             {
                 RefreshGate.Release();
+            }
+        }
+
+        public static bool TryParsePandoCounts(string json, out Dictionary<string, int> counts, out HashSet<string> supported)
+        {
+            counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            supported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                    !doc.RootElement.TryGetProperty("counts", out JsonElement countsObj) ||
+                    countsObj.ValueKind != JsonValueKind.Object)
+                {
+                    return false;
+                }
+
+                foreach (JsonProperty prop in countsObj.EnumerateObject())
+                {
+                    string id = prop.Name.Trim().ToLowerInvariant();
+                    if (id.Length != 16 || !ulong.TryParse(id, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _))
+                    {
+                        continue;
+                    }
+
+                    if (prop.Value.ValueKind == JsonValueKind.Number &&
+                        prop.Value.TryGetInt32(out int players) &&
+                        players >= 0)
+                    {
+                        supported.Add(id);
+                        counts[id] = counts.TryGetValue(id, out int existing) ? Math.Max(existing, players) : players;
+                    }
+                }
+
+                return true;
+            }
+            catch
+            {
+                counts.Clear();
+                supported.Clear();
+                return false;
+            }
+        }
+
+        public static bool TryParseRustendoGames(string json, out Dictionary<string, int> counts, out HashSet<string> supported)
+        {
+            counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            supported = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                {
+                    return false;
+                }
+
+                foreach (JsonElement game in doc.RootElement.EnumerateArray())
+                {
+                    if (game.ValueKind != JsonValueKind.Object)
+                    {
+                        continue;
+                    }
+
+                    if (!game.TryGetProperty("title_id", out JsonElement idEl) || idEl.ValueKind != JsonValueKind.String)
+                    {
+                        continue;
+                    }
+
+                    string id = (idEl.GetString() ?? string.Empty).Trim().ToLowerInvariant();
+                    if (id.Length != 16 || !ulong.TryParse(id, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _))
+                    {
+                        continue;
+                    }
+
+                    string status = game.TryGetProperty("status", out JsonElement statusEl) && statusEl.ValueKind == JsonValueKind.String
+                        ? statusEl.GetString() ?? string.Empty
+                        : string.Empty;
+
+                    if (string.Equals(status, "supported", StringComparison.OrdinalIgnoreCase))
+                    {
+                        supported.Add(id);
+                    }
+
+                    if (game.TryGetProperty("online", out JsonElement onlineEl) &&
+                        onlineEl.ValueKind == JsonValueKind.Number &&
+                        onlineEl.TryGetInt32(out int players) &&
+                        players >= 0)
+                    {
+                        counts[id] = players;
+                    }
+                }
+
+                return true;
+            }
+            catch
+            {
+                counts.Clear();
+                supported.Clear();
+                return false;
             }
         }
 
@@ -214,6 +427,7 @@ namespace Ryujinx.Ava.Common
                         }
 
                         app.OpenPakPlayersOnline = count;
+                        app.NotifyOpenPakPlayerBadge();
                     }
                 }
                 catch (Exception ex)

@@ -100,6 +100,91 @@ namespace Ryujinx.Ava.Common
             return false;
         }
 
+        public static bool TryGetSaveDirectoryPath(
+            ulong titleId,
+            BlitStruct<ApplicationControlProperty> controlData,
+            string titleName,
+            bool createIfMissing,
+            out string saveDirPath)
+        {
+            saveDirPath = null;
+            if (_horizonClient == null || _accountManager?.LastOpenedUser == null)
+            {
+                return false;
+            }
+
+            LibHac.Fs.UserId userId = _accountManager.LastOpenedUser.UserId.ToLibHac();
+            SaveDataFilter accountFilter = SaveDataFilter.Make(titleId, SaveDataType.Account, userId, saveDataId: default, index: default);
+            SaveDataFilter deviceFilter = SaveDataFilter.Make(titleId, SaveDataType.Device, default, saveDataId: default, index: default);
+
+            if (TryFindExistingSaveDir(in accountFilter, out saveDirPath))
+            {
+                return true;
+            }
+
+            if (TryFindExistingSaveDir(in deviceFilter, out saveDirPath))
+            {
+                return true;
+            }
+
+            if (!createIfMissing)
+            {
+                return false;
+            }
+
+            if (!TryFindSaveData(titleName, titleId, controlData, in accountFilter, out ulong saveDataId))
+            {
+                return false;
+            }
+
+            saveDirPath = ResolveSaveSlotDirectory(saveDataId, createIfMissing: true);
+            return !string.IsNullOrEmpty(saveDirPath);
+        }
+
+        private static bool TryFindExistingSaveDir(in SaveDataFilter filter, out string saveDirPath)
+        {
+            saveDirPath = null;
+            Result result = _horizonClient.Fs.FindSaveDataWithFilter(out SaveDataInfo info, SaveDataSpaceId.User, in filter);
+            if (result.IsFailure())
+            {
+                return false;
+            }
+
+            string dir = ResolveSaveSlotDirectory(info.SaveDataId, createIfMissing: false);
+            if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir) && System.Linq.Enumerable.Any(Directory.EnumerateFileSystemEntries(dir)))
+            {
+                saveDirPath = dir;
+                return true;
+            }
+
+            return false;
+        }
+
+        private static string ResolveSaveSlotDirectory(ulong saveDataId, bool createIfMissing)
+        {
+            string saveRootPath = Path.Combine(VirtualFileSystem.GetNandPath(), $"user/save/{saveDataId:x16}");
+            string committedPath = Path.Combine(saveRootPath, "0");
+            string workingPath = Path.Combine(saveRootPath, "1");
+
+            if (Directory.Exists(committedPath))
+            {
+                return committedPath;
+            }
+
+            if (Directory.Exists(workingPath))
+            {
+                return workingPath;
+            }
+
+            if (createIfMissing)
+            {
+                Directory.CreateDirectory(committedPath);
+                return committedPath;
+            }
+
+            return null;
+        }
+
         public static void OpenSaveDir(in SaveDataFilter saveDataFilter, ulong titleId, BlitStruct<ApplicationControlProperty> controlData, string titleName)
         {
             if (!TryFindSaveData(titleName, titleId, controlData, in saveDataFilter, out ulong saveDataId))

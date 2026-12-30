@@ -2,6 +2,7 @@ using Ryujinx.Ava.Systems.AppLibrary;
 using Ryujinx.Common;
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -15,13 +16,13 @@ namespace Ryujinx.Ava.Common
     /// </summary>
     public static class OpenPakByamlSync
     {
-        private static string SeedRoot => Path.Combine(AppDataManager.BaseDirPath, "bcat-seed");
+        private static string SeedRoot => Path.Combine(AppDataManager.BaseDirPath, OnlineNetworkManager.BcatSeedFolderName(OnlineNetworkKind.OpenPak));
 
-        public static bool RequiresByaml(ApplicationData app) => app != null && app.RequiresOpenPakByaml;
+        public static bool RequiresByaml(ApplicationData app) => OnlineNetworkManager.IsOpenPak && app != null && app.RequiresOpenPakByaml;
 
         public static bool IsInstalled(ApplicationData app)
         {
-            if (app == null)
+            if (app == null || !OnlineNetworkManager.IsOpenPak)
             {
                 return false;
             }
@@ -32,7 +33,7 @@ namespace Ryujinx.Ava.Common
 
         public static Task<bool> EnsureUpToDateAsync(ApplicationData app)
         {
-            if (app == null)
+            if (app == null || !OnlineNetworkManager.IsOpenPak)
             {
                 return Task.FromResult(false);
             }
@@ -42,7 +43,7 @@ namespace Ryujinx.Ava.Common
 
         public static async Task<bool> DownloadAndInstallAsync(ApplicationData app)
         {
-            if (app == null)
+            if (app == null || !OnlineNetworkManager.IsOpenPak)
             {
                 return false;
             }

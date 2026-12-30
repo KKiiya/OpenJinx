@@ -3,6 +3,7 @@ using Ryujinx.Ava.Systems.PlayReport;
 using Ryujinx.Common;
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.Horizon;
 using System;
 using System.Collections.Generic;
@@ -42,7 +43,10 @@ namespace Ryujinx.Ava.Systems
         {
             try
             {
-                if (!OpenPakAccount.IsLinked)
+                bool activeSignedIn = OnlineNetworkManager.IsOpenPak
+                    ? OpenPakAccount.IsLinked
+                    : OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo && ExternalNetworkClient.IsActiveNetworkSignedIn;
+                if (!activeSignedIn)
                 {
                     return;
                 }

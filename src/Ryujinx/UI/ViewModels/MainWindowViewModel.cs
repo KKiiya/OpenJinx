@@ -3092,6 +3092,21 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
+            if (!Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+            {
+                if (Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork == Ryujinx.Common.Network.OnlineNetworkKind.Rustendo)
+                {
+                    await TransferRustendoCloudSaveAsync(app, download);
+                    return;
+                }
+
+                await ContentDialogHelper.CreateInfoDialog(
+                    $"{Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName} cloud saves",
+                    $"Manual cloud save transfer is not supported on {Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName}.",
+                    LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, $"{Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName} cloud saves");
+                return;
+            }
+
             if (!Ryujinx.Common.Configuration.OpenPakAccount.IsLinked ||
                 Ryujinx.Common.Configuration.OpenPakServerOverride.IsCustomServer)
             {
@@ -3228,6 +3243,163 @@ namespace Ryujinx.Ava.UI.ViewModels
                 title,
                 message,
                 LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+        }
+
+        private static async Task TransferRustendoCloudSaveAsync(ApplicationData app, bool download)
+        {
+            const string title = "Rustendo cloud saves";
+            if (!Ryujinx.Common.Network.ExternalNetworkClient.IsActiveNetworkSignedIn)
+            {
+                await ContentDialogHelper.CreateInfoDialog(
+                    title,
+                    "Sign in to your Rustendo account to manage cloud saves.",
+                    LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+                return;
+            }
+
+            if (download)
+            {
+                UserResult choice = await ContentDialogHelper.CreateConfirmationDialog(
+                    title,
+                    $"Replace the local save of {app.Name} with the latest cloud save from your Rustendo account?",
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_CloudSaveDownloadBtn],
+                    LocaleManager.Instance[LocaleKeys.Cancel],
+                    title);
+                if (choice != UserResult.Yes)
+                {
+                    return;
+                }
+            }
+
+            try
+            {
+                if (download)
+                {
+                    byte[] archiveBytes = await Ryujinx.Common.Network.ExternalNetworkClient.DownloadCloudSaveAsync(
+                        Ryujinx.Common.Network.OnlineNetworkKind.Rustendo,
+                        app.IdString);
+                    if (archiveBytes == null || archiveBytes.Length == 0)
+                    {
+                        await ContentDialogHelper.CreateInfoDialog(
+                            title,
+                            $"No cloud save is available on Rustendo for {app.Name}.",
+                            LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+                        return;
+                    }
+
+                    if (!ApplicationHelper.TryGetSaveDirectoryPath(app.Id, app.ControlHolder, app.Name, createIfMissing: true, out string targetDir))
+                    {
+                        await ContentDialogHelper.CreateInfoDialog(
+                            title,
+                            $"Could not resolve or create the local save directory for {app.Name}.",
+                            LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+                        return;
+                    }
+
+                    await Task.Run(() =>
+                    {
+                        using MemoryStream ms = new(archiveBytes);
+                        using System.IO.Compression.ZipArchive zip = new(ms, System.IO.Compression.ZipArchiveMode.Read);
+
+                        string fullTargetRoot = Path.GetFullPath(targetDir).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+                        foreach (string entry in Directory.EnumerateFileSystemEntries(targetDir))
+                        {
+                            if (Directory.Exists(entry))
+                            {
+                                Directory.Delete(entry, recursive: true);
+                            }
+                            else
+                            {
+                                File.Delete(entry);
+                            }
+                        }
+
+                        foreach (System.IO.Compression.ZipArchiveEntry entry in zip.Entries)
+                        {
+                            if (string.IsNullOrEmpty(entry.FullName))
+                            {
+                                continue;
+                            }
+
+                            string destPath = Path.GetFullPath(Path.Combine(targetDir, entry.FullName));
+                            if (!destPath.StartsWith(fullTargetRoot, StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new InvalidOperationException("Archive contains an invalid path.");
+                            }
+
+                            if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
+                            {
+                                Directory.CreateDirectory(destPath);
+                                continue;
+                            }
+
+                            string parent = Path.GetDirectoryName(destPath);
+                            if (!string.IsNullOrEmpty(parent))
+                            {
+                                Directory.CreateDirectory(parent);
+                            }
+
+                            using Stream src = entry.Open();
+                            using FileStream dst = File.Create(destPath);
+                            src.CopyTo(dst);
+                        }
+                    });
+
+                    await ContentDialogHelper.CreateInfoDialog(
+                        title,
+                        $"Cloud save downloaded from Rustendo for {app.Name} ({archiveBytes.Length / 1024.0:0.0} KB).",
+                        LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+                }
+                else
+                {
+                    if (!ApplicationHelper.TryGetSaveDirectoryPath(app.Id, app.ControlHolder, app.Name, createIfMissing: false, out string sourceDir))
+                    {
+                        await ContentDialogHelper.CreateInfoDialog(
+                            title,
+                            $"No local save exists for {app.Name}.",
+                            LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+                        return;
+                    }
+
+                    (byte[] archiveBytes, string sha256) = await Task.Run(() =>
+                    {
+                        using MemoryStream ms = new();
+                        using (System.IO.Compression.ZipArchive zip = new(ms, System.IO.Compression.ZipArchiveMode.Create, leaveOpen: true))
+                        {
+                            foreach (string file in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
+                            {
+                                string rel = Path.GetRelativePath(sourceDir, file).Replace('\\', '/');
+                                System.IO.Compression.ZipArchiveEntry entry = zip.CreateEntry(rel, System.IO.Compression.CompressionLevel.Optimal);
+                                using Stream dst = entry.Open();
+                                using FileStream src = File.OpenRead(file);
+                                src.CopyTo(dst);
+                            }
+                        }
+
+                        byte[] bytes = ms.ToArray();
+                        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant();
+                        return (bytes, hash);
+                    });
+
+                    await Ryujinx.Common.Network.ExternalNetworkClient.UploadCloudSaveAsync(
+                        Ryujinx.Common.Network.OnlineNetworkKind.Rustendo,
+                        app.IdString,
+                        archiveBytes,
+                        $"openjinx:zip:v1:sha256={sha256}");
+
+                    await ContentDialogHelper.CreateInfoDialog(
+                        title,
+                        $"Local save uploaded to Rustendo cloud for {app.Name} ({archiveBytes.Length / 1024.0:0.0} KB).",
+                        LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+                }
+            }
+            catch (Exception ex)
+            {
+                await ContentDialogHelper.CreateInfoDialog(
+                    title,
+                    $"Rustendo cloud save transfer failed for {app.Name}: {ex.Message}",
+                    LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, title);
+            }
         }
 
         // [OpenPak] (Re)download the online schedule (BCAT byaml) for a compatible title.
