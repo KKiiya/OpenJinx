@@ -90,10 +90,10 @@
                     Margin="10, 0, 0, 0"
                     VerticalAlignment="Center"
                     IsChecked="{Binding OnlyShowOpenPakGames}"
-                    ToolTip.Tip="{ext:Locale Dialog_OpenJinx_CompatOpenPakGamesTooltip}">
+                    ToolTip.Tip="{ext:Locale Dialog_OpenJinx_CompatOnlineGamesTooltip}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <Ellipse Width="9" Height="9" Fill="#FF3553" VerticalAlignment="Center" />
-                        <TextBlock Text="{ext:Locale Dialog_OpenJinx_CompatOpenPakGames}" VerticalAlignment="Center" />
+                        <TextBlock Text="{ext:Locale Dialog_OpenJinx_CompatOnlineGames}" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
             </StackPanel>
@@ -164,10 +164,10 @@
                     Margin="10, 0, 0, 0"
                     VerticalAlignment="Center"
                     IsChecked="{Binding OnlyShowOpenPakGames}"
-                    ToolTip.Tip="{ext:Locale Dialog_OpenJinx_CompatOpenPakGamesTooltip}">
+                    ToolTip.Tip="{ext:Locale Dialog_OpenJinx_CompatOnlineGamesTooltip}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <Ellipse Width="9" Height="9" Fill="#FF3553" VerticalAlignment="Center" />
-                        <TextBlock Text="{ext:Locale Dialog_OpenJinx_CompatOpenPakGames}" VerticalAlignment="Center" />
+                        <TextBlock Text="{ext:Locale Dialog_OpenJinx_CompatOnlineGames}" VerticalAlignment="Center" />
                     </StackPanel>
                 </ToggleButton>
             </StackPanel>

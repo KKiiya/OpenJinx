@@ -1,5 +1,6 @@
 MIT License
 
+Copyright (c) 2026 OpenJinx Contributors
 Copyright (c) 2026 OpenPak
 
 Permission is hereby granted, free of charge, to any person obtaining a copy

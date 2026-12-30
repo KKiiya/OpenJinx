@@ -214,7 +214,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
                 : OnlineAccount.FriendCode;
 
             ProfileStatusDot.Fill = Brush.Parse(linked ? "#33E86B" : "#55808080");
-            ProfileStatusText.Text = linked ? LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileEnLinea] : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileSinCuentaOpenPak];
+            ProfileStatusText.Text = linked ? LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileEnLinea] : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileSinCuentaOnline];
 
             SignOutButton.IsVisible = linked;
             ConnectButton.IsVisible = !linked;

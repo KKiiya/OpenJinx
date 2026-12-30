@@ -68,7 +68,7 @@
               ColumnDefinitions="Auto,*,Auto" Margin="20,12,20,10">
             <Ellipse Name="HeaderAvatarImage" Width="54" Height="54" Fill="#202329"
                      Stroke="#FF3EE8C8" StrokeThickness="2" />
-            <TextBlock Grid.Column="1" Text="{ext:Locale Dialog_OpenJinx_OpenPakTitle}" FontSize="28" FontWeight="SemiBold"
+            <TextBlock Grid.Column="1" Text="{ext:Locale Dialog_OpenJinx_OnlineTitle}" FontSize="28" FontWeight="SemiBold"
                        VerticalAlignment="Center" Margin="14,0,0,0" />
             <Button Grid.Column="2" Name="CloseDashboardButton" Click="CloseDashboard_Click"
                     Width="38" Height="38" Padding="0" Content="×" FontSize="20"
@@ -83,7 +83,7 @@
                 <Button Name="AccountTabButton" Classes="navItem selected" Click="SelectAccountTab">
                     <Grid ColumnDefinitions="34,*" ColumnSpacing="8">
                         <ui:FASymbolIcon Symbol="Contact" FontSize="23" Foreground="#FFE4E8EB" VerticalAlignment="Center" />
-                        <TextBlock Grid.Column="1" Text="{ext:Locale Dialog_OpenJinx_OpenPakAccountMenuHeader}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Text="{ext:Locale Dialog_OpenJinx_OnlineAccountMenuHeader}" VerticalAlignment="Center" />
                     </Grid>
                 </Button>
                 <Button Name="FriendsTabButton" Classes="navItem" Click="SelectFriendsTab">

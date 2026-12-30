@@ -227,7 +227,7 @@
                 <Separator />
                 <MenuItem
                     Name="OpenPakLoginMenuItem"
-                    Header="{ext:Locale Dialog_OpenJinx_OpenPakAccountMenuHeader}"
+                    Header="{ext:Locale Dialog_OpenJinx_OnlineAccountMenuHeader}"
                     Icon="{ext:Icon fa-solid fa-user-astronaut}" />
                 <MenuItem
                     Name="HomeMenuSettingsMenuItem"
@@ -323,17 +323,17 @@
                     <Separator />
                     <MenuItem
                         Name="OpenPakWikiMenuItem"
-                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenPakWiki}"
+                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenJinxWiki}"
                         Icon="{ext:Icon fa-solid fa-book}"
                         CommandParameter="https://wiki.openpak.org/" />
                     <MenuItem
                         Name="OpenPakWebsiteMenuItem"
-                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenPakWebsite}"
+                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenJinxWebsite}"
                         Icon="{ext:Icon fa-solid fa-globe}"
                         CommandParameter="https://openpak.org/" />
                     <MenuItem
                         Name="OpenPakDiscordMenuItem"
-                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenPakDiscord}"
+                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenJinxDiscord}"
                         Icon="{ext:Icon fa-brands fa-discord}"
                         CommandParameter="https://discord.gg/XPfeCMwnzQ" />
                 </MenuItem>

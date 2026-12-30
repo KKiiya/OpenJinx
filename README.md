@@ -1,64 +1,47 @@
 <h1 align="center">OpenJinx</h1>
 
 <p align="center">
-  <b>The Ryujinx fork with OpenPak built in.</b>
+  <b>A Ryujinx fork with built-in online support for OpenPak, Rustendo, and Pando Project.</b>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/based%20on-Ryujinx-blue" alt="Based on Ryujinx">
+  <img src="https://img.shields.io/badge/networks-OpenPak%20%7C%20Rustendo%20%7C%20Pando-purple" alt="Supported Networks">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Platforms">
 </p>
 
 ---
 
-## What this fork adds
+## Overview
 
-This repository is a fork of the open-source [Ryujinx](https://github.com/Ryubing/Ryujinx) Nintendo
-Switch emulator. The emulation core (CPU, GPU, audio, input, filesystem) is unchanged from upstream:
-this fork's own additions are limited to the networking layer and the surrounding user experience,
-so supported games can be played online through [OpenPak](https://github.com/OnlineBootNetwork)
-with no manual configuration, custom hosts file, or SSL bypass needed. See the
-[org page](https://github.com/OnlineBootNetwork) for what OpenPak is and which games it supports.
+**OpenJinx** is a fork of the open-source [Ryujinx](https://github.com/Ryubing/Ryujinx) Nintendo
+Switch emulator. It keeps the upstream emulation core intact while adding built-in online support
+for multiple community Switch networks:
+
+- **OpenPak** (`openpak.org`)
+- **Rustendo** (`rustendo.network`)
+- **Pando Project** (`pandoproject.net`)
+
+No manual hosts-file edits, external proxies, or SSL bypass tools are required.
 
 > This is an independent, non-commercial project. It is not affiliated with, endorsed by, or
 > associated with Nintendo. "Nintendo Switch" and all game titles are trademarks of their respective
 > owners. This project ships **no** Nintendo code, keys, or copyrighted assets: you must provide your
 > own legally dumped games and system files, exactly as with upstream Ryujinx.
 
-## How online works
+## Features
 
-This fork implements the client side of OpenPak entirely inside the emulator, so no external
-tools are needed:
-
-- **Hostname redirection.** A built-in DNS-MITM resolver redirects the game's online hostnames to the
-  configured OpenPak servers. Exact hosts-file entries still take precedence, so a custom server can
-  be targeted without rebuilding.
-- **Account tokens.** The emulator locally signs the account (BAAS) `id_token` that some titles verify
-  before allowing online entry. The signing key is **not** bundled: it is supplied at runtime (see
-  [Configuration](#configuration)).
-- **NAT and P2P.** NEX titles use peer-to-peer networking (Pia) once matchmaking completes. This fork
-  keeps the emulator's UDP NAT mapping alive across the P2P bring-up so hole-punching succeeds.
-- **Online status, in-game friends, and a kill-switch** round out the experience.
-- **Client attestation.** Official builds sign their API requests with a private key baked in at build
-  time, so a server can tell an official release apart from an arbitrary client presenting the same
-  public application ID.
-
-None of the server infrastructure is hardcoded in this repository: addresses and keys come from
-environment variables and fall back to loopback when unset, so an unconfigured build simply behaves
-like stock Ryujinx offline.
-
-## Configuration
-
-Point a build at an OpenPak server (or your own) with these environment variables:
-
-| Variable                     | Purpose                                                            | Fallback   |
-| ---------------------------- | ----------------------------------------------------------------- | ---------- |
-| `OPENPAK_SERVER_IP`         | Address the main online hostnames resolve to.                     | `127.0.0.1`|
-| `OPENPAK_NAT_IP`            | Address of the second NAT-check responder (required by NAT probe).| `127.0.0.1`|
-| `OPENPAK_BAAS_SIGNING_KEY`  | PEM of the RSA key used to sign account `id_token`s. May instead be placed in a `openpak_baas.pem` file next to the executable. | none (throwaway key) |
-
-If none are set, online features stay dormant and this build runs as a normal offline emulator.
+- **Multi-network switching.** Switch between OpenPak, Rustendo, and Pando directly in
+  **Settings → Online** or from the account dialog. Accounts, friends, and data stay isolated per
+  network, and switching is locked while a game is running.
+- **Multi-account support.** Sign in to multiple accounts across networks with profile badges and a
+  pre-launch account picker.
+- **Friends, presence, live player counts, & cloud saves.** Manage friends and friend requests with
+  avatars, see live online player counts on game cards, share in-game presence, and use cloud saves
+  where supported by your chosen network.
+- **In-game Mii Editor.** Launches the Switch firmware Mii Editor directly inside games when
+  firmware is installed.
 
 ## System requirements
 
@@ -73,8 +56,8 @@ Failing to meet these requirements may result in poor performance or crashes.
 
 ## Building
 
-This fork builds like upstream Ryujinx: you need the .NET SDK (see `global.json` for the required
-version). See [COMPILING.md](COMPILING.md) for details. In short:
+OpenJinx builds like upstream Ryujinx using the .NET SDK specified in `global.json`. See
+[COMPILING.md](COMPILING.md) for full details:
 
 ```sh
 git clone <this-repository>
@@ -93,11 +76,11 @@ from the libvpx (BSD) and ffmpeg (LGPLv3) projects. See
 
 ## Credits
 
-This fork stands on the shoulders of the emulator it forks and the projects Ryujinx itself builds on:
-
 - **[Ryujinx](https://github.com/Ryubing/Ryujinx)**, originally created by **gdkchan** and continued by
-  the Ryubing community: the entire emulation core.
+  the Ryubing community: the emulation core.
+- **OpenPak**, **Rustendo**, and **Pando Project**: the community online Switch networks supported
+  by OpenJinx.
 - [LibHac](https://github.com/Thealexbarney/LibHac): filesystem.
 - AmiiboAPI: Amiibo emulation.
-- [ldn_mitm](https://github.com/spacemeowx2/ldn_mitm): one of the available local-multiplayer modes.
+- [ldn_mitm](https://github.com/spacemeowx2/ldn_mitm): local-multiplayer mode.
 - [ShellLink](https://github.com/securifybv/ShellLink): Windows shortcut generation.

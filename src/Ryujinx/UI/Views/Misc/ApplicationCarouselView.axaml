@@ -65,7 +65,7 @@
                 BorderThickness="0"
                 Padding="0"
                 Click="ProfileButton_OnClick"
-                ToolTip.Tip="{ext:Locale Dialog_OpenJinx_NxCarouselOpenPak}">
+                ToolTip.Tip="{ext:Locale Dialog_OpenJinx_NxCarouselOnline}">
                 <Grid>
                     <Border
                         Width="72"
@@ -114,10 +114,10 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Click="StatusButton_OnClick"
-                        ToolTip.Tip="{ext:Locale Dialog_OpenJinx_NxCarouselEstadoDelServicioOpenPakNetwork}">
+                        ToolTip.Tip="{ext:Locale Dialog_OpenJinx_NxCarouselEstadoDelServicioOnlineNetwork}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Ellipse Name="OpenPakStatusDot" Width="14" Height="14" Fill="#7A7A7A" VerticalAlignment="Center" />
-                            <TextBlock Text="{ext:Locale Dialog_OpenJinx_NxCarouselOpenPak}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <TextBlock Text="{ext:Locale Dialog_OpenJinx_NxCarouselOnline}" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
