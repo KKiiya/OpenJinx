@@ -81,7 +81,25 @@ namespace Ryujinx.Ava.Systems
             }
 
             return !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
-                || uri.AbsolutePath.StartsWith("/KKiiya/OpenJinx/", StringComparison.OrdinalIgnoreCase);
+                || uri.AbsolutePath.StartsWith("/KKiiya/OpenJinx/", StringComparison.OrdinalIgnoreCase)
+                || uri.AbsolutePath.StartsWith("/KKiiya/Ryujinx-OpenPak/", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static async Task<HttpResponseMessage> GetWithLegacyRepoFallbackAsync(
+            HttpClient http,
+            string url,
+            HttpCompletionOption completionOption = HttpCompletionOption.ResponseContentRead)
+        {
+            HttpResponseMessage response = await http.GetAsync(url, completionOption);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound &&
+                url.Contains("/KKiiya/OpenJinx/", StringComparison.OrdinalIgnoreCase))
+            {
+                response.Dispose();
+                string legacyUrl = url.Replace("/KKiiya/OpenJinx/", "/KKiiya/Ryujinx-OpenPak/", StringComparison.OrdinalIgnoreCase);
+                return await http.GetAsync(legacyUrl, completionOption);
+            }
+
+            return response;
         }
 
         private static ArchiveKind OpenPakArchiveKindFromUrl(string url)
@@ -509,7 +527,7 @@ namespace Ryujinx.Ava.Systems
 
             if (targetChannel == OpenJinxUpdateChannel.Stable)
             {
-                using HttpResponseMessage response = await http.GetAsync(OpenPakLatestReleaseApi);
+                using HttpResponseMessage response = await GetWithLegacyRepoFallbackAsync(http, OpenPakLatestReleaseApi);
                 if (!response.IsSuccessStatusCode)
                 {
                     Logger.Warning?.Print(LogClass.Application,
@@ -533,7 +551,7 @@ namespace Ryujinx.Ava.Systems
                 return await QueryOpenPakStableListAsync(http);
             }
 
-            using HttpResponseMessage nightlyResponse = await http.GetAsync(OpenPakReleasesApi);
+            using HttpResponseMessage nightlyResponse = await GetWithLegacyRepoFallbackAsync(http, OpenPakReleasesApi);
             if (!nightlyResponse.IsSuccessStatusCode)
             {
                 Logger.Warning?.Print(LogClass.Application,
@@ -595,7 +613,7 @@ namespace Ryujinx.Ava.Systems
 
         private static async Task<OpenJinxRelease> QueryOpenPakStableListAsync(HttpClient http)
         {
-            using HttpResponseMessage response = await http.GetAsync(OpenPakReleasesApi);
+            using HttpResponseMessage response = await GetWithLegacyRepoFallbackAsync(http, OpenPakReleasesApi);
             if (!response.IsSuccessStatusCode)
             {
                 Logger.Warning?.Print(LogClass.Application,

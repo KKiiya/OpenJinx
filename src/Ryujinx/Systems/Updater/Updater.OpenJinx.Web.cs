@@ -14,7 +14,7 @@ namespace Ryujinx.Ava.Systems
         // files with their checksums.
         private const string OpenPakReleasesFeed = OpenPakReleasesPage + ".atom";
 
-        [GeneratedRegex("/KKiiya/OpenJinx/releases/tag/([^\"<>?#]+)")]
+        [GeneratedRegex("/KKiiya/(?:OpenJinx|Ryujinx-OpenPak)/releases/tag/([^\"<>?#]+)")]
         private static partial Regex ReleaseTagInPage();
 
         private static async Task<OpenJinxRelease> QueryOpenPakReleaseFromWebAsync(OpenJinxUpdateChannel channel)
@@ -22,7 +22,9 @@ namespace Ryujinx.Ava.Systems
             using HttpClient http = ConstructHttpClient();
             http.Timeout = TimeSpan.FromSeconds(10);
 
-            string feed = await http.GetStringAsync(OpenPakReleasesFeed);
+            using HttpResponseMessage feedResponse = await GetWithLegacyRepoFallbackAsync(http, OpenPakReleasesFeed);
+            feedResponse.EnsureSuccessStatusCode();
+            string feed = await feedResponse.Content.ReadAsStringAsync();
             OpenJinxRelease newest = null;
 
             foreach (Match match in ReleaseTagInPage().Matches(feed))
@@ -33,7 +35,7 @@ namespace Ryujinx.Ava.Systems
             if (channel == OpenJinxUpdateChannel.Stable)
             {
                 // The feed only has the last releases: enough nightlies push the stable one out of it.
-                using HttpResponseMessage latest = await http.GetAsync(OpenPakReleasesPage + "/latest", HttpCompletionOption.ResponseHeadersRead);
+                using HttpResponseMessage latest = await GetWithLegacyRepoFallbackAsync(http, OpenPakReleasesPage + "/latest", HttpCompletionOption.ResponseHeadersRead);
                 Match match = ReleaseTagInPage().Match(latest.RequestMessage?.RequestUri?.AbsoluteUri ?? string.Empty);
 
                 if (match.Success)
@@ -69,12 +71,18 @@ namespace Ryujinx.Ava.Systems
         private static async Task<OpenJinxRelease> ReadChecksumsAssetAsync(HttpClient http, OpenJinxRelease release)
         {
             string files = $"{OpenPakReleasesPage}/download/{release.Tag}/";
-            using HttpResponseMessage response = await http.GetAsync(files + ChecksumsAssetName);
+            using HttpResponseMessage response = await GetWithLegacyRepoFallbackAsync(http, files + ChecksumsAssetName);
 
             // Without the list the release still counts, as one whose files are not there yet.
             if (!response.IsSuccessStatusCode)
             {
                 return release;
+            }
+
+            if (response.RequestMessage?.RequestUri is { } resolved &&
+                resolved.AbsolutePath.Contains("/KKiiya/Ryujinx-OpenPak/", StringComparison.OrdinalIgnoreCase))
+            {
+                files = files.Replace("/KKiiya/OpenJinx/", "/KKiiya/Ryujinx-OpenPak/", StringComparison.OrdinalIgnoreCase);
             }
 
             int bestPreference = 0;
