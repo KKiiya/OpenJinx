@@ -70,7 +70,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             return 0xcafe;
         }
 
-        private static string GenerateFallbackIdToken(string installedVersion, ulong programId)
+        private static string GenerateFallbackIdToken(string installedVersion, ulong programId, string gameToken = null)
         {
             RSAParameters parameters = _fallbackRsa.ExportParameters(true);
             RsaSecurityKey secKey = new(parameters);
@@ -86,15 +86,30 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             byte[] deviceAccountId = new byte[0x10];
             RandomNumberGenerator.Fill(deviceAccountId);
 
+            string deviceIdHex = Convert.ToHexString(deviceId).ToLowerInvariant();
             Dictionary<string, object> claims = new()
             {
                 { "jku", "https://e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com/1.0.0/certificates" },
                 { "jti", Guid.NewGuid().ToString() },
-                { "di", Convert.ToHexString(deviceId).ToLowerInvariant() },
+                { "di", deviceIdHex },
                 { "sn", "XAW10000000000" },
                 { "bs:did", Convert.ToHexString(deviceAccountId).ToLowerInvariant() },
-                { "hm", false },
+                { "nintendo", new Dictionary<string, object>
+                    {
+                        { "dt", "NX Prod 1" },
+                        { "pc", "HAC" },
+                        { "di", deviceIdHex },
+                        { "sn", "XAW10000000000" },
+                        { "ist", false },
+                    }
+                },
+                { "hm", !string.IsNullOrEmpty(gameToken) },
             };
+
+            if (!string.IsNullOrEmpty(gameToken))
+            {
+                claims["gt"] = gameToken;
+            }
 
             if (programId == 0x0100A3D008C5C000 || programId == 0x0100559011740000)
             {
@@ -116,6 +131,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 IssuedAt = DateTime.UtcNow,
                 Expires = DateTime.UtcNow + TimeSpan.FromHours(3),
                 Claims = claims,
+                AdditionalHeaderClaims = new Dictionary<string, object>
+                {
+                    { "jku", "https://e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com/1.0.0/certificates" },
+                },
             };
 
             return new JsonWebTokenHandler().CreateToken(descriptor);
@@ -123,6 +142,11 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         private void BindRunningApplication(ServiceCtx context)
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                return;
+            }
+
             ulong programId = context.Device.Processes.ActiveApplication?.ProgramId ?? 0;
             if (programId != 0)
             {
@@ -145,18 +169,19 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         public ResultCode EnsureIdTokenCacheAsync(ServiceCtx context, out IAsyncContext asyncContext)
         {
             BindRunningApplication(context);
+            ulong programId = context.Device.Processes.ActiveApplication?.ProgramId ?? 0;
             KEvent asyncEvent = new(context.Device.System.KernelContext);
             AsyncExecution asyncExecution = new(asyncEvent);
-            asyncExecution.Initialize(30000, EnsureIdTokenCacheAsyncImpl);
+            asyncExecution.Initialize(30000, ct => EnsureIdTokenCacheAsyncImpl(programId, ct));
             asyncContext = new IAsyncContext(asyncExecution);
             return ResultCode.Success;
         }
 
-        private async Task EnsureIdTokenCacheAsyncImpl(CancellationToken token)
+        private async Task EnsureIdTokenCacheAsyncImpl(ulong programId, CancellationToken token)
         {
             if (!OnlineNetworkManager.IsOpenPak)
             {
-                ExternalNetworkClient.GetActiveIdToken();
+                ExternalNetworkClient.GetActiveIdToken(programId);
                 await Task.CompletedTask;
                 return;
             }
@@ -179,14 +204,24 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         {
             ulong bufferPosition = context.Request.ReceiveBuff[0].Position;
             ulong bufferSize = context.Request.ReceiveBuff[0].Size;
+            ulong programId = context.Device.Processes.ActiveApplication?.ProgramId ?? 0;
+            string installedVersion = context.Device.Processes.ActiveApplication?.DisplayVersion ?? string.Empty;
 
             string uid = Uid;
             string token;
             bool fallback;
 
-            if (!OnlineNetworkManager.IsOpenPak)
+            if (OnlineNetworkManager.IsPando)
             {
-                token = ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken() ?? string.Empty : string.Empty;
+                string gameToken = ExternalNetworkClient.IsActiveNetworkSignedIn
+                    ? ExternalNetworkClient.GetActiveIdToken(programId)
+                    : null;
+                token = GenerateFallbackIdToken(installedVersion, programId, gameToken);
+                fallback = false;
+            }
+            else if (!OnlineNetworkManager.IsOpenPak)
+            {
+                token = ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken(programId) ?? string.Empty : string.Empty;
                 fallback = string.IsNullOrEmpty(token);
             }
             else
@@ -196,7 +231,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             }
             if (fallback)
             {
-                token = GenerateFallbackIdToken(string.Empty, 0);
+                token = GenerateFallbackIdToken(installedVersion, programId);
             }
 
             if (string.IsNullOrEmpty(token))
@@ -239,8 +274,28 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         private byte[] GetIdTokenData(string installedVersion, ulong programId)
         {
             string uid = Uid;
+            if (OnlineNetworkManager.IsPando)
+            {
+                string gameToken = ExternalNetworkClient.IsActiveNetworkSignedIn
+                    ? ExternalNetworkClient.GetActiveIdToken(programId)
+                    : null;
+                string key = gameToken ?? string.Empty;
+                if (_cachedTokenData == null || _cachedSourceToken != key ||
+                    installedVersion != _cachedVersion || programId != _cachedProgramId ||
+                    DateTime.UtcNow > _cachedTokenExpiry)
+                {
+                    _cachedSourceToken = key;
+                    _cachedVersion = installedVersion;
+                    _cachedProgramId = programId;
+                    _cachedTokenExpiry = DateTime.UtcNow + TimeSpan.FromMinutes(10);
+                    _cachedTokenData = Encoding.ASCII.GetBytes(GenerateFallbackIdToken(installedVersion, programId, gameToken));
+                }
+
+                return _cachedTokenData;
+            }
+
             string sourceToken = !OnlineNetworkManager.IsOpenPak
-                ? (ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken() ?? string.Empty : string.Empty)
+                ? (ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken(programId) ?? string.Empty : string.Empty)
                 : (OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty);
             if (!string.IsNullOrEmpty(sourceToken))
             {

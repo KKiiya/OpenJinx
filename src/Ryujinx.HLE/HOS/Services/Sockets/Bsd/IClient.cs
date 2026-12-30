@@ -1,5 +1,6 @@
 ﻿using Ryujinx.Common;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Types;
 using Ryujinx.Memory;
@@ -90,6 +91,11 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd
                 {
                     return WriteBsdResult(context, -1, LinuxError.ENOENT);
                 }
+            }
+
+            if (!OnlineNetworkManager.IsOpenPak && domain == BsdAddressFamily.InterNetworkV6)
+            {
+                return WriteBsdResult(context, -1, LinuxError.EAFNOSUPPORT);
             }
 
             AddressFamily netDomain = ConvertBsdAddressFamily(domain);

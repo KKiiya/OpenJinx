@@ -1,4 +1,5 @@
 using Ryujinx.Common.Configuration;
+using Ryujinx.Common.Network;
 using System;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -20,7 +21,7 @@ namespace Ryujinx.Horizon.Bcat.Ipc
         // STALE copy be served whenever the writable one was absent, and users copied that stale
         // folder to other emulators (wrong Splatoon 2 rotation). The on-launch sync (OpenPakByamlSync)
         // keeps this single writable location current from the server, so it is the only source read.
-        public static string Root => System.IO.Path.Combine(AppDataManager.BaseDirPath, "bcat-seed");
+        public static string Root => System.IO.Path.Combine(AppDataManager.BaseDirPath, OnlineNetworkManager.ActiveBcatSeedFolderName);
 
         public static string RootForTitle(ulong titleId) => System.IO.Path.Combine(Root, titleId.ToString("x16"));
 

@@ -1,4 +1,5 @@
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.Cpu;
 using Ryujinx.HLE.Utilities;
 using System;
@@ -61,7 +62,18 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
             context.ResponseData.Write(_profile.LastModifiedTimestamp);
 
-            byte[] username = StringUtils.GetFixedLengthBytes(_profile.Name, 0x20, Encoding.UTF8);
+            string shownName = _profile.Name;
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                ExternalAccountRecord ext = ExternalNetworkClient.FindAccountByLinkedUid(_profile.UserId.ToString())
+                    ?? ExternalNetworkClient.ActiveForCurrentNetwork;
+                if (ext != null && !string.IsNullOrWhiteSpace(ext.Username))
+                {
+                    shownName = ext.Username;
+                }
+            }
+
+            byte[] username = StringUtils.GetFixedLengthBytes(shownName, 0x20, Encoding.UTF8);
 
             context.ResponseData.Write(username);
 
