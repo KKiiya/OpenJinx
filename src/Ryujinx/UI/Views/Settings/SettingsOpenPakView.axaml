@@ -35,22 +35,13 @@
                         <ComboBox Grid.Column="1" Name="NetworkProviderCombo" HorizontalAlignment="Stretch">
                             <ComboBoxItem Content="OpenPak (openpak.org)" Tag="OpenPak" />
                             <ComboBoxItem Content="Rustendo (rustendo.network)" Tag="Rustendo" />
+                            <ComboBoxItem Content="Pando (pandoproject.net)" Tag="Pando" />
                         </ComboBox>
                     </Grid>
                 </Border>
 
-                <!-- External Network Panel (Rustendo / Pando) -->
+                <!-- External Network Panel (Rustendo) -->
                 <StackPanel Name="ExternalNetworkPanel" Spacing="12" IsVisible="False">
-                    <Border Background="#1A808080" CornerRadius="8" Padding="12">
-                        <StackPanel Spacing="8">
-                            <TextBlock FontWeight="SemiBold" Text="Server Address" />
-                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                <TextBox Grid.Column="0" Name="ExternalServerBox" PlaceholderText="https://rustendo.network" />
-                                <Button Grid.Column="1" Name="ExternalSaveServerButton" Content="Save" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
                     <!-- External Not Signed In -->
                     <StackPanel Name="ExternalNotLinkedPanel" Spacing="8" IsVisible="False">
                         <TextBlock Name="ExternalExplainText" TextWrapping="Wrap" Opacity="0.85" />
@@ -63,8 +54,11 @@
                     <!-- External Signed In -->
                     <StackPanel Name="ExternalLinkedPanel" Spacing="12" IsVisible="False">
                         <Border Background="#1A808080" CornerRadius="8" Padding="14">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <StackPanel Grid.Column="0" Spacing="3">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Border Grid.Column="0" Width="72" Height="72" CornerRadius="8" ClipToBounds="True" Background="#33000000">
+                                    <Image Name="ExternalPpImage" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="3">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Name="ExternalUsernameText" FontSize="18" FontWeight="Bold" Text="…" />
                                         <Border Name="ExternalAccountBadge" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
@@ -75,7 +69,11 @@
                                     <TextBlock Name="ExternalPidText" FontSize="11" Opacity="0.55" />
                                     <TextBlock Name="ExternalServerInfoText" FontSize="11" Opacity="0.55" />
                                 </StackPanel>
-                                <Button Grid.Column="1" Name="ExternalSignOutButton" Content="Sign out" VerticalAlignment="Center" />
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Button Name="ExternalAddAccountButton" Content="Add account" />
+                                    <Button Name="ExternalSwitchAccountButton" Content="Switch" IsVisible="False" />
+                                    <Button Name="ExternalSignOutButton" Content="Sign out" />
+                                </StackPanel>
                             </Grid>
                         </Border>
 
@@ -86,8 +84,35 @@
                             <Button Grid.Column="1" Name="ExternalAddFriendButton" Content="Add Friend" />
                         </Grid>
                         <Border Background="#1A808080" CornerRadius="8" Padding="8" MinHeight="80">
-                            <StackPanel Name="ExternalFriendsListPanel" Spacing="4" />
+                            <StackPanel Name="ExternalFriendsListPanel" Spacing="6" />
                         </Border>
+
+                        <!-- External Recent Players (Rustendo) -->
+                        <StackPanel Name="ExternalRecentSection" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="h1" Text="Players You Met" />
+                            <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                                <StackPanel Name="ExternalRecentListPanel" Spacing="6" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- External Blocked Players (Rustendo) -->
+                        <StackPanel Name="ExternalBlockedSection" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="h1" Text="Blocked Players" />
+                            <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                                <StackPanel Name="ExternalBlockedListPanel" Spacing="6" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- External Cloud Saves (Rustendo) -->
+                        <StackPanel Name="ExternalCloudSavesSection" Spacing="6" IsVisible="False">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="h1" Text="Cloud Saves" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Name="ExternalRefreshSavesButton" Content="Refresh" />
+                            </Grid>
+                            <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                                <StackPanel Name="ExternalCloudSavesListPanel" Spacing="6" />
+                            </Border>
+                        </StackPanel>
                     </StackPanel>
 
                     <TextBlock Name="ExternalStatusText" TextWrapping="Wrap" IsVisible="False" Foreground="#3EE8C8" />
@@ -117,14 +142,24 @@
 
                     <!-- Account card -->
                     <Border Background="#1A808080" CornerRadius="8" Padding="14">
-                        <Grid ColumnDefinitions="Auto,*">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
                             <Border Grid.Column="0" Width="72" Height="72" CornerRadius="8" ClipToBounds="True" Background="#33000000">
                                 <Image Name="PpImage" Stretch="UniformToFill" />
                             </Border>
                             <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="3">
-                                <TextBlock Name="UsernameText" FontSize="18" FontWeight="Bold" Text="…" />
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Name="UsernameText" FontSize="18" FontWeight="Bold" Text="…" />
+                                    <Border CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Background="#333EE8C8" BorderBrush="#AA3EE8C8" BorderThickness="1">
+                                        <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="#3EE8C8" Text="OpenPak" />
+                                    </Border>
+                                </StackPanel>
                                 <TextBlock Name="FriendCodeText" Opacity="0.85" Text="SW-…" />
                                 <TextBlock Name="PidText" FontSize="11" Opacity="0.55" Text="PID …" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Name="OpenPakAddAccountButton" Content="Add account" />
+                                <Button Name="OpenPakSwitchAccountButton" Content="Switch" IsVisible="False" />
+                                <Button Name="OpenPakSignOutButton" Content="Sign out" />
                             </StackPanel>
                         </Grid>
                     </Border>

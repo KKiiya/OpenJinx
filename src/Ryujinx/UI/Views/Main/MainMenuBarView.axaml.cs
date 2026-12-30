@@ -69,8 +69,10 @@ namespace Ryujinx.Ava.UI.Views.Main
             OpenPakLoginMenuItem.Command = Commands.Create(OpenOpenPakAccount);
             NetworkOpenPakMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.OpenPak));
             NetworkRustendoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Rustendo));
+            NetworkPandoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Pando));
             UpdateNetworkMenuHeaders();
             OnlineNetworkManager.ActiveNetworkChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
+            Ryujinx.Common.TitleIDs.CurrentApplication.Event += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
             OpenPakHomeMenuSettingsMenuItem.Command = Commands.Create(OpenPakHomeMenuWindow.Open);
             OpenPakFriendsMenuItem.Command = Commands.Create(async () =>
             {
@@ -556,11 +558,20 @@ namespace Ryujinx.Ava.UI.Views.Main
         // settings panel when linked, or the login dialog when not.
         public async Task OpenOpenPakAccount()
         {
+            bool forceRustendoAdd = false;
             while (true)
             {
                 if (!OnlineNetworkManager.IsOpenPak)
                 {
-                    PanelNext rustendoNext = await ShowRustendoAccountPanel();
+                    PanelNext rustendoNext = await ShowRustendoAccountPanel(forceRustendoAdd);
+                    forceRustendoAdd = false;
+
+                    if (rustendoNext == PanelNext.Add)
+                    {
+                        forceRustendoAdd = true;
+                        continue;
+                    }
+
                     if (rustendoNext == PanelNext.SwitchNetwork)
                     {
                         continue;
@@ -569,6 +580,20 @@ namespace Ryujinx.Ava.UI.Views.Main
                     if (rustendoNext == PanelNext.Switch)
                     {
                         ulong? picked = await OpenPakAccountPicker.Pick(Window, allowAdd: true);
+                        if (picked == OpenPakAccountPicker.AddAccount)
+                        {
+                            if (OnlineNetworkManager.IsOpenPak)
+                            {
+                                await SignInOpenPakAccount();
+                            }
+                            else
+                            {
+                                forceRustendoAdd = true;
+                            }
+
+                            continue;
+                        }
+
                         if (picked is > 0)
                         {
                             continue;
@@ -730,14 +755,26 @@ namespace Ryujinx.Ava.UI.Views.Main
                 dialog?.Hide();
             }));
 
+            bool gameRunning = OnlineNetworkManager.IsGameRunning || Window?.ViewModel?.IsGameRunning == true;
+            string lockTip = gameRunning ? "Stop the running game before changing accounts." : null;
             StackPanel accounts = new() { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
-            Button addAccount = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPickerAdd] };
+            Button addAccount = new()
+            {
+                Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPickerAdd],
+                IsEnabled = !gameRunning,
+            };
+            ToolTip.SetTip(addAccount, lockTip);
             addAccount.Click += (_, _) => { next = PanelNext.Add; dialog?.Hide(); };
             accounts.Children.Add(addAccount);
 
             if (OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count > 1)
             {
-                Button switchAccount = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelSwitchAccount] };
+                Button switchAccount = new()
+                {
+                    Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelSwitchAccount],
+                    IsEnabled = !gameRunning,
+                };
+                ToolTip.SetTip(switchAccount, lockTip);
                 switchAccount.Click += (_, _) => { next = PanelNext.Switch; dialog?.Hide(); };
                 accounts.Children.Add(switchAccount);
             }
@@ -767,6 +804,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                 Content = panel,
                 PrimaryButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogCloseButton],
                 SecondaryButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogSignOutButton],
+                IsSecondaryButtonEnabled = !gameRunning,
                 DefaultButton = FAContentDialogButton.Primary,
             };
 
@@ -805,6 +843,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
             };
 
+            bool gameRunning = OnlineNetworkManager.IsGameRunning;
             Button MakeNetBtn(OnlineNetworkKind kind)
             {
                 bool active = kind == current;
@@ -813,7 +852,13 @@ namespace Ryujinx.Ava.UI.Views.Main
                 {
                     Content = (active ? "● " : "") + OnlineNetworkManager.DisplayName(kind),
                     Padding = new Avalonia.Thickness(12, 5),
+                    IsEnabled = active || !gameRunning,
                 };
+
+                if (gameRunning && !active)
+                {
+                    ToolTip.SetTip(btn, "Stop the running game before switching online networks.");
+                }
 
                 if (active)
                 {
@@ -834,14 +879,60 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             row.Children.Add(MakeNetBtn(OnlineNetworkKind.OpenPak));
             row.Children.Add(MakeNetBtn(OnlineNetworkKind.Rustendo));
+            row.Children.Add(MakeNetBtn(OnlineNetworkKind.Pando));
             return row;
         }
 
-        private async Task<PanelNext> ShowRustendoAccountPanel()
+        public static async Task BindExternalAccountProfileAsync(
+            Ryujinx.HLE.HOS.Services.Account.Acc.AccountManager am,
+            ExternalAccountRecord record)
         {
+            if (am == null || record == null)
+            {
+                return;
+            }
+
+            byte[] downloadedAvatar = await ExternalNetworkClient.DownloadAvatarAsync(record);
+
+            Ryujinx.HLE.HOS.Services.Account.Acc.UserProfile existing = null;
+            if (!string.IsNullOrEmpty(record.LinkedUid))
+            {
+                existing = am.GetAllUsers().FirstOrDefault(u =>
+                    string.Equals(u.UserId.ToString(), record.LinkedUid, StringComparison.OrdinalIgnoreCase));
+            }
+
+            string displayName = string.IsNullOrWhiteSpace(record.Username) ? "Rustendo" : record.Username;
+            Ryujinx.HLE.HOS.Services.Account.Acc.UserId uid;
+
+            if (existing != null)
+            {
+                uid = existing.UserId;
+                am.SetUserName(uid, displayName);
+                if (downloadedAvatar is { Length: > 0 })
+                {
+                    am.SetUserImage(uid, downloadedAvatar);
+                }
+            }
+            else
+            {
+                byte[] newImage = downloadedAvatar is { Length: > 0 }
+                    ? downloadedAvatar
+                    : Ryujinx.Common.EmbeddedResources.Read("Ryujinx.HLE/HOS/Services/Account/Acc/DefaultUserImage.jpg");
+                uid = new Ryujinx.HLE.HOS.Services.Account.Acc.UserId(Guid.NewGuid().ToString().Replace("-", string.Empty));
+                am.AddUser(displayName, newImage, uid);
+            }
+
+            am.OpenUser(uid);
+            ExternalNetworkClient.SetLinkedUid(record.Network, record.Pid, uid.ToString());
+        }
+
+        private async Task<PanelNext> ShowRustendoAccountPanel(bool forceSignIn = false)
+        {
+            OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
+            string networkName = OnlineNetworkManager.DisplayName(kind);
             PanelNext next = PanelNext.None;
-            ExternalAccountRecord account = ExternalNetworkClient.GetActiveAccount(OnlineNetworkKind.Rustendo);
-            string serverUrl = account?.Server ?? OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.Rustendo);
+            ExternalAccountRecord account = forceSignIn ? null : ExternalNetworkClient.GetActiveAccount(kind);
+            string serverUrl = account?.Server ?? OnlineNetworkManager.DefaultServerUrl(kind);
 
             TextBlock status = new() { Text = "", TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 380, IsVisible = false };
             FAContentDialog dialog = null;
@@ -849,7 +940,7 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             StackPanel panel = new() { Spacing = 10, MinWidth = 380 };
 
-            panel.Children.Add(BuildNetworkSwitchRow(OnlineNetworkKind.Rustendo, switched =>
+            panel.Children.Add(BuildNetworkSwitchRow(kind, switched =>
             {
                 signInCts?.Cancel();
                 OnlineNetworkManager.SetActiveNetwork(switched);
@@ -859,6 +950,47 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             if (account != null)
             {
+                byte[] avatarBytes = await ExternalNetworkClient.DownloadAvatarAsync(account);
+                if (avatarBytes is { Length: > 0 } && !string.IsNullOrEmpty(account.LinkedUid))
+                {
+                    try
+                    {
+                        var am = Window?.AccountManager;
+                        var linkedProfile = am?.GetAllUsers().FirstOrDefault(u =>
+                            string.Equals(u.UserId.ToString(), account.LinkedUid, StringComparison.OrdinalIgnoreCase));
+                        if (linkedProfile != null)
+                        {
+                            am.SetUserImage(linkedProfile.UserId, avatarBytes);
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+                else if ((avatarBytes == null || avatarBytes.Length == 0) && !string.IsNullOrEmpty(account.LinkedUid))
+                {
+                    avatarBytes = Window?.AccountManager?.GetAllUsers()
+                        .FirstOrDefault(u => string.Equals(u.UserId.ToString(), account.LinkedUid, StringComparison.OrdinalIgnoreCase))
+                        ?.Image;
+                }
+
+                if (avatarBytes is { Length: > 0 })
+                {
+                    panel.Children.Add(new Avalonia.Controls.Border
+                    {
+                        Width = 76,
+                        Height = 76,
+                        CornerRadius = new Avalonia.CornerRadius(38),
+                        ClipToBounds = true,
+                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                        Child = new Avalonia.Controls.Image
+                        {
+                            Source = new Avalonia.Media.Imaging.Bitmap(new System.IO.MemoryStream(avatarBytes)),
+                            Stretch = Avalonia.Media.Stretch.UniformToFill,
+                        },
+                    });
+                }
+
                 panel.Children.Add(new TextBlock
                 {
                     Text = $"Signed in as {account.Username}",
@@ -878,13 +1010,6 @@ namespace Ryujinx.Ava.UI.Views.Main
                     FontSize = 12,
                 });
 
-                panel.Children.Add(new TextBlock
-                {
-                    Text = $"Server: {account.Server}",
-                    Foreground = Avalonia.Media.Brushes.Gray,
-                    FontSize = 12,
-                });
-
                 Button openSite = new() { Content = $"Open {new Uri(account.Server).Host}", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
                 openSite.Click += (_, _) =>
                 {
@@ -892,26 +1017,163 @@ namespace Ryujinx.Ava.UI.Views.Main
                 };
                 panel.Children.Add(openSite);
 
+                bool extGameRunning = OnlineNetworkManager.IsGameRunning || Window?.ViewModel?.IsGameRunning == true;
+                string extLockTip = extGameRunning ? "Stop the running game before changing accounts." : null;
+                StackPanel accountActions = new() { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 8 };
+                Button addAccountBtn = new()
+                {
+                    Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPickerAdd],
+                    IsEnabled = !extGameRunning,
+                };
+                ToolTip.SetTip(addAccountBtn, extLockTip);
+                addAccountBtn.Click += (_, _) => { next = PanelNext.Add; dialog?.Hide(); };
+                accountActions.Children.Add(addAccountBtn);
+
                 if (OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count > 1)
                 {
-                    Button switchBtn = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelSwitchAccount] };
+                    Button switchBtn = new()
+                    {
+                        Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPanelSwitchAccount],
+                        IsEnabled = !extGameRunning,
+                    };
+                    ToolTip.SetTip(switchBtn, extLockTip);
                     switchBtn.Click += (_, _) => { next = PanelNext.Switch; dialog?.Hide(); };
-                    panel.Children.Add(switchBtn);
+                    accountActions.Children.Add(switchBtn);
                 }
+
+                panel.Children.Add(accountActions);
+            }
+            else if (kind == OnlineNetworkKind.Pando && !ExternalNetworkClient.HasPandoOAuthClientId)
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Sign in with your Pando Project account (pandoproject.net).",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    MaxWidth = 380,
+                });
+
+                TextBox emailBox = new() { PlaceholderText = "you@example.com" };
+                TextBox passwordBox = new() { PlaceholderText = "Password", PasswordChar = '*' };
+                Button signInBtn = new() { Content = "Sign in with Email & Password", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                Button discordBtn = new() { Content = "Continue with Discord (Browser)", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                TextBox tokenBox = new() { PlaceholderText = "Paste Pando session_token or #discord=... URL" };
+                Button tokenSignInBtn = new() { Content = "Sign in with Discord Token", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                Button openSiteBtn = new() { Content = "Create an account on pandoproject.net", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+
+                openSiteBtn.Click += (_, _) =>
+                {
+                    try { OpenHelper.OpenUrl("https://pandoproject.net/register"); } catch { }
+                };
+
+                discordBtn.Click += async (_, _) =>
+                {
+                    discordBtn.IsEnabled = false;
+                    status.IsVisible = true;
+                    status.Foreground = Avalonia.Media.Brushes.Gray;
+                    status.Text = "Opening Pando Discord sign-in in your browser...";
+
+                    try
+                    {
+                        string url = await ExternalNetworkClient.GetPandoDiscordAuthUrlAsync();
+                        OpenHelper.OpenUrl(url);
+                        status.Text = "After signing in with Discord on pandoproject.net, paste your session_token (DevTools -> Application -> Local Storage -> session_token) below.";
+                    }
+                    catch (Exception ex)
+                    {
+                        status.Foreground = Avalonia.Media.Brushes.IndianRed;
+                        status.Text = ex.Message;
+                    }
+                    finally
+                    {
+                        discordBtn.IsEnabled = true;
+                    }
+                };
+
+                tokenSignInBtn.Click += async (_, _) =>
+                {
+                    tokenSignInBtn.IsEnabled = false;
+                    status.IsVisible = true;
+                    status.Foreground = Avalonia.Media.Brushes.Gray;
+                    status.Text = "Verifying Pando token...";
+
+                    try
+                    {
+                        ExternalAccountRecord signedIn = await ExternalNetworkClient.SignInPandoWithTokenOrTicketAsync(
+                            tokenBox.Text,
+                            System.Threading.CancellationToken.None);
+
+                        await BindExternalAccountProfileAsync(Window?.AccountManager, signedIn);
+
+                        next = PanelNext.SwitchNetwork;
+                        dialog?.Hide();
+                    }
+                    catch (Exception ex)
+                    {
+                        status.Foreground = Avalonia.Media.Brushes.IndianRed;
+                        status.Text = ex.Message;
+                    }
+                    finally
+                    {
+                        tokenSignInBtn.IsEnabled = true;
+                    }
+                };
+
+                signInBtn.Click += async (_, _) =>
+                {
+                    signInBtn.IsEnabled = false;
+                    status.IsVisible = true;
+                    status.Foreground = Avalonia.Media.Brushes.Gray;
+                    status.Text = "Signing in to Pando...";
+
+                    try
+                    {
+                        ExternalAccountRecord signedIn = await ExternalNetworkClient.SignInWithCredentialsAsync(
+                            OnlineNetworkKind.Pando,
+                            emailBox.Text,
+                            passwordBox.Text,
+                            System.Threading.CancellationToken.None);
+
+                        await BindExternalAccountProfileAsync(Window?.AccountManager, signedIn);
+
+                        next = PanelNext.SwitchNetwork;
+                        dialog?.Hide();
+                    }
+                    catch (Exception ex)
+                    {
+                        status.Foreground = Avalonia.Media.Brushes.IndianRed;
+                        status.Text = ex.Message;
+                    }
+                    finally
+                    {
+                        signInBtn.IsEnabled = true;
+                    }
+                };
+
+                panel.Children.Add(emailBox);
+                panel.Children.Add(passwordBox);
+                panel.Children.Add(signInBtn);
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Or sign in with Discord:",
+                    Opacity = 0.75,
+                    FontSize = 12,
+                    Margin = new Thickness(0, 6, 0, 0),
+                });
+                panel.Children.Add(discordBtn);
+                panel.Children.Add(tokenBox);
+                panel.Children.Add(tokenSignInBtn);
+                panel.Children.Add(openSiteBtn);
             }
             else
             {
                 panel.Children.Add(new TextBlock
                 {
-                    Text = "Sign in with your Rustendo account in your browser (OAuth 2.0 PKCE).",
+                    Text = $"Sign in with your {networkName} account in your browser (OAuth 2.0 PKCE).",
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                     MaxWidth = 380,
                 });
 
-                TextBox serverBox = new() { Text = serverUrl, PlaceholderText = OnlineNetworkManager.DefaultRustendoServer };
-                panel.Children.Add(serverBox);
-
-                Button signInBtn = new() { Content = "Sign in with Rustendo (Browser)", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                Button signInBtn = new() { Content = $"Sign in with {networkName} (Browser)", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
                 Button cancelBtn = new() { Content = "Cancel", IsVisible = false, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
 
                 signInBtn.Click += async (_, _) =>
@@ -922,15 +1184,17 @@ namespace Ryujinx.Ava.UI.Views.Main
                     cancelBtn.IsVisible = true;
                     status.IsVisible = true;
                     status.Foreground = Avalonia.Media.Brushes.Gray;
-                    status.Text = "Waiting for Rustendo sign-in in your browser...";
+                    status.Text = $"Waiting for {networkName} sign-in in your browser...";
 
                     try
                     {
-                        await ExternalNetworkClient.SignInWithBrowserAsync(
-                            OnlineNetworkKind.Rustendo,
-                            serverBox.Text,
+                        ExternalAccountRecord signedIn = await ExternalNetworkClient.SignInWithBrowserAsync(
+                            kind,
+                            OnlineNetworkManager.DefaultServerUrl(kind),
                             url => OpenHelper.OpenUrl(url),
                             signInCts.Token);
+
+                        await BindExternalAccountProfileAsync(Window?.AccountManager, signedIn);
 
                         next = PanelNext.SwitchNetwork;
                         dialog?.Hide();
@@ -960,12 +1224,14 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             panel.Children.Add(status);
 
+            bool dialogGameRunning = OnlineNetworkManager.IsGameRunning || Window?.ViewModel?.IsGameRunning == true;
             dialog = new()
             {
-                Title = "Rustendo Account",
+                Title = $"{networkName} Account",
                 Content = panel,
                 PrimaryButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogCloseButton],
                 SecondaryButtonText = account != null ? LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogSignOutButton] : null,
+                IsSecondaryButtonEnabled = !dialogGameRunning,
                 DefaultButton = FAContentDialogButton.Primary,
             };
 
@@ -975,7 +1241,7 @@ namespace Ryujinx.Ava.UI.Views.Main
                 {
                     var deferral = args.GetDeferral();
                     args.Cancel = true;
-                    await ExternalNetworkClient.SignOutAsync(OnlineNetworkKind.Rustendo, account.Pid);
+                    await ExternalNetworkClient.SignOutAsync(kind, account.Pid);
                     next = PanelNext.SwitchNetwork;
                     deferral.Complete();
                     dialog?.Hide();
@@ -987,8 +1253,19 @@ namespace Ryujinx.Ava.UI.Views.Main
             return next;
         }
 
-        private void SwitchOnlineNetwork(OnlineNetworkKind kind)
+        private async void SwitchOnlineNetwork(OnlineNetworkKind kind)
         {
+            if (OnlineNetworkManager.IsGameRunning || Window?.ViewModel?.IsGameRunning == true)
+            {
+                await ContentDialogHelper.CreateInfoDialog(
+                    "Online Network",
+                    "Stop the running game before switching online networks.",
+                    LocaleManager.Instance[LocaleKeys.InputDialogOk],
+                    string.Empty,
+                    "Online Network");
+                return;
+            }
+
             OnlineNetworkManager.SetActiveNetwork(kind);
             UpdateNetworkMenuHeaders();
         }
@@ -997,10 +1274,13 @@ namespace Ryujinx.Ava.UI.Views.Main
         {
             OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
             string name = OnlineNetworkManager.DisplayName(active);
+            bool gameRunning = OnlineNetworkManager.IsGameRunning || Window?.ViewModel?.IsGameRunning == true;
             OnlineTopMenuItem.Header = $"Online ({name})";
             SwitchNetworkMenuItem.Header = $"Switch Network ({name})";
+            SwitchNetworkMenuItem.IsEnabled = !gameRunning;
             NetworkOpenPakMenuItem.Header = (active == OnlineNetworkKind.OpenPak ? "✓ " : "   ") + "OpenPak (openpak.org)";
             NetworkRustendoMenuItem.Header = (active == OnlineNetworkKind.Rustendo ? "✓ " : "   ") + "Rustendo (rustendo.network)";
+            NetworkPandoMenuItem.Header = (active == OnlineNetworkKind.Pando ? "✓ " : "   ") + "Pando (pandoproject.net)";
         }
 
         // A button (placed inside a dialog) that opens the OpenPak website at a path.

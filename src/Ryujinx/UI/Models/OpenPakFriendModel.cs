@@ -53,6 +53,15 @@ namespace Ryujinx.Ava.UI.Models
         /// <summary>True when this friend is starred as a favorite (synced with the website).</summary>
         public bool Favorite { get; init; }
 
+        /// <summary>Whether to show the OpenPak favorite star button.</summary>
+        public bool ShowFavorite { get; init; } = true;
+
+        /// <summary>Whether to show the Rustendo block button.</summary>
+        public bool CanBlock { get; init; }
+
+        /// <summary>Optional subtitle for recent/blocked/outgoing rows.</summary>
+        public string Subtitle { get; init; } = "";
+
         /// <summary>Temporary selection state used by the in-game friend invitation picker.</summary>
         public bool IsSelected { get; set; }
 

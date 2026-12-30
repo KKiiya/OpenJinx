@@ -54,6 +54,17 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             OpenSiteButton.Click += (_, _) => TryOpenSite("/register");
             SignInButton.Click += async (_, _) => await SignInFromSettings();
+            OpenPakAddAccountButton.Click += async (_, _) => await SignInFromSettings();
+            OpenPakSwitchAccountButton.Click += async (_, _) =>
+            {
+                await Ryujinx.Ava.UI.Windows.OpenPakAccountPicker.Pick(TopLevel.GetTopLevel(this) as Window, allowAdd: false);
+                Refresh();
+            };
+            OpenPakSignOutButton.Click += (_, _) =>
+            {
+                OpenPakAccount.Clear();
+                Refresh();
+            };
 
             ChangePseudoButton.Click += async (_, _) => await ChangeNickname();
             ChangePpButton.Click += async (_, _) => await ChangeProfileImage();
@@ -61,12 +72,18 @@ namespace Ryujinx.Ava.UI.Views.Settings
             AcceptAllButton.Click += async (_, _) => await AcceptAll();
 
             NetworkProviderCombo.SelectionChanged += NetworkProviderCombo_SelectionChanged;
-            ExternalSaveServerButton.Click += (_, _) => SaveExternalServerUrl();
             ExternalSignInButton.Click += async (_, _) => await SignInExternalAsync();
+            ExternalAddAccountButton.Click += async (_, _) => await SignInExternalAsync();
+            ExternalSwitchAccountButton.Click += async (_, _) =>
+            {
+                await Ryujinx.Ava.UI.Windows.OpenPakAccountPicker.Pick(TopLevel.GetTopLevel(this) as Window, allowAdd: false);
+                Refresh();
+            };
             ExternalCancelSignInButton.Click += (_, _) => _externalSignInCts?.Cancel();
             ExternalSignOutButton.Click += async (_, _) => await SignOutExternalAsync();
             ExternalAddFriendButton.Click += async (_, _) => await AddExternalFriendAsync();
             ExternalRefreshStatusButton.Click += async (_, _) => await LoadExternalStatusAsync(OnlineNetworkManager.ActiveNetwork);
+            ExternalRefreshSavesButton.Click += async (_, _) => await LoadExternalCloudSavesAsync(OnlineNetworkManager.ActiveNetwork);
 
             SyncNetworkSelector();
         }
@@ -75,7 +92,8 @@ namespace Ryujinx.Ava.UI.Views.Settings
         {
             base.OnAttachedToVisualTree(e);
 
-            if (OpenPakAccount.Count > 1)
+            bool gameRunning = OnlineNetworkManager.IsGameRunning || RyujinxApp.MainWindow?.ViewModel?.IsGameRunning == true;
+            if (!gameRunning && OpenPakAccount.Count > 1)
             {
                 _loaded = true;
                 Avalonia.Threading.Dispatcher.UIThread.Post(async () =>
@@ -102,13 +120,22 @@ namespace Ryujinx.Ava.UI.Views.Settings
             try
             {
                 OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
-                NetworkProviderCombo.SelectedIndex = active == OnlineNetworkKind.Rustendo ? 1 : 0;
+                NetworkProviderCombo.SelectedIndex = active switch
+                {
+                    OnlineNetworkKind.Rustendo => 1,
+                    OnlineNetworkKind.Pando => 2,
+                    _ => 0,
+                };
 
                 Color badgeColor = Color.Parse(OnlineNetworkManager.BadgeHexColor(active));
                 ActiveNetworkBadge.Background = new SolidColorBrush(Color.FromArgb(0x33, badgeColor.R, badgeColor.G, badgeColor.B));
                 ActiveNetworkBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(0xAA, badgeColor.R, badgeColor.G, badgeColor.B));
                 ActiveNetworkBadgeText.Foreground = new SolidColorBrush(badgeColor);
                 ActiveNetworkBadgeText.Text = OnlineNetworkManager.DisplayName(active);
+
+                bool gameRunning = OnlineNetworkManager.IsGameRunning || RyujinxApp.MainWindow?.ViewModel?.IsGameRunning == true;
+                NetworkProviderCombo.IsEnabled = !gameRunning;
+                ToolTip.SetTip(NetworkProviderCombo, gameRunning ? "Stop the running game before switching online networks." : null);
             }
             finally
             {
@@ -123,9 +150,18 @@ namespace Ryujinx.Ava.UI.Views.Settings
                 return;
             }
 
-            OnlineNetworkKind selected = NetworkProviderCombo.SelectedIndex == 1
-                ? OnlineNetworkKind.Rustendo
-                : OnlineNetworkKind.OpenPak;
+            if (OnlineNetworkManager.IsGameRunning || RyujinxApp.MainWindow?.ViewModel?.IsGameRunning == true)
+            {
+                SyncNetworkSelector();
+                return;
+            }
+
+            OnlineNetworkKind selected = NetworkProviderCombo.SelectedIndex switch
+            {
+                1 => OnlineNetworkKind.Rustendo,
+                2 => OnlineNetworkKind.Pando,
+                _ => OnlineNetworkKind.OpenPak,
+            };
 
             OnlineNetworkManager.SetActiveNetwork(selected);
             SyncNetworkSelector();
@@ -163,6 +199,15 @@ namespace Ryujinx.Ava.UI.Views.Settings
             FriendCodeText.Text = OpenPakAccount.FriendCode;
             PidText.Text = "PID " + OpenPakAccount.Pid;
             PseudoBox.Text = OpenPakAccount.Username;
+            bool gameRunning = OnlineNetworkManager.IsGameRunning || RyujinxApp.MainWindow?.ViewModel?.IsGameRunning == true;
+            OpenPakSwitchAccountButton.IsVisible = OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count > 1;
+            OpenPakAddAccountButton.IsEnabled = !gameRunning;
+            OpenPakSwitchAccountButton.IsEnabled = !gameRunning;
+            OpenPakSignOutButton.IsEnabled = !gameRunning;
+            string lockTip = gameRunning ? "Stop the running game before changing accounts." : null;
+            ToolTip.SetTip(OpenPakAddAccountButton, lockTip);
+            ToolTip.SetTip(OpenPakSwitchAccountButton, lockTip);
+            ToolTip.SetTip(OpenPakSignOutButton, lockTip);
 
             try
             {
@@ -183,9 +228,7 @@ namespace Ryujinx.Ava.UI.Views.Settings
         private void RefreshExternalPanel(OnlineNetworkKind kind)
         {
             string displayName = OnlineNetworkManager.DisplayName(kind);
-            string serverUrl = OnlineNetworkManager.GetServerUrl(kind);
-            ExternalServerBox.Text = serverUrl;
-            ExternalServerBox.PlaceholderText = OnlineNetworkManager.DefaultServerUrl(kind);
+            string serverUrl = OnlineNetworkManager.DefaultServerUrl(kind);
 
             ExternalAccountRecord account = ExternalNetworkClient.GetActiveAccount(kind);
             bool signedIn = account != null;
@@ -196,7 +239,10 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             if (!signedIn)
             {
-                ExternalExplainText.Text = $"Sign in with your {displayName} account to play online, use friends, and fetch server-signed tokens on {serverUrl}.";
+                ExternalExplainText.Text = $"Sign in with your {displayName} account to play online and use friends on {serverUrl}.";
+                ExternalSignInButton.Content = (kind == OnlineNetworkKind.Pando && !ExternalNetworkClient.HasPandoOAuthClientId)
+                    ? "Sign in to Pando"
+                    : "Sign in with Browser";
             }
             else
             {
@@ -212,32 +258,65 @@ namespace Ryujinx.Ava.UI.Views.Settings
                 ExternalFriendCodeText.IsVisible = !string.IsNullOrWhiteSpace(account.FriendCode);
                 ExternalPidText.Text = $"PID {account.Pid}";
                 ExternalServerInfoText.Text = account.Server;
+                bool gameRunning = OnlineNetworkManager.IsGameRunning || RyujinxApp.MainWindow?.ViewModel?.IsGameRunning == true;
+                ExternalSwitchAccountButton.IsVisible = OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count > 1;
+                ExternalAddAccountButton.IsEnabled = !gameRunning;
+                ExternalSwitchAccountButton.IsEnabled = !gameRunning;
+                ExternalSignOutButton.IsEnabled = !gameRunning;
+                string lockTip = gameRunning ? "Stop the running game before changing accounts." : null;
+                ToolTip.SetTip(ExternalAddAccountButton, lockTip);
+                ToolTip.SetTip(ExternalSwitchAccountButton, lockTip);
+                ToolTip.SetTip(ExternalSignOutButton, lockTip);
 
+                ExternalPpImage.Source = null;
+                try
+                {
+                    if (!string.IsNullOrEmpty(account.LinkedUid))
+                    {
+                        AccUserProfile extProf = RyujinxApp.MainWindow?.AccountManager?.GetAllUsers()
+                            .FirstOrDefault(u => string.Equals(u.UserId.ToString(), account.LinkedUid, StringComparison.OrdinalIgnoreCase));
+                        if (extProf?.Image is { Length: > 0 })
+                        {
+                            ExternalPpImage.Source = new Bitmap(new MemoryStream(extProf.Image));
+                        }
+                    }
+                }
+                catch
+                {
+                }
+
+                _ = LoadExternalAvatarAsync(account);
                 _ = LoadExternalFriendsAsync(kind);
+                _ = LoadExternalCloudSavesAsync(kind);
             }
 
             _ = LoadExternalStatusAsync(kind);
         }
 
-        private void SaveExternalServerUrl()
+        private async Task LoadExternalAvatarAsync(ExternalAccountRecord account)
         {
-            OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
-            if (kind == OnlineNetworkKind.OpenPak)
+            try
             {
-                return;
-            }
+                byte[] bytes = await ExternalNetworkClient.DownloadAvatarAsync(account);
+                if (bytes is { Length: > 0 })
+                {
+                    ExternalPpImage.Source = new Bitmap(new MemoryStream(bytes));
 
-            string normalized = OnlineNetworkManager.NormalizeServerUrl(ExternalServerBox.Text);
-            if (normalized == null)
+                    if (!string.IsNullOrEmpty(account.LinkedUid))
+                    {
+                        var am = RyujinxApp.MainWindow?.AccountManager;
+                        var linkedProfile = am?.GetAllUsers().FirstOrDefault(u =>
+                            string.Equals(u.UserId.ToString(), account.LinkedUid, StringComparison.OrdinalIgnoreCase));
+                        if (linkedProfile != null)
+                        {
+                            am.SetUserImage(linkedProfile.UserId, bytes);
+                        }
+                    }
+                }
+            }
+            catch
             {
-                ShowExternalStatus("Server URL must start with https:// (or http:// on localhost).", isError: true);
-                return;
             }
-
-            OnlineNetworkManager.SetServerUrl(kind, normalized);
-            ExternalServerBox.Text = normalized;
-            ShowExternalStatus($"Saved {OnlineNetworkManager.DisplayName(kind)} server: {normalized}", isError: false);
-            _ = LoadExternalStatusAsync(kind);
         }
 
         private async Task SignInExternalAsync()
@@ -245,6 +324,12 @@ namespace Ryujinx.Ava.UI.Views.Settings
             OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
             if (kind == OnlineNetworkKind.OpenPak)
             {
+                return;
+            }
+
+            if (kind == OnlineNetworkKind.Pando && !ExternalNetworkClient.HasPandoOAuthClientId)
+            {
+                await SignInPandoFromSettingsAsync();
                 return;
             }
 
@@ -257,12 +342,13 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             try
             {
-                string server = ExternalServerBox.Text;
                 ExternalAccountRecord record = await ExternalNetworkClient.SignInWithBrowserAsync(
                     kind,
-                    server,
+                    OnlineNetworkManager.DefaultServerUrl(kind),
                     url => OpenHelper.OpenUrl(url),
                     _externalSignInCts.Token);
+
+                await MainMenuBarView.BindExternalAccountProfileAsync(RyujinxApp.MainWindow?.AccountManager, record);
 
                 RefreshExternalPanel(kind);
                 ShowExternalStatus($"Signed in as {record.Username} ({OnlineNetworkManager.DisplayName(kind)}).", isError: false);
@@ -317,33 +403,305 @@ namespace Ryujinx.Ava.UI.Views.Settings
             }
         }
 
+        private static Control BuildAvatarThumb(byte[] bytes)
+        {
+            Image img = new() { Stretch = Stretch.UniformToFill };
+            if (bytes is { Length: > 0 })
+            {
+                try
+                {
+                    img.Source = new Bitmap(new MemoryStream(bytes));
+                }
+                catch
+                {
+                }
+            }
+
+            return new Border
+            {
+                Width = 44,
+                Height = 44,
+                CornerRadius = new CornerRadius(6),
+                ClipToBounds = true,
+                Background = new SolidColorBrush(Color.Parse("#33000000")),
+                Child = img,
+            };
+        }
+
         private async Task LoadExternalFriendsAsync(OnlineNetworkKind kind)
         {
             ExternalFriendsListPanel.Children.Clear();
+            ExternalRecentListPanel.Children.Clear();
+            ExternalBlockedListPanel.Children.Clear();
+            ExternalRecentSection.IsVisible = false;
+            ExternalBlockedSection.IsVisible = false;
+
+            bool isRustendo = kind == OnlineNetworkKind.Rustendo;
+            string server = ExternalNetworkClient.GetActiveAccount(kind)?.Server ?? OnlineNetworkManager.DefaultServerUrl(kind);
+
             try
             {
                 List<ExternalFriendEntry> list = await ExternalNetworkClient.GetFriendsAsync(kind);
+                byte[][] avatars = list.Count > 0
+                    ? await Task.WhenAll(list.Select(f => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, f.AvatarUrl)))
+                    : [];
+
+                ExternalFriendsListPanel.Children.Clear();
                 if (list.Count == 0)
                 {
                     ExternalFriendsListPanel.Children.Add(new TextBlock { Text = "No friends yet.", Opacity = 0.6 });
-                    return;
+                }
+                else
+                {
+                    for (int i = 0; i < list.Count; i++)
+                    {
+                        ExternalFriendEntry friend = list[i];
+                        string statusText = friend.Status switch
+                        {
+                            ExternalFriendStatus.Online => string.IsNullOrEmpty(friend.PlayingGame)
+                                ? "Online"
+                                : string.IsNullOrEmpty(friend.PresenceDescription)
+                                    ? $"Playing {friend.PlayingGame}"
+                                    : $"Playing {friend.PlayingGame} — {friend.PresenceDescription}",
+                            ExternalFriendStatus.IncomingRequest => "Incoming friend request",
+                            ExternalFriendStatus.OutgoingRequest => "Friend request sent",
+                            _ => "Offline",
+                        };
+
+                        Grid row = new()
+                        {
+                            ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"),
+                            ColumnSpacing = 10,
+                            Margin = new Thickness(0, 2),
+                        };
+
+                        Control thumb = BuildAvatarThumb(avatars[i]);
+                        Grid.SetColumn(thumb, 0);
+                        row.Children.Add(thumb);
+
+                        StackPanel info = new()
+                        {
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                            Spacing = 1,
+                        };
+                        info.Children.Add(new TextBlock { Text = friend.Username, FontWeight = FontWeight.SemiBold, FontSize = 13 });
+                        info.Children.Add(new TextBlock { Text = statusText, FontSize = 11, Opacity = 0.75 });
+                        if (!string.IsNullOrEmpty(friend.FriendCode))
+                        {
+                            info.Children.Add(new TextBlock { Text = friend.FriendCode, FontSize = 10, Opacity = 0.5 });
+                        }
+
+                        Grid.SetColumn(info, 1);
+                        row.Children.Add(info);
+
+                        StackPanel actions = new()
+                        {
+                            Orientation = Avalonia.Layout.Orientation.Horizontal,
+                            Spacing = 6,
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        };
+
+                        if (friend.Status == ExternalFriendStatus.IncomingRequest)
+                        {
+                            Button acceptBtn = new() { Content = "Accept" };
+                            acceptBtn.Click += async (_, _) =>
+                            {
+                                try
+                                {
+                                    await ExternalNetworkClient.AcceptFriendAsync(kind, friend.Pid, friend.FriendCode);
+                                    ShowExternalStatus($"Accepted {friend.Username}.", isError: false);
+                                    await LoadExternalFriendsAsync(kind);
+                                }
+                                catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                            };
+                            Button declineBtn = new() { Content = "Decline" };
+                            declineBtn.Click += async (_, _) =>
+                            {
+                                try
+                                {
+                                    await ExternalNetworkClient.DeclineFriendAsync(kind, friend.Pid, friend.FriendCode);
+                                    ShowExternalStatus($"Declined {friend.Username}.", isError: false);
+                                    await LoadExternalFriendsAsync(kind);
+                                }
+                                catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                            };
+                            actions.Children.Add(acceptBtn);
+                            actions.Children.Add(declineBtn);
+                        }
+                        else if (friend.Status == ExternalFriendStatus.OutgoingRequest)
+                        {
+                            Button cancelBtn = new() { Content = "Cancel" };
+                            cancelBtn.Click += async (_, _) =>
+                            {
+                                try
+                                {
+                                    await ExternalNetworkClient.RemoveFriendAsync(kind, friend.Pid, friend.FriendCode);
+                                    ShowExternalStatus($"Cancelled request to {friend.Username}.", isError: false);
+                                    await LoadExternalFriendsAsync(kind);
+                                }
+                                catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                            };
+                            actions.Children.Add(cancelBtn);
+                        }
+                        else
+                        {
+                            if (isRustendo)
+                            {
+                                Button blockBtn = new() { Content = "Block" };
+                                blockBtn.Click += async (_, _) =>
+                                {
+                                    try
+                                    {
+                                        await ExternalNetworkClient.BlockPlayerAsync(kind, friend.Pid, friend.FriendCode);
+                                        ShowExternalStatus($"Blocked {friend.Username}.", isError: false);
+                                        await LoadExternalFriendsAsync(kind);
+                                    }
+                                    catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                                };
+                                actions.Children.Add(blockBtn);
+                            }
+
+                            Button removeBtn = new() { Content = "Remove" };
+                            removeBtn.Click += async (_, _) =>
+                            {
+                                try
+                                {
+                                    await ExternalNetworkClient.RemoveFriendAsync(kind, friend.Pid, friend.FriendCode);
+                                    ShowExternalStatus($"Removed {friend.Username}.", isError: false);
+                                    await LoadExternalFriendsAsync(kind);
+                                }
+                                catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                            };
+                            actions.Children.Add(removeBtn);
+                        }
+
+                        Grid.SetColumn(actions, 2);
+                        row.Children.Add(actions);
+
+                        ExternalFriendsListPanel.Children.Add(row);
+                    }
                 }
 
-                foreach (ExternalFriendEntry friend in list)
+                if (isRustendo)
                 {
-                    string statusText = friend.Status switch
+                    try
                     {
-                        ExternalFriendStatus.Online => string.IsNullOrEmpty(friend.PlayingGame) ? "Online" : $"Playing {friend.PlayingGame}",
-                        ExternalFriendStatus.IncomingRequest => "Incoming request",
-                        ExternalFriendStatus.OutgoingRequest => "Request sent",
-                        _ => "Offline",
-                    };
+                        List<ExternalRecentPlayer> recent = await ExternalNetworkClient.GetRecentPlayersAsync(kind);
+                        if (recent.Count > 0)
+                        {
+                            byte[][] recentAvatars = await Task.WhenAll(recent.Select(r => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, r.AvatarUrl)));
+                            ExternalRecentListPanel.Children.Clear();
+                            ExternalRecentSection.IsVisible = true;
+                            for (int i = 0; i < recent.Count; i++)
+                            {
+                                ExternalRecentPlayer r = recent[i];
+                                string metStr = r.MetUnixSeconds > 0
+                                    ? DateTimeOffset.FromUnixTimeSeconds(r.MetUnixSeconds).ToLocalTime().ToString("g")
+                                    : string.Empty;
+                                string game = !string.IsNullOrEmpty(r.TitleId)
+                                    ? (OpenPakGameNames.Resolve(r.TitleId) ?? r.GameName)
+                                    : r.GameName;
 
-                    ExternalFriendsListPanel.Children.Add(new TextBlock
+                                Grid row = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
+                                Control thumb = BuildAvatarThumb(recentAvatars[i]);
+                                Grid.SetColumn(thumb, 0);
+                                row.Children.Add(thumb);
+
+                                StackPanel info = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                                info.Children.Add(new TextBlock { Text = r.Username, FontWeight = FontWeight.SemiBold, FontSize = 13 });
+                                info.Children.Add(new TextBlock
+                                {
+                                    Text = string.Join(" · ", new[] { game, metStr }.Where(s => !string.IsNullOrWhiteSpace(s))),
+                                    FontSize = 11,
+                                    Opacity = 0.7,
+                                });
+                                Grid.SetColumn(info, 1);
+                                row.Children.Add(info);
+
+                                StackPanel actions = new()
+                                {
+                                    Orientation = Avalonia.Layout.Orientation.Horizontal,
+                                    Spacing = 6,
+                                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                                };
+                                Button addBtn = new() { Content = "Add" };
+                                addBtn.Click += async (_, _) =>
+                                {
+                                    try
+                                    {
+                                        await ExternalNetworkClient.AddFriendAsync(kind, null, r.Pid);
+                                        ShowExternalStatus($"Sent request to {r.Username}.", isError: false);
+                                        await LoadExternalFriendsAsync(kind);
+                                    }
+                                    catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                                };
+                                Button blockBtn = new() { Content = "Block" };
+                                blockBtn.Click += async (_, _) =>
+                                {
+                                    try
+                                    {
+                                        await ExternalNetworkClient.BlockPlayerAsync(kind, r.Pid);
+                                        ShowExternalStatus($"Blocked {r.Username}.", isError: false);
+                                        await LoadExternalFriendsAsync(kind);
+                                    }
+                                    catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                                };
+                                actions.Children.Add(addBtn);
+                                actions.Children.Add(blockBtn);
+                                Grid.SetColumn(actions, 2);
+                                row.Children.Add(actions);
+
+                                ExternalRecentListPanel.Children.Add(row);
+                            }
+                        }
+                    }
+                    catch
                     {
-                        Text = $"{friend.Username} ({friend.FriendCode}) - {statusText}",
-                        FontSize = 12,
-                    });
+                    }
+
+                    try
+                    {
+                        List<ExternalBlockedPlayer> blocked = await ExternalNetworkClient.GetBlockedPlayersAsync(kind);
+                        if (blocked.Count > 0)
+                        {
+                            byte[][] blockedAvatars = await Task.WhenAll(blocked.Select(b => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, b.AvatarUrl)));
+                            ExternalBlockedListPanel.Children.Clear();
+                            ExternalBlockedSection.IsVisible = true;
+                            for (int i = 0; i < blocked.Count; i++)
+                            {
+                                ExternalBlockedPlayer b = blocked[i];
+                                Grid row = new() { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), ColumnSpacing = 10 };
+                                Control thumb = BuildAvatarThumb(blockedAvatars[i]);
+                                Grid.SetColumn(thumb, 0);
+                                row.Children.Add(thumb);
+
+                                StackPanel info = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                                info.Children.Add(new TextBlock { Text = b.Username, FontWeight = FontWeight.SemiBold, FontSize = 13 });
+                                info.Children.Add(new TextBlock { Text = $"PID {b.Pid}", FontSize = 11, Opacity = 0.6 });
+                                Grid.SetColumn(info, 1);
+                                row.Children.Add(info);
+
+                                Button unblockBtn = new() { Content = "Unblock", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                                unblockBtn.Click += async (_, _) =>
+                                {
+                                    try
+                                    {
+                                        await ExternalNetworkClient.UnblockPlayerAsync(kind, b.Pid);
+                                        ShowExternalStatus($"Unblocked {b.Username}.", isError: false);
+                                        await LoadExternalFriendsAsync(kind);
+                                    }
+                                    catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                                };
+                                Grid.SetColumn(unblockBtn, 2);
+                                row.Children.Add(unblockBtn);
+
+                                ExternalBlockedListPanel.Children.Add(row);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                    }
                 }
             }
             catch (Exception ex)
@@ -352,9 +710,190 @@ namespace Ryujinx.Ava.UI.Views.Settings
             }
         }
 
+        private async Task LoadExternalCloudSavesAsync(OnlineNetworkKind kind)
+        {
+            ExternalCloudSavesListPanel.Children.Clear();
+            if (kind != OnlineNetworkKind.Rustendo || !ExternalNetworkClient.IsActiveNetworkSignedIn)
+            {
+                ExternalCloudSavesSection.IsVisible = false;
+                return;
+            }
+
+            ExternalCloudSavesSection.IsVisible = true;
+            try
+            {
+                List<ExternalCloudSaveInfo> saves = await ExternalNetworkClient.ListCloudSavesAsync(kind);
+                if (saves.Count == 0)
+                {
+                    ExternalCloudSavesListPanel.Children.Add(new TextBlock { Text = "No cloud saves uploaded yet. Right-click a game to upload or download.", Opacity = 0.6, TextWrapping = TextWrapping.Wrap });
+                    return;
+                }
+
+                foreach (ExternalCloudSaveInfo save in saves.OrderByDescending(s => s.ModifiedUnixSeconds))
+                {
+                    string name = OpenPakGameNames.Resolve(save.ApplicationId) ?? save.ApplicationId.ToUpperInvariant();
+                    string sizeText = save.Size >= 1024 * 1024
+                        ? $"{save.Size / (1024.0 * 1024.0):0.00} MB"
+                        : $"{save.Size / 1024.0:0.0} KB";
+                    string modText = save.ModifiedUnixSeconds > 0
+                        ? DateTimeOffset.FromUnixTimeSeconds(save.ModifiedUnixSeconds).ToLocalTime().ToString("g")
+                        : string.Empty;
+
+                    Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), ColumnSpacing = 10 };
+                    StackPanel info = new() { VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                    info.Children.Add(new TextBlock { Text = name, FontWeight = FontWeight.SemiBold, FontSize = 13 });
+                    info.Children.Add(new TextBlock
+                    {
+                        Text = string.Join(" · ", new[] { save.ApplicationId.ToUpperInvariant(), sizeText, modText }.Where(s => !string.IsNullOrWhiteSpace(s))),
+                        FontSize = 11,
+                        Opacity = 0.65,
+                    });
+                    Grid.SetColumn(info, 0);
+                    row.Children.Add(info);
+
+                    Button deleteBtn = new() { Content = "Delete", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center };
+                    deleteBtn.Click += async (_, _) =>
+                    {
+                        try
+                        {
+                            await ExternalNetworkClient.DeleteCloudSaveAsync(kind, save.ApplicationId);
+                            ShowExternalStatus($"Deleted cloud save for {name}.", isError: false);
+                            await LoadExternalCloudSavesAsync(kind);
+                        }
+                        catch (Exception ex) { ShowExternalStatus(ex.Message, isError: true); }
+                    };
+                    Grid.SetColumn(deleteBtn, 1);
+                    row.Children.Add(deleteBtn);
+
+                    ExternalCloudSavesListPanel.Children.Add(row);
+                }
+            }
+            catch (Exception ex)
+            {
+                ExternalCloudSavesListPanel.Children.Add(new TextBlock { Text = $"Could not load cloud saves: {ex.Message}", Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+            }
+        }
+
+        private async Task SignInPandoFromSettingsAsync()
+        {
+            TextBox emailBox = new() { PlaceholderText = "you@example.com", Width = 360 };
+            TextBox passwordBox = new() { PlaceholderText = "Password", PasswordChar = '*', Width = 360 };
+            Button discordBtn = new() { Content = "Continue with Discord (Browser)", Width = 360 };
+            TextBox tokenBox = new() { PlaceholderText = "Or paste Pando session_token / #discord=... URL", Width = 360 };
+            TextBlock status = new() { Text = "", TextWrapping = TextWrapping.Wrap, MaxWidth = 360, IsVisible = false };
+
+            discordBtn.Click += async (_, _) =>
+            {
+                discordBtn.IsEnabled = false;
+                status.IsVisible = true;
+                status.Foreground = Brushes.Gray;
+                status.Text = "Opening Pando Discord sign-in in your browser...";
+
+                try
+                {
+                    string url = await ExternalNetworkClient.GetPandoDiscordAuthUrlAsync();
+                    OpenHelper.OpenUrl(url);
+                    status.Text = "After signing in with Discord on pandoproject.net, paste your session_token (Local Storage -> session_token) below and click Sign in.";
+                }
+                catch (Exception ex)
+                {
+                    status.Foreground = Brushes.IndianRed;
+                    status.Text = ex.Message;
+                }
+                finally
+                {
+                    discordBtn.IsEnabled = true;
+                }
+            };
+
+            StackPanel content = new()
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = "Sign in with your Pando Project account (email/password or Discord).", TextWrapping = TextWrapping.Wrap, MaxWidth = 360 },
+                    emailBox,
+                    passwordBox,
+                    new TextBlock { Text = "Or sign in with Discord:", Opacity = 0.75, FontSize = 12, Margin = new Thickness(0, 4, 0, 0) },
+                    discordBtn,
+                    tokenBox,
+                    status,
+                },
+            };
+
+            FAContentDialog dialog = new()
+            {
+                Title = "Pando Account",
+                Content = content,
+                PrimaryButtonText = "Sign in",
+                CloseButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_DialogCloseButton],
+                DefaultButton = FAContentDialogButton.Primary,
+            };
+
+            dialog.PrimaryButtonClick += async (sender, args) =>
+            {
+                var deferral = args.GetDeferral();
+                args.Cancel = true;
+                sender.IsPrimaryButtonEnabled = false;
+                status.IsVisible = true;
+                status.Foreground = Brushes.Gray;
+                status.Text = "Signing in to Pando...";
+
+                try
+                {
+                    ExternalAccountRecord record = !string.IsNullOrWhiteSpace(tokenBox.Text)
+                        ? await ExternalNetworkClient.SignInPandoWithTokenOrTicketAsync(tokenBox.Text, CancellationToken.None)
+                        : await ExternalNetworkClient.SignInWithCredentialsAsync(
+                            OnlineNetworkKind.Pando,
+                            emailBox.Text,
+                            passwordBox.Text,
+                            CancellationToken.None);
+
+                    await MainMenuBarView.BindExternalAccountProfileAsync(RyujinxApp.MainWindow?.AccountManager, record);
+                    args.Cancel = false;
+                }
+                catch (Exception ex)
+                {
+                    status.Foreground = Brushes.IndianRed;
+                    status.Text = ex.Message;
+                }
+                finally
+                {
+                    sender.IsPrimaryButtonEnabled = true;
+                    deferral.Complete();
+                }
+            };
+
+            await ContentDialogHelper.ShowAsync(dialog);
+            RefreshExternalPanel(OnlineNetworkKind.Pando);
+        }
+
         private async Task LoadExternalStatusAsync(OnlineNetworkKind kind)
         {
             ExternalServiceStatusPanel.Children.Clear();
+            if (kind == OnlineNetworkKind.Pando)
+            {
+                try
+                {
+                    using System.Net.Http.HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("OpenJinx");
+                    using var resp = await http.GetAsync("https://pandoproject.net/api/health");
+                    bool ok = resp.IsSuccessStatusCode;
+                    ExternalServiceStatusPanel.Children.Add(new TextBlock
+                    {
+                        Text = ok ? "Pando Project: operational" : $"Pando Project: HTTP {(int)resp.StatusCode}",
+                        Foreground = ok ? new SolidColorBrush(Color.Parse("#33E86B")) : Brushes.IndianRed,
+                        FontSize = 12,
+                    });
+                }
+                catch (Exception ex)
+                {
+                    ExternalServiceStatusPanel.Children.Add(new TextBlock { Text = $"Status unavailable: {ex.Message}", Opacity = 0.6, FontSize = 12 });
+                }
+
+                return;
+            }
+
             try
             {
                 List<ExternalServiceStatus> services = await ExternalNetworkClient.GetServerStatusAsync(kind);

@@ -10,6 +10,7 @@ using Ryujinx.Ava.UI.Models;
 using Gommon;
 using Ryujinx.Common;
 using Ryujinx.Common.Configuration;
+using Ryujinx.Common.Network;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -34,6 +35,9 @@ namespace Ryujinx.Ava.UI.Windows
     {
         private readonly ObservableCollection<OpenPakFriendModel> _friends = [];
         private readonly ObservableCollection<OpenPakFriendModel> _requests = [];
+        private readonly ObservableCollection<OpenPakFriendModel> _outgoing = [];
+        private readonly ObservableCollection<OpenPakFriendModel> _recentPlayers = [];
+        private readonly ObservableCollection<OpenPakFriendModel> _blockedPlayers = [];
         private readonly ObservableCollection<OpenPakGameInviteModel> _invites = [];
 
         private readonly DispatcherTimer _refreshTimer;
@@ -69,6 +73,9 @@ namespace Ryujinx.Ava.UI.Windows
 
             FriendsList.ItemsSource = _friends;
             RequestsList.ItemsSource = _requests;
+            OutgoingList.ItemsSource = _outgoing;
+            RecentPlayersList.ItemsSource = _recentPlayers;
+            BlockedPlayersList.ItemsSource = _blockedPlayers;
             InvitesList.ItemsSource = _invites;
 
             CopyCodeButton.Click += CopyCode_Click;
@@ -98,8 +105,19 @@ namespace Ryujinx.Ava.UI.Windows
         {
             base.OnOpened(e);
 
-            MyName.Text = OpenPakAccount.Username;
-            MyFriendCode.Text = OpenPakAccount.FriendCode;
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                ExternalAccountRecord ext = ExternalNetworkClient.ActiveForCurrentNetwork;
+                Title = $"{OnlineNetworkManager.ActiveDisplayName} — Friends";
+                MyName.Text = ext?.Username ?? "Not signed in";
+                MyFriendCode.Text = ext?.FriendCode ?? "";
+            }
+            else
+            {
+                Title = "OpenPak — Friends";
+                MyName.Text = OpenPakAccount.Username;
+                MyFriendCode.Text = OpenPakAccount.FriendCode;
+            }
 
             _ = LoadAvatarAsync();
             RefreshOwnStatus();
@@ -140,7 +158,9 @@ namespace Ryujinx.Ava.UI.Windows
         /// </summary>
         private void RefreshOwnStatus()
         {
-            bool linked = OpenPakAccount.IsLinked;
+            bool linked = OnlineNetworkManager.IsOpenPak
+                ? OpenPakAccount.IsLinked
+                : ExternalNetworkClient.IsActiveNetworkSignedIn;
 
             Optional<string> current = TitleIDs.CurrentApplication.Value;
             string game = current.HasValue ? OpenPakGameNames.Resolve(current.Value) : null;
@@ -180,6 +200,18 @@ namespace Ryujinx.Ava.UI.Windows
         {
             try
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    ExternalAccountRecord ext = ExternalNetworkClient.ActiveForCurrentNetwork;
+                    byte[] extImg = await ExternalNetworkClient.DownloadAvatarAsync(ext);
+                    if (extImg is { Length: > 0 })
+                    {
+                        MyAvatar.Source = new Bitmap(new MemoryStream(extImg));
+                    }
+
+                    return;
+                }
+
                 (string _, byte[] image) = await OpenPakApi.GetProfileSyncAsync();
 
                 if (image is { Length: > 0 })
@@ -218,6 +250,141 @@ namespace Ryujinx.Ava.UI.Windows
 
         private async Task LoadSocial()
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                _friends.Clear();
+                _requests.Clear();
+                _outgoing.Clear();
+                _recentPlayers.Clear();
+                _blockedPlayers.Clear();
+
+                OnlineNetworkKind activeKind = OnlineNetworkManager.ActiveNetwork;
+                bool isRustendo = activeKind == OnlineNetworkKind.Rustendo;
+                string server = ExternalNetworkClient.GetActiveAccount(activeKind)?.Server ?? OnlineNetworkManager.DefaultServerUrl(activeKind);
+
+                try
+                {
+                    List<ExternalFriendEntry> extList = await ExternalNetworkClient.GetFriendsAsync(activeKind);
+                    Task<byte[]>[] avatarTasks = extList
+                        .Select(e => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, e.AvatarUrl))
+                        .ToArray();
+                    byte[][] avatars = await Task.WhenAll(avatarTasks);
+
+                    List<OpenPakFriendModel> friendsTemp = [];
+                    for (int i = 0; i < extList.Count; i++)
+                    {
+                        ExternalFriendEntry entry = extList[i];
+                        OpenPakFriendModel model = new()
+                        {
+                            Pid = entry.Pid,
+                            Name = entry.Username,
+                            FriendCode = entry.FriendCode,
+                            Image = avatars[i],
+                            OnlineStatus = entry.Status == ExternalFriendStatus.Online
+                                ? (entry.PresenceStatus != 0 ? entry.PresenceStatus : (string.IsNullOrEmpty(entry.PlayingGame) ? 1 : 2))
+                                : 0,
+                            AppId = entry.AppId ?? string.Empty,
+                            AppDetail = entry.PresenceDescription ?? string.Empty,
+                            ServerGame = entry.PlayingGame ?? string.Empty,
+                            ShowFavorite = false,
+                            CanBlock = isRustendo,
+                        };
+
+                        if (entry.Status == ExternalFriendStatus.IncomingRequest)
+                        {
+                            _requests.Add(model);
+                        }
+                        else if (entry.Status == ExternalFriendStatus.OutgoingRequest)
+                        {
+                            _outgoing.Add(model);
+                        }
+                        else
+                        {
+                            friendsTemp.Add(model);
+                        }
+                    }
+
+                    foreach (OpenPakFriendModel f in friendsTemp
+                        .OrderByDescending(f => f.IsOnline)
+                        .ThenBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase))
+                    {
+                        _friends.Add(f);
+                    }
+
+                    if (isRustendo)
+                    {
+                        try
+                        {
+                            List<ExternalRecentPlayer> recent = await ExternalNetworkClient.GetRecentPlayersAsync(activeKind);
+                            byte[][] recentAvatars = await Task.WhenAll(recent.Select(r => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, r.AvatarUrl)));
+                            for (int i = 0; i < recent.Count; i++)
+                            {
+                                ExternalRecentPlayer r = recent[i];
+                                string metStr = r.MetUnixSeconds > 0
+                                    ? DateTimeOffset.FromUnixTimeSeconds(r.MetUnixSeconds).ToLocalTime().ToString("g")
+                                    : string.Empty;
+                                string game = !string.IsNullOrEmpty(r.TitleId)
+                                    ? (OpenPakGameNames.Resolve(r.TitleId) ?? r.GameName)
+                                    : r.GameName;
+                                string sub = string.Join(" · ", new[] { game, metStr }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                                _recentPlayers.Add(new OpenPakFriendModel
+                                {
+                                    Pid = r.Pid,
+                                    Name = r.Username,
+                                    Image = recentAvatars[i],
+                                    Subtitle = sub,
+                                    ShowFavorite = false,
+                                    CanBlock = true,
+                                });
+                            }
+                        }
+                        catch
+                        {
+                        }
+
+                        try
+                        {
+                            List<ExternalBlockedPlayer> blocked = await ExternalNetworkClient.GetBlockedPlayersAsync(activeKind);
+                            byte[][] blockedAvatars = await Task.WhenAll(blocked.Select(b => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, b.AvatarUrl)));
+                            for (int i = 0; i < blocked.Count; i++)
+                            {
+                                ExternalBlockedPlayer b = blocked[i];
+                                _blockedPlayers.Add(new OpenPakFriendModel
+                                {
+                                    Pid = b.Pid,
+                                    Name = b.Username,
+                                    Image = blockedAvatars[i],
+                                    Subtitle = $"PID {b.Pid}",
+                                    ShowFavorite = false,
+                                    CanBlock = false,
+                                });
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+                catch
+                {
+                }
+
+                int extOnline = _friends.Count(f => f.IsOnline);
+                NoFriendsText.IsVisible = _friends.Count == 0;
+                RequestsPanel.IsVisible = _requests.Count > 0;
+                OutgoingPanel.IsVisible = _outgoing.Count > 0;
+                RecentPlayersPanel.IsVisible = _recentPlayers.Count > 0;
+                BlockedPlayersPanel.IsVisible = _blockedPlayers.Count > 0;
+                OnlineCountText.Text = _friends.Count > 0
+                    ? LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_FriendsOnlineTotalFormat, extOnline, _friends.Count)
+                    : "";
+                return;
+            }
+
+            OutgoingPanel.IsVisible = false;
+            RecentPlayersPanel.IsVisible = false;
+            BlockedPlayersPanel.IsVisible = false;
+
             (List<OpenPakApi.Friend> friends, List<OpenPakApi.Friend> requests) = await OpenPakApi.GetSocialAsync();
 
             // Online first, then by name: the people you can actually play with right now belong at
@@ -327,6 +494,31 @@ namespace Ryujinx.Ava.UI.Windows
             AcceptAllButton.IsEnabled = false;
             try
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
+                    int accepted = 0;
+                    foreach (OpenPakFriendModel req in _requests.ToList())
+                    {
+                        try
+                        {
+                            await ExternalNetworkClient.AcceptFriendAsync(kind, req.Pid, req.FriendCode);
+                            accepted++;
+                        }
+                        catch
+                        {
+                        }
+                    }
+
+                    await LoadSocial();
+                    ShowStatus(
+                        accepted > 0
+                            ? LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenPak_AcceptAllRequestsResultFormat, accepted.ToString())
+                            : LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AcceptAllRequestsNone],
+                        true);
+                    return;
+                }
+
                 int n = await OpenPakApi.AcceptAllRequestsAsync();
                 await LoadSocial();
                 ShowStatus(
@@ -371,9 +563,13 @@ namespace Ryujinx.Ava.UI.Windows
 
         private async void CopyCode_Click(object sender, RoutedEventArgs e)
         {
-            if (Clipboard is not null && !string.IsNullOrEmpty(OpenPakAccount.FriendCode))
+            string code = OnlineNetworkManager.IsOpenPak
+                ? OpenPakAccount.FriendCode
+                : ExternalNetworkClient.ActiveForCurrentNetwork?.FriendCode;
+            if (Clipboard is not null && !string.IsNullOrEmpty(code))
             {
-                await Clipboard.SetTextAsync(OpenPakAccount.FriendCode);
+                await Clipboard.SetTextAsync(code);
+                ShowStatus("Friend code copied.", true);
             }
         }
 
@@ -382,6 +578,23 @@ namespace Ryujinx.Ava.UI.Windows
             string code = AddFriendBox.Text?.Trim();
             if (string.IsNullOrEmpty(code))
             {
+                return;
+            }
+
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                try
+                {
+                    await ExternalNetworkClient.AddFriendAsync(OnlineNetworkManager.ActiveNetwork, code);
+                    AddFriendBox.Text = "";
+                    ShowStatus("Friend request sent.", true);
+                    await LoadSocial();
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus(ex.Message, false);
+                }
+
                 return;
             }
 
@@ -401,6 +614,23 @@ namespace Ryujinx.Ava.UI.Windows
         {
             if (sender is Button { Tag: ulong pid })
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    try
+                    {
+                        OpenPakFriendModel req = _requests.FirstOrDefault(r => r.Pid == pid);
+                        await ExternalNetworkClient.AcceptFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, req?.FriendCode);
+                        ShowStatus("Friend request accepted.", true);
+                        await LoadSocial();
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowStatus(ex.Message, false);
+                    }
+
+                    return;
+                }
+
                 await OpenPakApi.AcceptFriendAsync(pid);
                 await LoadSocial();
             }
@@ -410,6 +640,23 @@ namespace Ryujinx.Ava.UI.Windows
         {
             if (sender is Button { Tag: ulong pid })
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    try
+                    {
+                        OpenPakFriendModel req = _requests.FirstOrDefault(r => r.Pid == pid);
+                        await ExternalNetworkClient.DeclineFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, req?.FriendCode);
+                        ShowStatus("Friend request declined.", true);
+                        await LoadSocial();
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowStatus(ex.Message, false);
+                    }
+
+                    return;
+                }
+
                 await OpenPakApi.DeclineFriendAsync(pid);
                 await LoadSocial();
             }
@@ -419,8 +666,96 @@ namespace Ryujinx.Ava.UI.Windows
         {
             if (sender is Button { Tag: ulong pid })
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    try
+                    {
+                        OpenPakFriendModel friend = _friends.FirstOrDefault(f => f.Pid == pid);
+                        await ExternalNetworkClient.RemoveFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, friend?.FriendCode);
+                        ShowStatus("Friend removed.", true);
+                        await LoadSocial();
+                    }
+                    catch (Exception ex)
+                    {
+                        ShowStatus(ex.Message, false);
+                    }
+
+                    return;
+                }
+
                 await OpenPakApi.RemoveFriendAsync(pid);
                 await LoadSocial();
+            }
+        }
+
+        private async void CancelOutgoing_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: ulong pid } && !OnlineNetworkManager.IsOpenPak)
+            {
+                try
+                {
+                    OpenPakFriendModel req = _outgoing.FirstOrDefault(r => r.Pid == pid);
+                    await ExternalNetworkClient.RemoveFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, req?.FriendCode);
+                    ShowStatus("Friend request cancelled.", true);
+                    await LoadSocial();
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus(ex.Message, false);
+                }
+            }
+        }
+
+        private async void AddRecentPlayer_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: ulong pid } && !OnlineNetworkManager.IsOpenPak)
+            {
+                try
+                {
+                    await ExternalNetworkClient.AddFriendAsync(OnlineNetworkManager.ActiveNetwork, null, pid);
+                    ShowStatus("Friend request sent.", true);
+                    await LoadSocial();
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus(ex.Message, false);
+                }
+            }
+        }
+
+        private async void BlockPlayer_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: ulong pid } && !OnlineNetworkManager.IsOpenPak)
+            {
+                try
+                {
+                    string code = _friends.FirstOrDefault(f => f.Pid == pid)?.FriendCode
+                        ?? _requests.FirstOrDefault(r => r.Pid == pid)?.FriendCode;
+                    await ExternalNetworkClient.BlockPlayerAsync(OnlineNetworkManager.ActiveNetwork, pid, code);
+                    ShowStatus("Player blocked.", true);
+                    await LoadSocial();
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus(ex.Message, false);
+                }
+            }
+        }
+
+        private async void UnblockPlayer_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button { Tag: ulong pid } && !OnlineNetworkManager.IsOpenPak)
+            {
+                try
+                {
+                    await ExternalNetworkClient.UnblockPlayerAsync(OnlineNetworkManager.ActiveNetwork, pid);
+                    ShowStatus("Player unblocked.", true);
+                    await LoadSocial();
+                }
+                catch (Exception ex)
+                {
+                    ShowStatus(ex.Message, false);
+                }
             }
         }
 

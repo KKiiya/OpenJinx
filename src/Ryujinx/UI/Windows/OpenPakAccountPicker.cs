@@ -134,6 +134,10 @@ namespace Ryujinx.Ava.UI.Windows
                 else
                 {
                     ExternalNetworkClient.ActivateAccount(chosenNetwork, pid.Value);
+                    if (!string.IsNullOrEmpty(chosenUid))
+                    {
+                        OpenProfile(chosenUid);
+                    }
                 }
             }
 
@@ -234,10 +238,12 @@ namespace Ryujinx.Ava.UI.Windows
             {
                 bool active = activeNetwork == ext.Network &&
                     ExternalNetworkClient.GetActiveAccount(ext.Network)?.Pid == ext.Pid;
-                Control tile = MakeTile(ext.Username, null, active, add: false, network: ext.Network);
+                Bitmap extPic = ProfileImageByUid(ext.LinkedUid);
+                Control tile = MakeTile(ext.Username, extPic, active, add: false, network: ext.Network);
                 ulong pid = ext.Pid;
+                string extUid = ext.LinkedUid;
                 OnlineNetworkKind kind = ext.Network;
-                tile.PointerReleased += (_, _) => Choose(tile, pid, string.Empty, kind);
+                tile.PointerReleased += (_, _) => Choose(tile, pid, extUid, kind);
                 _tiles.Add((tile, pid));
                 row.Children.Add(tile);
             }
@@ -293,12 +299,19 @@ namespace Ryujinx.Ava.UI.Windows
             Closed += (_, _) => _result.TrySetResult((null, null, OnlineNetworkManager.ActiveNetwork));
         }
 
-        private static Bitmap ProfileImage(OpenPakAccount.Stored account)
+        private static Bitmap ProfileImage(OpenPakAccount.Stored account) => ProfileImageByUid(account?.ProfileUserId);
+
+        private static Bitmap ProfileImageByUid(string uid)
         {
+            if (string.IsNullOrEmpty(uid))
+            {
+                return null;
+            }
+
             try
             {
                 AccUserProfile profile = RyujinxApp.MainWindow?.AccountManager?.GetAllUsers()
-                    .FirstOrDefault(p => string.Equals(p.UserId.ToString(), account.ProfileUserId, StringComparison.OrdinalIgnoreCase));
+                    .FirstOrDefault(p => string.Equals(p.UserId.ToString(), uid, StringComparison.OrdinalIgnoreCase));
 
                 if (profile?.Image is { Length: > 0 } image)
                 {
