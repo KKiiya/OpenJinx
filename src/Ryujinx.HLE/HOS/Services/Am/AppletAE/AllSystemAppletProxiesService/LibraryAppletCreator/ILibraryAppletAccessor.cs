@@ -52,7 +52,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Lib
 
             Switch device = system.KernelContext.Device;
 
-            if (RealAppletManager.CallerIsSystemApplet(device, callerPid))
+            if (RealAppletManager.CallerIsSystemApplet(device, callerPid) || appletId == AppletId.MiiEdit)
             {
                 _realPath = RealAppletManager.PathOf(device, appletId);
             }

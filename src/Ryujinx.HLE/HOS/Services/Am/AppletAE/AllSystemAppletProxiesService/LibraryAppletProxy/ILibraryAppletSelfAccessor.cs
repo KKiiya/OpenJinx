@@ -188,13 +188,20 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Lib
                 TitleId = 0x0100000000001000, // qlaunch systemAppletMenu title ID
             };
 
-            // An applet started by another one (the keyboard by the web browser): it works differently for
-            // the HOME Menu.
+            // An applet started by another one (the keyboard by the web browser) or by a game (e.g. MiiEdit):
+            // report the real caller identity instead of QLaunch.
             if (_real != null && RealAppletManager.TryGet(_real.CallerPid, out RealApplet caller) &&
                 context.Device.Processes.TryGetProcess(caller.Pid, out var callerProcess))
             {
                 appletIdentifyInfo.AppletId = caller.AppletId;
                 appletIdentifyInfo.TitleId = callerProcess.ProgramId;
+            }
+            else if (_real != null && _real.CallerPid != 0 &&
+                     context.Device.Processes.TryGetProcess(_real.CallerPid, out var appProcess) &&
+                     !RealAppletManager.IsSystemAppletProgram(appProcess.ProgramId))
+            {
+                appletIdentifyInfo.AppletId = AppletId.Application;
+                appletIdentifyInfo.TitleId = appProcess.ProgramId;
             }
 
             context.ResponseData.WriteStruct(appletIdentifyInfo);

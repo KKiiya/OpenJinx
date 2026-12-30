@@ -3,6 +3,7 @@ using Ryujinx.HLE.HOS.Applets.Browser;
 using Ryujinx.HLE.HOS.Applets.Cabinet;
 using Ryujinx.HLE.HOS.Applets.Dummy;
 using Ryujinx.HLE.HOS.Applets.Error;
+using Ryujinx.HLE.HOS.Applets.MiiEdit;
 using Ryujinx.HLE.HOS.Applets.MyPage;
 using Ryujinx.HLE.HOS.Services.Am.AppletAE;
 
@@ -39,8 +40,7 @@ namespace Ryujinx.HLE.HOS.Applets
                 case AppletId.LibAppletWhitelisted:
                     return new BrowserApplet(system, callerPid);
                 case AppletId.MiiEdit:
-                    Logger.Warning?.Print(LogClass.Application, $"Please use the Mii Editor inside Actions/Tools");
-                    return new DummyApplet(system);
+                    return new MiiEditApplet(system);
                 case AppletId.Cabinet:
                     return new CabinetApplet(system);
                 case AppletId.MyPage:
