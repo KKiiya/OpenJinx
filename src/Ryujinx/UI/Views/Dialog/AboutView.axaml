@@ -142,7 +142,7 @@
                     Classes="h1"
                     FontWeight="Bold"
                     VerticalAlignment="Center"
-                    Text="OpenPak" />
+                    Text="OpenJinx" />
             </StackPanel>
             <TextBlock
                 Margin="0, 4, 0, 5"

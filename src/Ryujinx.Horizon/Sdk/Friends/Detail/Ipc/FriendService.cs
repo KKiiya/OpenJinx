@@ -1,5 +1,6 @@
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.Horizon.Common;
 using Ryujinx.Horizon.Sdk.Account;
 using Ryujinx.Horizon.Sdk.OsTypes;
@@ -821,6 +822,17 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return FriendResult.InvalidArgument;
             }
 
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                List<ExternalFriendIdentity> extFriends = ExternalNetworkClient.GetActiveFriendIdentities();
+                for (int i = offset; i < extFriends.Count && count < friendIds.Length; i++)
+                {
+                    friendIds[count++] = new NetworkServiceAccountId(extFriends[i].BaasId);
+                }
+
+                return Result.Success;
+            }
+
             if (!AvailableFor(userId))
             {
                 return Result.Success;
@@ -853,6 +865,23 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return FriendResult.InvalidArgument;
             }
 
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                List<ExternalFriendIdentity> extFriends = ExternalNetworkClient.GetActiveFriendIdentities();
+                bool extViewer = HasPermission(FriendsServicePermissionLevel.ViewerMask);
+                Span<byte> extRaw = MemoryMarshal.AsBytes(friendList);
+                int extMax = Math.Min(Math.Max(0, extFriends.Count - offset), extRaw.Length / RecordFriendSize);
+                for (int i = 0; i < extMax; i++)
+                {
+                    ExternalFriendIdentity ext = extFriends[offset + i];
+                    OpenPakBaasFriend mapped = new() { Id = ext.BaasId, Nickname = ext.Username };
+                    WriteFriendImpl(extRaw.Slice(i * RecordFriendSize, RecordFriendSize), userId, mapped, extViewer);
+                }
+
+                count = extMax;
+                return Result.Success;
+            }
+
             if (!AvailableFor(userId))
             {
                 return Result.Success;
@@ -882,6 +911,27 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             if (userId.IsNull || friendIds.Length != info.Length)
             {
                 return FriendResult.InvalidArgument;
+            }
+
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                List<ExternalFriendIdentity> extFriends = ExternalNetworkClient.GetActiveFriendIdentities();
+                bool extViewer = HasPermission(FriendsServicePermissionLevel.ViewerMask);
+                Span<byte> extRaw = MemoryMarshal.AsBytes(info);
+                for (int i = 0; i < info.Length; i++)
+                {
+                    Span<byte> record = extRaw.Slice(i * RecordFriendSize, RecordFriendSize);
+                    record.Clear();
+                    ulong targetId = friendIds[i].Id;
+                    int idx = extFriends.FindIndex(f => f.BaasId == targetId);
+                    if (idx >= 0)
+                    {
+                        OpenPakBaasFriend mapped = new() { Id = targetId, Nickname = extFriends[idx].Username };
+                        WriteFriendImpl(record, userId, mapped, extViewer);
+                    }
+                }
+
+                return Result.Success;
             }
 
             if (!AvailableFor(userId))

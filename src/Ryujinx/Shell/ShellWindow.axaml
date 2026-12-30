@@ -4,7 +4,7 @@
         x:Class="Ryujinx.Ava.Shell.ShellWindow"
         x:CompileBindings="False"
         Width="1320" Height="820" MinWidth="1024" MinHeight="640"
-        Title="OpenPak"
+        Title="OpenJinx"
         Background="{DynamicResource HarborCanvas}"
         FontFamily="{DynamicResource HarborFontSans}"
         ExtendClientAreaToDecorationsHint="True"
@@ -157,7 +157,7 @@
                                    HorizontalAlignment="Center" VerticalAlignment="Center"
                                    Foreground="{DynamicResource HarborCanvas}" />
                     </Border>
-                    <TextBlock Classes="exp" Text="OpenPak" VerticalAlignment="Center"
+                    <TextBlock Classes="exp" Text="OpenJinx" VerticalAlignment="Center"
                                FontFamily="{DynamicResource HarborFontDisplay}"
                                FontSize="24" FontWeight="Medium"
                                Foreground="{DynamicResource HarborInk}" />
@@ -176,7 +176,7 @@
                         <StackPanel Classes="exp" VerticalAlignment="Center" Spacing="2">
                             <TextBlock Text="Player" FontSize="14" FontWeight="SemiBold"
                                        Foreground="{DynamicResource HarborInk}" />
-                            <TextBlock Text="Connected to OpenPak" FontSize="11.5"
+                            <TextBlock Text="Connected to Online" FontSize="11.5"
                                        Foreground="{DynamicResource HarborInkSubtle}" />
                         </StackPanel>
                     </StackPanel>

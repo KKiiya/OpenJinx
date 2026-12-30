@@ -1,4 +1,5 @@
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd;
 using Ryujinx.OpenPak;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl;
@@ -271,7 +272,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                 CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
                 ApplicationProtocols = appProtocols,
             };
-            bool pinnedHost = OpenPakNetwork.IsPinnedCaTrustedFor(expectedHost);
+            bool pinnedHost = OnlineNetworkManager.IsOpenPak && OpenPakNetwork.IsPinnedCaTrustedFor(expectedHost);
             if (pinnedHost)
             {
                 var clientCertificate = OpenPakHttp.LoadClientCertificate(OpenPakSession.ServerKey);
@@ -314,7 +315,9 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                                 certificate as System.Security.Cryptography.X509Certificates.X509Certificate2 ??
                                 new System.Security.Cryptography.X509Certificates.X509Certificate2(certificate);
 
-                            bool accepted = OpenPakHttp.VerifyServerCertificate(expectedHost, cert2, chain, errors);
+                            bool accepted = OnlineNetworkManager.IsOpenPak
+                                ? OpenPakHttp.VerifyServerCertificate(expectedHost, cert2, chain, errors)
+                                : VerifyExternalNetworkCertificate(expectedHost, cert2, chain, errors);
                             if (!accepted)
                             {
                                 certificateRejected = true;
@@ -396,6 +399,49 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
             {
                 EndSslOperation();
             }
+        }
+
+        private static bool VerifyExternalNetworkCertificate(
+            string hostName,
+            System.Security.Cryptography.X509Certificates.X509Certificate2 cert,
+            System.Security.Cryptography.X509Certificates.X509Chain chain,
+            SslPolicyErrors errors)
+        {
+            if (errors == SslPolicyErrors.None)
+            {
+                return true;
+            }
+
+            ExternalNetworkEndpoints endpoints = ExternalNetworkClient.GetActiveNetworkEndpoints();
+            bool isEndpointIp = endpoints != null &&
+                IPAddress.TryParse(hostName, out IPAddress parsedIp) &&
+                (parsedIp.Equals(endpoints.ServerAddress) || parsedIp.Equals(endpoints.NatAddress));
+
+            SslPolicyErrors permitted = isEndpointIp
+                ? SslPolicyErrors.RemoteCertificateChainErrors | SslPolicyErrors.RemoteCertificateNameMismatch
+                : SslPolicyErrors.RemoteCertificateChainErrors;
+
+            if ((errors & ~permitted) != 0 ||
+                endpoints?.CaCertificate == null ||
+                !(isEndpointIp || Sockets.Sfdnsres.Proxy.DnsMitmResolver.IsExternalRedirectedHost(hostName)))
+            {
+                return false;
+            }
+
+            using System.Security.Cryptography.X509Certificates.X509Chain customChain = new();
+            customChain.ChainPolicy.TrustMode = System.Security.Cryptography.X509Certificates.X509ChainTrustMode.CustomRootTrust;
+            customChain.ChainPolicy.CustomTrustStore.Add(endpoints.CaCertificate);
+            customChain.ChainPolicy.RevocationMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck;
+
+            if (chain != null)
+            {
+                foreach (var element in chain.ChainElements)
+                {
+                    customChain.ChainPolicy.ExtraStore.Add(element.Certificate);
+                }
+            }
+
+            return customChain.Build(cert);
         }
 
         private bool TrySwitchToIPv6(string host, ISocketImpl currentImpl, out string error)

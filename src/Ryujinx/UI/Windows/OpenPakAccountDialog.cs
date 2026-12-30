@@ -47,8 +47,8 @@ namespace Ryujinx.Ava.UI.Windows
 
             TextBox emailBox = new() { Watermark = "you@example.com", Width = 360 };
             TextBox passwordBox = new() { Watermark = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_LoginDialogPasswordWatermark], PasswordChar = '*', Width = 360 };
-            TextBox displayBox = new() { Watermark = "OpenPak nickname", Width = 360 };
-            CheckBox registerBox = new() { Content = "Create a new OpenPak account", IsChecked = false };
+            TextBox displayBox = new() { Watermark = "Online nickname", Width = 360 };
+            CheckBox registerBox = new() { Content = "Create a new online account", IsChecked = false };
             TextBlock status = new() { Text = "", TextWrapping = TextWrapping.Wrap, MaxWidth = 380, IsVisible = false };
 
             Button siteButton = new() { Content = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_LoginDialogCreateAccountButton], HorizontalAlignment = HorizontalAlignment.Stretch };
@@ -94,7 +94,7 @@ namespace Ryujinx.Ava.UI.Windows
                 {
                     new TextBlock
                     {
-                        Text = "Sign in with your OpenPak account (openpak.org). The emulator links this firmware user to that account.",
+                        Text = "Sign in with your online account. The emulator links this firmware user to that account.",
                         TextWrapping = TextWrapping.Wrap,
                         MaxWidth = 380,
                     },
@@ -163,7 +163,7 @@ namespace Ryujinx.Ava.UI.Windows
                         OpenPakAccount.RollbackSignIn(previousLinkedUid);
                         switched = false;
                         status.Foreground = Brushes.IndianRed;
-                        status.Text = "Your OpenPak account email is not verified yet. Check your inbox, then try again.";
+                        status.Text = "Your account email is not verified yet. Check your inbox, then try again.";
                         resendButton.IsVisible = true;
                         return;
                     }

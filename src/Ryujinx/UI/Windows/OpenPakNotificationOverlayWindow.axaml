@@ -4,7 +4,7 @@
         xmlns:ext="using:Ryujinx.Ava.Common.Markup"
         xmlns:models="clr-namespace:Ryujinx.Ava.UI.Models"
         x:Class="Ryujinx.Ava.UI.Windows.OpenPakNotificationOverlayWindow"
-        Title="OpenPakNotifications">
+        Title="OpenJinxNotifications">
     
     <Border Name="ToastPanel" Background="#FF15161A" CornerRadius="8" Padding="6">
         <ItemsControl Name="ToastHost"

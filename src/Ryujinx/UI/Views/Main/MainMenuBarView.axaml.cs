@@ -22,6 +22,7 @@ using System.Text.Json;
 using System.Text;
 using Ryujinx.Common;
 using Ryujinx.Common.Configuration;
+using Ryujinx.Common.Network;
 using Ryujinx.Common.Logging;
 using Ryujinx.OpenPak;
 using Ryujinx.Common.Helper;
@@ -66,6 +67,11 @@ namespace Ryujinx.Ava.UI.Views.Main
                 }
             });
             OpenPakLoginMenuItem.Command = Commands.Create(OpenOpenPakAccount);
+            NetworkOpenPakMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.OpenPak));
+            NetworkRustendoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Rustendo));
+            NetworkPandoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Pando));
+            UpdateNetworkMenuHeaders();
+            OnlineNetworkManager.ActiveNetworkChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
             OpenPakHomeMenuSettingsMenuItem.Command = Commands.Create(OpenPakHomeMenuWindow.Open);
             OpenPakFriendsMenuItem.Command = Commands.Create(async () =>
             {
@@ -745,6 +751,21 @@ namespace Ryujinx.Ava.UI.Views.Main
             await ContentDialogHelper.ShowAsync(dialog);
 
             return next;
+        }
+
+        private void SwitchOnlineNetwork(OnlineNetworkKind kind)
+        {
+            OnlineNetworkManager.SetActiveNetwork(kind);
+            UpdateNetworkMenuHeaders();
+        }
+
+        private void UpdateNetworkMenuHeaders()
+        {
+            OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
+            SwitchNetworkMenuItem.Header = $"Network: {OnlineNetworkManager.DisplayName(active)}";
+            NetworkOpenPakMenuItem.Header = (active == OnlineNetworkKind.OpenPak ? "✓ " : "   ") + "OpenPak (openpak.org)";
+            NetworkRustendoMenuItem.Header = (active == OnlineNetworkKind.Rustendo ? "✓ " : "   ") + "Rustendo (rustendo.network)";
+            NetworkPandoMenuItem.Header = (active == OnlineNetworkKind.Pando ? "✓ " : "   ") + "Pando (pandoproject.net)";
         }
 
         // A button (placed inside a dialog) that opens the OpenPak website at a path.

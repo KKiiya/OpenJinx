@@ -1,4 +1,5 @@
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Applets.Browser;
 using Ryujinx.HLE.HOS.Services.Sockets.Nsd;
 using Ryujinx.OpenPak;
@@ -172,6 +173,57 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
             }
         }
 
+        private const string ExternalNatCheckPattern = "nncs2*.n.n.srv.nintendo.net";
+
+        private static readonly string[] ExternalNintendoPatterns =
+        [
+            "*.nintendo.net",
+            "*.nintendo.com",
+            "*.nintendowifi.net",
+            "*.nintendo.co.jp",
+        ];
+
+        public static bool IsExternalRedirectedHost(string host)
+        {
+            return TryResolveExternalNetwork(OpenPakConfig.NormaliseHost(host), out _);
+        }
+
+        private static bool TryResolveExternalNetwork(string host, out IPAddress address)
+        {
+            address = null;
+            if (OnlineNetworkManager.IsOpenPak)
+            {
+                return false;
+            }
+
+            bool isNintendo = false;
+            foreach (string pattern in ExternalNintendoPatterns)
+            {
+                if (FileSystemName.MatchesSimpleExpression(pattern, host))
+                {
+                    isNintendo = true;
+                    break;
+                }
+            }
+
+            if (!isNintendo)
+            {
+                return false;
+            }
+
+            ExternalNetworkEndpoints endpoints = ExternalNetworkClient.GetActiveNetworkEndpoints();
+            if (endpoints == null)
+            {
+                return false;
+            }
+
+            address = FileSystemName.MatchesSimpleExpression(ExternalNatCheckPattern, host)
+                ? endpoints.NatAddress
+                : endpoints.ServerAddress;
+
+            return address != null;
+        }
+
         public bool IsHostMitmd(string host)
         {
             string name = OpenPakConfig.NormaliseHost(host);
@@ -186,6 +238,11 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
                 {
                     return true;
                 }
+            }
+
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                return TryResolveExternalNetwork(name, out _);
             }
 
             return OpenPakNetwork.RedirectFor(name) != null;
@@ -249,6 +306,21 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
             if (TryResolveHostsFile(name, out IPAddress hostsAddress))
             {
                 return HostEntryFor(name, hostsAddress);
+            }
+
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                if (TryResolveExternalNetwork(name, out IPAddress externalAddress))
+                {
+                    return HostEntryFor(name, externalAddress);
+                }
+
+                if (IsBuiltInBlocked(name))
+                {
+                    throw new SocketException((int)SocketError.HostNotFound);
+                }
+
+                return Dns.GetHostEntry(name);
             }
 
             OpenPakGuestName decision = OpenPakNetwork.ResolveGuestName(name);

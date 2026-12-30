@@ -515,7 +515,7 @@ namespace Ryujinx.Ava
         {
             // Print the ryubing logo + joke splash
             SplashTextHelper.PrintSplash();
-            Logger.Notice.Print(LogClass.Application, "OpenPak: online play through https://openpak.org.");
+            Logger.Notice.Print(LogClass.Application, $"OpenJinx: active online network is {Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName} ({Ryujinx.Common.Network.OnlineNetworkManager.GetServerUrl(Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork)}).");
 
             Logger.Notice.Print(LogClass.Application, $"{RyujinxApp.FullAppName} Version: {Version}");
             Logger.Notice.Print(LogClass.Application, $".NET Runtime: {RuntimeInformation.FrameworkDescription}");

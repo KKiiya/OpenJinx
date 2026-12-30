@@ -17,12 +17,14 @@ using Ryujinx.Ava.UI.Models;
 using Ryujinx.Ava.UI.ViewModels;
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Helper;
+using Ryujinx.Common.Network;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using AccAccountManager = Ryujinx.HLE.HOS.Services.Account.Acc.AccountManager;
 using AccUserProfile = Ryujinx.HLE.HOS.Services.Account.Acc.UserProfile;
@@ -36,6 +38,8 @@ namespace Ryujinx.Ava.UI.Views.Settings
         private readonly ObservableCollection<OpenPakFriendModel> _requests = [];
         private readonly ObservableCollection<OpenPakHistoryModel> _history = [];
         private bool _loaded;
+        private bool _suppressNetworkSelection;
+        private CancellationTokenSource _externalSignInCts;
 
         public SettingsOpenPakView()
         {
@@ -55,6 +59,16 @@ namespace Ryujinx.Ava.UI.Views.Settings
             ChangePpButton.Click += async (_, _) => await ChangeProfileImage();
             AddFriendButton.Click += async (_, _) => await AddFriend();
             AcceptAllButton.Click += async (_, _) => await AcceptAll();
+
+            NetworkProviderCombo.SelectionChanged += NetworkProviderCombo_SelectionChanged;
+            ExternalSaveServerButton.Click += (_, _) => SaveExternalServerUrl();
+            ExternalSignInButton.Click += async (_, _) => await SignInExternalAsync();
+            ExternalCancelSignInButton.Click += (_, _) => _externalSignInCts?.Cancel();
+            ExternalSignOutButton.Click += async (_, _) => await SignOutExternalAsync();
+            ExternalAddFriendButton.Click += async (_, _) => await AddExternalFriendAsync();
+            ExternalRefreshStatusButton.Click += async (_, _) => await LoadExternalStatusAsync(OnlineNetworkManager.ActiveNetwork);
+
+            SyncNetworkSelector();
         }
 
         protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -82,8 +96,65 @@ namespace Ryujinx.Ava.UI.Views.Settings
             Refresh();
         }
 
+        private void SyncNetworkSelector()
+        {
+            _suppressNetworkSelection = true;
+            try
+            {
+                OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
+                NetworkProviderCombo.SelectedIndex = active switch
+                {
+                    OnlineNetworkKind.Rustendo => 1,
+                    OnlineNetworkKind.Pando => 2,
+                    _ => 0,
+                };
+
+                Color badgeColor = Color.Parse(OnlineNetworkManager.BadgeHexColor(active));
+                ActiveNetworkBadge.Background = new SolidColorBrush(Color.FromArgb(0x33, badgeColor.R, badgeColor.G, badgeColor.B));
+                ActiveNetworkBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(0xAA, badgeColor.R, badgeColor.G, badgeColor.B));
+                ActiveNetworkBadgeText.Foreground = new SolidColorBrush(badgeColor);
+                ActiveNetworkBadgeText.Text = OnlineNetworkManager.DisplayName(active);
+            }
+            finally
+            {
+                _suppressNetworkSelection = false;
+            }
+        }
+
+        private void NetworkProviderCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_suppressNetworkSelection)
+            {
+                return;
+            }
+
+            OnlineNetworkKind selected = NetworkProviderCombo.SelectedIndex switch
+            {
+                1 => OnlineNetworkKind.Rustendo,
+                2 => OnlineNetworkKind.Pando,
+                _ => OnlineNetworkKind.OpenPak,
+            };
+
+            OnlineNetworkManager.SetActiveNetwork(selected);
+            SyncNetworkSelector();
+            Refresh();
+        }
+
         private void Refresh()
         {
+            SyncNetworkSelector();
+
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                NotLinkedPanel.IsVisible = false;
+                LinkedPanel.IsVisible = false;
+                ExternalNetworkPanel.IsVisible = true;
+                RefreshExternalPanel(OnlineNetworkManager.ActiveNetwork);
+                return;
+            }
+
+            ExternalNetworkPanel.IsVisible = false;
+
             bool linked = OpenPakAccount.IsLinked;
             NotLinkedPanel.IsVisible = !linked;
             LinkedPanel.IsVisible = linked;
@@ -115,6 +186,220 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             _ = LoadSocial();
             _ = LoadHistory();
+        }
+
+        private void RefreshExternalPanel(OnlineNetworkKind kind)
+        {
+            string displayName = OnlineNetworkManager.DisplayName(kind);
+            string serverUrl = OnlineNetworkManager.GetServerUrl(kind);
+            ExternalServerBox.Text = serverUrl;
+            ExternalServerBox.PlaceholderText = OnlineNetworkManager.DefaultServerUrl(kind);
+
+            ExternalAccountRecord account = ExternalNetworkClient.GetActiveAccount(kind);
+            bool signedIn = account != null;
+
+            ExternalNotLinkedPanel.IsVisible = !signedIn;
+            ExternalLinkedPanel.IsVisible = signedIn;
+            ExternalStatusText.IsVisible = false;
+
+            if (!signedIn)
+            {
+                ExternalExplainText.Text = $"Sign in with your {displayName} account to play online, use friends, and fetch server-signed tokens on {serverUrl}.";
+            }
+            else
+            {
+                Color accent = Color.Parse(OnlineNetworkManager.BadgeHexColor(kind));
+                ExternalAccountBadge.Background = new SolidColorBrush(Color.FromArgb(0x33, accent.R, accent.G, accent.B));
+                ExternalAccountBadge.BorderBrush = new SolidColorBrush(Color.FromArgb(0xAA, accent.R, accent.G, accent.B));
+                ExternalAccountBadge.BorderThickness = new Thickness(1);
+                ExternalAccountBadgeText.Foreground = new SolidColorBrush(accent);
+                ExternalAccountBadgeText.Text = displayName;
+
+                ExternalUsernameText.Text = account.Username;
+                ExternalFriendCodeText.Text = account.FriendCode;
+                ExternalFriendCodeText.IsVisible = !string.IsNullOrWhiteSpace(account.FriendCode);
+                ExternalPidText.Text = $"PID {account.Pid}";
+                ExternalServerInfoText.Text = account.Server;
+
+                _ = LoadExternalFriendsAsync(kind);
+            }
+
+            _ = LoadExternalStatusAsync(kind);
+        }
+
+        private void SaveExternalServerUrl()
+        {
+            OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
+            if (kind == OnlineNetworkKind.OpenPak)
+            {
+                return;
+            }
+
+            string normalized = OnlineNetworkManager.NormalizeServerUrl(ExternalServerBox.Text);
+            if (normalized == null)
+            {
+                ShowExternalStatus("Server URL must start with https:// (or http:// on localhost).", isError: true);
+                return;
+            }
+
+            OnlineNetworkManager.SetServerUrl(kind, normalized);
+            ExternalServerBox.Text = normalized;
+            ShowExternalStatus($"Saved {OnlineNetworkManager.DisplayName(kind)} server: {normalized}", isError: false);
+            _ = LoadExternalStatusAsync(kind);
+        }
+
+        private async Task SignInExternalAsync()
+        {
+            OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
+            if (kind == OnlineNetworkKind.OpenPak)
+            {
+                return;
+            }
+
+            _externalSignInCts?.Cancel();
+            _externalSignInCts = new CancellationTokenSource();
+
+            ExternalSignInButton.IsEnabled = false;
+            ExternalCancelSignInButton.IsVisible = true;
+            ShowExternalStatus($"Waiting for {OnlineNetworkManager.DisplayName(kind)} sign-in in your browser...", isError: false);
+
+            try
+            {
+                string server = ExternalServerBox.Text;
+                ExternalAccountRecord record = await ExternalNetworkClient.SignInWithBrowserAsync(
+                    kind,
+                    server,
+                    url => OpenHelper.OpenUrl(url),
+                    _externalSignInCts.Token);
+
+                RefreshExternalPanel(kind);
+                ShowExternalStatus($"Signed in as {record.Username} ({OnlineNetworkManager.DisplayName(kind)}).", isError: false);
+            }
+            catch (OperationCanceledException)
+            {
+                ShowExternalStatus("Sign-in cancelled.", isError: false);
+            }
+            catch (Exception ex)
+            {
+                ShowExternalStatus(ex.Message, isError: true);
+            }
+            finally
+            {
+                ExternalSignInButton.IsEnabled = true;
+                ExternalCancelSignInButton.IsVisible = false;
+            }
+        }
+
+        private async Task SignOutExternalAsync()
+        {
+            OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
+            if (kind == OnlineNetworkKind.OpenPak)
+            {
+                return;
+            }
+
+            await ExternalNetworkClient.SignOutAsync(kind);
+            RefreshExternalPanel(kind);
+            ShowExternalStatus($"Signed out of {OnlineNetworkManager.DisplayName(kind)}.", isError: false);
+        }
+
+        private async Task AddExternalFriendAsync()
+        {
+            OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
+            string code = ExternalFriendCodeBox.Text?.Trim();
+            if (string.IsNullOrWhiteSpace(code))
+            {
+                return;
+            }
+
+            try
+            {
+                await ExternalNetworkClient.AddFriendAsync(kind, code);
+                ExternalFriendCodeBox.Text = string.Empty;
+                ShowExternalStatus("Friend request sent.", isError: false);
+                await LoadExternalFriendsAsync(kind);
+            }
+            catch (Exception ex)
+            {
+                ShowExternalStatus(ex.Message, isError: true);
+            }
+        }
+
+        private async Task LoadExternalFriendsAsync(OnlineNetworkKind kind)
+        {
+            ExternalFriendsListPanel.Children.Clear();
+            try
+            {
+                List<ExternalFriendEntry> list = await ExternalNetworkClient.GetFriendsAsync(kind);
+                if (list.Count == 0)
+                {
+                    ExternalFriendsListPanel.Children.Add(new TextBlock { Text = "No friends yet.", Opacity = 0.6 });
+                    return;
+                }
+
+                foreach (ExternalFriendEntry friend in list)
+                {
+                    string statusText = friend.Status switch
+                    {
+                        ExternalFriendStatus.Online => string.IsNullOrEmpty(friend.PlayingGame) ? "Online" : $"Playing {friend.PlayingGame}",
+                        ExternalFriendStatus.IncomingRequest => "Incoming request",
+                        ExternalFriendStatus.OutgoingRequest => "Request sent",
+                        _ => "Offline",
+                    };
+
+                    ExternalFriendsListPanel.Children.Add(new TextBlock
+                    {
+                        Text = $"{friend.Username} ({friend.FriendCode}) - {statusText}",
+                        FontSize = 12,
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                ExternalFriendsListPanel.Children.Add(new TextBlock { Text = $"Could not load friends: {ex.Message}", Opacity = 0.7 });
+            }
+        }
+
+        private async Task LoadExternalStatusAsync(OnlineNetworkKind kind)
+        {
+            ExternalServiceStatusPanel.Children.Clear();
+            try
+            {
+                List<ExternalServiceStatus> services = await ExternalNetworkClient.GetServerStatusAsync(kind);
+                if (services.Count == 0)
+                {
+                    ExternalServiceStatusPanel.Children.Add(new TextBlock { Text = "No status reported.", Opacity = 0.6 });
+                    return;
+                }
+
+                foreach (ExternalServiceStatus svc in services)
+                {
+                    IBrush color = svc.State?.ToLowerInvariant() switch
+                    {
+                        "operational" => new SolidColorBrush(Color.Parse("#33E86B")),
+                        "degraded" => new SolidColorBrush(Color.Parse("#F59E0B")),
+                        _ => Brushes.IndianRed,
+                    };
+
+                    ExternalServiceStatusPanel.Children.Add(new TextBlock
+                    {
+                        Text = $"{svc.Name}: {svc.State}",
+                        Foreground = color,
+                        FontSize = 12,
+                    });
+                }
+            }
+            catch (Exception ex)
+            {
+                ExternalServiceStatusPanel.Children.Add(new TextBlock { Text = $"Status unavailable: {ex.Message}", Opacity = 0.6, FontSize = 12 });
+            }
+        }
+
+        private void ShowExternalStatus(string message, bool isError)
+        {
+            ExternalStatusText.Text = message;
+            ExternalStatusText.Foreground = isError ? Brushes.IndianRed : new SolidColorBrush(Color.Parse("#3EE8C8"));
+            ExternalStatusText.IsVisible = !string.IsNullOrWhiteSpace(message);
         }
 
         private async Task PullAccountProfile()

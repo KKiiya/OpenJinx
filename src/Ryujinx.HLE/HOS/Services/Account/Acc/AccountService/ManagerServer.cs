@@ -2,6 +2,7 @@ using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Kernel.Threading;
 using Ryujinx.HLE.HOS.Services.Account.Acc.AsyncContext;
 using Ryujinx.OpenPak;
@@ -51,6 +52,12 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         private long NetworkServiceAccountIdFor(ServiceCtx context)
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                ExternalAccountRecord external = ExternalNetworkClient.ActiveForCurrentNetwork;
+                return external != null && external.Pid != 0 ? (long)external.Pid : 0xcafe;
+            }
+
             if (OpenPakNetwork.Enabled && IsBoundOpenPakProfile)
             {
                 ulong id = OpenPakSession.NetworkServiceAccountId(Uid);
@@ -147,6 +154,13 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         private async Task EnsureIdTokenCacheAsyncImpl(CancellationToken token)
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                ExternalNetworkClient.GetActiveIdToken();
+                await Task.CompletedTask;
+                return;
+            }
+
             if (!OpenPakNetwork.Enabled || !IsBoundOpenPakProfile)
             {
                 await Task.CompletedTask;
@@ -167,8 +181,19 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             ulong bufferSize = context.Request.ReceiveBuff[0].Size;
 
             string uid = Uid;
-            string token = OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty;
-            bool fallback = string.IsNullOrEmpty(token) && (!OpenPakNetwork.Enabled || !OpenPakAccount.IsLinked || OpenPakAccount.OnlineBlocked);
+            string token;
+            bool fallback;
+
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                token = ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken() ?? string.Empty : string.Empty;
+                fallback = string.IsNullOrEmpty(token);
+            }
+            else
+            {
+                token = OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty;
+                fallback = string.IsNullOrEmpty(token) && (!OpenPakNetwork.Enabled || !OpenPakAccount.IsLinked || OpenPakAccount.OnlineBlocked);
+            }
             if (fallback)
             {
                 token = GenerateFallbackIdToken(string.Empty, 0);
@@ -214,7 +239,9 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         private byte[] GetIdTokenData(string installedVersion, ulong programId)
         {
             string uid = Uid;
-            string sourceToken = OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty;
+            string sourceToken = !OnlineNetworkManager.IsOpenPak
+                ? (ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken() ?? string.Empty : string.Empty)
+                : (OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty);
             if (!string.IsNullOrEmpty(sourceToken))
             {
                 if (_cachedTokenData == null || _cachedSourceToken != sourceToken ||

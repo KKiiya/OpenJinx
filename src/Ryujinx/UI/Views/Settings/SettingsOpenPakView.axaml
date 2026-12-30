@@ -21,7 +21,89 @@
         VerticalScrollBarVisibility="Auto">
         <Border Classes="settings">
             <StackPanel Margin="10" Orientation="Vertical" Spacing="12">
-                <TextBlock Classes="h1" Text="OpenPak" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="h1" Name="OnlineHeaderText" Text="Online Network" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Name="ActiveNetworkBadge" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Background="#333EE8C8" BorderBrush="#AA3EE8C8" BorderThickness="1">
+                        <TextBlock Name="ActiveNetworkBadgeText" FontSize="11" FontWeight="SemiBold" Foreground="#3EE8C8" Text="OpenPak" />
+                    </Border>
+                </Grid>
+
+                <!-- Network Provider Switcher -->
+                <Border Background="#1A808080" CornerRadius="8" Padding="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Network:" />
+                        <ComboBox Grid.Column="1" Name="NetworkProviderCombo" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="OpenPak (openpak.org)" Tag="OpenPak" />
+                            <ComboBoxItem Content="Rustendo (rustendo.network)" Tag="Rustendo" />
+                            <ComboBoxItem Content="Pando (pandoproject.net)" Tag="Pando" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <!-- External Network Panel (Rustendo / Pando) -->
+                <StackPanel Name="ExternalNetworkPanel" Spacing="12" IsVisible="False">
+                    <Border Background="#1A808080" CornerRadius="8" Padding="12">
+                        <StackPanel Spacing="8">
+                            <TextBlock FontWeight="SemiBold" Text="Server Address" />
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                <TextBox Grid.Column="0" Name="ExternalServerBox" PlaceholderText="https://rustendo.network" />
+                                <Button Grid.Column="1" Name="ExternalSaveServerButton" Content="Save" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- External Not Signed In -->
+                    <StackPanel Name="ExternalNotLinkedPanel" Spacing="8" IsVisible="False">
+                        <TextBlock Name="ExternalExplainText" TextWrapping="Wrap" Opacity="0.85" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Name="ExternalSignInButton" Content="Sign in with Browser" />
+                            <Button Name="ExternalCancelSignInButton" Content="Cancel" IsVisible="False" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- External Signed In -->
+                    <StackPanel Name="ExternalLinkedPanel" Spacing="12" IsVisible="False">
+                        <Border Background="#1A808080" CornerRadius="8" Padding="14">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <StackPanel Grid.Column="0" Spacing="3">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Name="ExternalUsernameText" FontSize="18" FontWeight="Bold" Text="…" />
+                                        <Border Name="ExternalAccountBadge" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                                            <TextBlock Name="ExternalAccountBadgeText" FontSize="10" FontWeight="SemiBold" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Name="ExternalFriendCodeText" Opacity="0.85" IsVisible="False" />
+                                    <TextBlock Name="ExternalPidText" FontSize="11" Opacity="0.55" />
+                                    <TextBlock Name="ExternalServerInfoText" FontSize="11" Opacity="0.55" />
+                                </StackPanel>
+                                <Button Grid.Column="1" Name="ExternalSignOutButton" Content="Sign out" VerticalAlignment="Center" />
+                            </Grid>
+                        </Border>
+
+                        <!-- External Friends -->
+                        <TextBlock Classes="h1" Text="Friends" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBox Grid.Column="0" Name="ExternalFriendCodeBox" PlaceholderText="SW-0000-0000-0000" />
+                            <Button Grid.Column="1" Name="ExternalAddFriendButton" Content="Add Friend" />
+                        </Grid>
+                        <Border Background="#1A808080" CornerRadius="8" Padding="8" MinHeight="80">
+                            <StackPanel Name="ExternalFriendsListPanel" Spacing="4" />
+                        </Border>
+                    </StackPanel>
+
+                    <TextBlock Name="ExternalStatusText" TextWrapping="Wrap" IsVisible="False" Foreground="#3EE8C8" />
+
+                    <!-- External Server Status -->
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="h1" Text="Server Status" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Name="ExternalRefreshStatusButton" Content="Refresh" />
+                        </Grid>
+                        <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                            <StackPanel Name="ExternalServiceStatusPanel" Spacing="4" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
 
                 <!-- Not linked: sign in with an OpenPak account -->
                 <StackPanel Name="NotLinkedPanel" Spacing="8" IsVisible="False">

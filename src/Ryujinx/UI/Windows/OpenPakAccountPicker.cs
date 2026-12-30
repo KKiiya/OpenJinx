@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Ryujinx.Ava.Common;
 using Ryujinx.Ava.Common.Locale;
 using Ryujinx.Common.Configuration;
+using Ryujinx.Common.Network;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -38,18 +39,19 @@ namespace Ryujinx.Ava.UI.Windows
         private readonly Grid _content;
         private readonly StackPanel _heading;
         private readonly List<(Control tile, ulong pid)> _tiles = [];
-        private readonly TaskCompletionSource<(ulong? pid, string uid)> _result = new();
+        private readonly TaskCompletionSource<(ulong? pid, string uid, OnlineNetworkKind network)> _result = new();
         private bool _leaving;
 
         /// <summary>
-        /// Makes sure the right OpenPak account is active before something that uses it. Asks only
-        /// when several accounts are connected. False if the player closed the picker.
+        /// Makes sure the right online account is active before something that uses it. Asks only
+        /// when several accounts are connected across networks. False if the player closed the picker.
         /// </summary>
         public static async Task<bool> EnsureChosen(Window owner = null)
         {
-            if (OpenPakAccount.Count <= 1)
+            int totalAccounts = OpenPakAccount.Count + ExternalNetworkClient.GetAllAccounts().Count;
+            if (totalAccounts <= 1)
             {
-                if (OpenPakAccount.IsLinked)
+                if (OnlineNetworkManager.IsOpenPak && OpenPakAccount.IsLinked)
                 {
                     OpenProfile(OpenPakAccount.ProfileUserId);
                 }
@@ -70,6 +72,11 @@ namespace Ryujinx.Ava.UI.Windows
 
             if (owner is not { IsVisible: true })
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    return ExternalNetworkClient.ActiveForCurrentNetwork?.Pid;
+                }
+
                 return OpenPakAccount.IsLinked ? OpenPakAccount.Pid : null;
             }
 
@@ -83,17 +90,29 @@ namespace Ryujinx.Ava.UI.Windows
 
             picker.Show(owner);
 
-            (ulong? pid, string chosenUid) = await picker._result.Task;
+            (ulong? pid, string chosenUid, OnlineNetworkKind chosenNetwork) = await picker._result.Task;
 
-            if (pid is > 0 && !string.IsNullOrEmpty(chosenUid) && OpenPakAccount.ActivateForProfile(chosenUid))
+            if (pid is > 0)
             {
-                string uid = OpenPakAccount.ProfileUserId;
-                OpenProfile(uid);
-                OpenPakAccount.RefreshActiveMetadata();
+                OnlineNetworkManager.SetActiveNetwork(chosenNetwork);
 
-                if (!string.IsNullOrEmpty(uid))
+                if (chosenNetwork == OnlineNetworkKind.OpenPak)
                 {
-                    _ = Ryujinx.OpenPak.OpenPakSession.EnsureAsync(uid);
+                    if (!string.IsNullOrEmpty(chosenUid) && OpenPakAccount.ActivateForProfile(chosenUid))
+                    {
+                        string uid = OpenPakAccount.ProfileUserId;
+                        OpenProfile(uid);
+                        OpenPakAccount.RefreshActiveMetadata();
+
+                        if (!string.IsNullOrEmpty(uid))
+                        {
+                            _ = Ryujinx.OpenPak.OpenPakSession.EnsureAsync(uid);
+                        }
+                    }
+                }
+                else
+                {
+                    ExternalNetworkClient.ActivateAccount(chosenNetwork, pid.Value);
                 }
             }
 
@@ -169,16 +188,18 @@ namespace Ryujinx.Ava.UI.Windows
 
             List<OpenPakAccount.Stored> accounts = [.. OpenPakAccount.All];
 
+            OnlineNetworkKind activeNetwork = OnlineNetworkManager.ActiveNetwork;
             string activeProfile = OpenPakAccount.ProfileUserId;
 
             foreach (OpenPakAccount.Stored account in accounts)
             {
-                bool active = string.Equals(account.ProfileUserId, activeProfile, StringComparison.OrdinalIgnoreCase);
+                bool active = activeNetwork == OnlineNetworkKind.OpenPak &&
+                    string.Equals(account.ProfileUserId, activeProfile, StringComparison.OrdinalIgnoreCase);
                 Bitmap picture = ProfileImage(account);
-                Control tile = MakeTile(account.Username, picture, active, add: false);
+                Control tile = MakeTile(account.Username, picture, active, add: false, network: OnlineNetworkKind.OpenPak);
                 ulong pid = account.Pid;
                 string uid = account.ProfileUserId;
-                tile.PointerReleased += (_, _) => Choose(tile, pid, uid);
+                tile.PointerReleased += (_, _) => Choose(tile, pid, uid, OnlineNetworkKind.OpenPak);
                 _tiles.Add((tile, pid));
                 row.Children.Add(tile);
 
@@ -188,10 +209,22 @@ namespace Ryujinx.Ava.UI.Windows
                 }
             }
 
+            foreach (ExternalAccountRecord ext in ExternalNetworkClient.GetAllAccounts())
+            {
+                bool active = activeNetwork == ext.Network &&
+                    ExternalNetworkClient.GetActiveAccount(ext.Network)?.Pid == ext.Pid;
+                Control tile = MakeTile(ext.Username, null, active, add: false, network: ext.Network);
+                ulong pid = ext.Pid;
+                OnlineNetworkKind kind = ext.Network;
+                tile.PointerReleased += (_, _) => Choose(tile, pid, string.Empty, kind);
+                _tiles.Add((tile, pid));
+                row.Children.Add(tile);
+            }
+
             if (allowAdd)
             {
-                Control add = MakeTile(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPickerAdd], null, false, add: true);
-                add.PointerReleased += (_, _) => Choose(add, AddAccount, string.Empty);
+                Control add = MakeTile(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_AccountPickerAdd], null, false, add: true, network: null);
+                add.PointerReleased += (_, _) => Choose(add, AddAccount, string.Empty, OnlineNetworkManager.ActiveNetwork);
                 _tiles.Add((add, AddAccount));
                 row.Children.Add(add);
             }
@@ -236,7 +269,7 @@ namespace Ryujinx.Ava.UI.Windows
             };
 
             Opened += (_, _) => Dispatcher.UIThread.Post(Enter, DispatcherPriority.Background);
-            Closed += (_, _) => _result.TrySetResult((null, null));
+            Closed += (_, _) => _result.TrySetResult((null, null, OnlineNetworkManager.ActiveNetwork));
         }
 
         private static Bitmap ProfileImage(OpenPakAccount.Stored account)
@@ -287,7 +320,7 @@ namespace Ryujinx.Ava.UI.Windows
         private static readonly IBrush _ringIdle = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
         private static readonly IBrush _ringHover = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
 
-        private Control MakeTile(string name, Bitmap picture, bool active, bool add)
+        private Control MakeTile(string name, Bitmap picture, bool active, bool add, OnlineNetworkKind? network)
         {
             Control face;
 
@@ -392,6 +425,27 @@ namespace Ryujinx.Ava.UI.Windows
                 MaxWidth = 136,
             });
 
+            if (network is OnlineNetworkKind kind)
+            {
+                Color accent = Color.Parse(OnlineNetworkManager.BadgeHexColor(kind));
+                tile.Children.Add(new Border
+                {
+                    Background = new SolidColorBrush(Color.FromArgb(0x33, accent.R, accent.G, accent.B)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(0xAA, accent.R, accent.G, accent.B)),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(10),
+                    Padding = new Thickness(8, 2),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = OnlineNetworkManager.DisplayName(kind),
+                        FontSize = 10,
+                        FontWeight = FontWeight.SemiBold,
+                        Foreground = new SolidColorBrush(accent),
+                    },
+                });
+            }
+
             if (active)
             {
                 tile.Children.Add(new TextBlock
@@ -461,7 +515,7 @@ namespace Ryujinx.Ava.UI.Windows
             }
         }
 
-        private void Choose(Control chosen, ulong pid, string uid)
+        private void Choose(Control chosen, ulong pid, string uid, OnlineNetworkKind network)
         {
             if (_leaving)
             {
@@ -498,7 +552,7 @@ namespace Ryujinx.Ava.UI.Windows
 
             DispatcherTimer.RunOnce(() =>
             {
-                _result.TrySetResult((pid, uid));
+                _result.TrySetResult((pid, uid, network));
                 Close();
             }, TimeSpan.FromMilliseconds(680));
         }
@@ -519,7 +573,7 @@ namespace Ryujinx.Ava.UI.Windows
 
             DispatcherTimer.RunOnce(() =>
             {
-                _result.TrySetResult((pid, null));
+                _result.TrySetResult((pid, null, OnlineNetworkManager.ActiveNetwork));
                 Close();
             }, TimeSpan.FromMilliseconds(340));
         }

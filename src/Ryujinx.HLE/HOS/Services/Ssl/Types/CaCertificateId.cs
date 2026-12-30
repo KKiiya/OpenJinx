@@ -5,6 +5,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.Types
         // Nintendo CAs
         NintendoCAG3 = 1,
         NintendoClass2CAG3,
+        NintendoRootCAG4 = 4,
 
         // External CAs
         AmazonRootCA1 = 1000,

@@ -18,14 +18,14 @@ namespace Ryujinx.Common
             Logger.Notice.Print(LogClass.Application, @"/_/|_|  \_, / \_,_/ /_.__//_/  /_//_/ \_, / ");
             Logger.Notice.Print(LogClass.Application,  "       /___/                         /___/  ");
 
-            // [OpenPak] Big OpenPak logo, right under the Ryujinx one (same Slant figlet style).
+            // [OpenJinx] Big OpenJinx logo, right under the Ryujinx one (same Slant figlet style).
             Logger.Notice.Print(LogClass.Application, "");
-            Logger.Notice.Print(LogClass.Application, @"   ____                   ____        __  ");
-            Logger.Notice.Print(LogClass.Application, @"  / __ \____  ___  ____  / __ \____ _/ /__");
-            Logger.Notice.Print(LogClass.Application, @" / / / / __ \/ _ \/ __ \/ /_/ / __ `/ //_/");
-            Logger.Notice.Print(LogClass.Application, @"/ /_/ / /_/ /  __/ / / / ____/ /_/ / ,<   ");
-            Logger.Notice.Print(LogClass.Application, @"\____/ .___/\___/_/ /_/_/    \__,_/_/|_|  ");
-            Logger.Notice.Print(LogClass.Application, @"    /_/                                   ");
+            Logger.Notice.Print(LogClass.Application, @"   ____                        __ _            ");
+            Logger.Notice.Print(LogClass.Application, @"  / __ \____  ___  ____       / /(_)___  _  __ ");
+            Logger.Notice.Print(LogClass.Application, @" / / / / __ \/ _ \/ __ \ __  / // / __ \| |/_/ ");
+            Logger.Notice.Print(LogClass.Application, @"/ /_/ / /_/ /  __/ / / // /_/ // / / / />  <   ");
+            Logger.Notice.Print(LogClass.Application, @"\____/ .___/\___/_/ /_/ \____//_/_/ /_/_/|_|   ");
+            Logger.Notice.Print(LogClass.Application, @"    /_/                                        ");
             
             if (splash is null)
             {

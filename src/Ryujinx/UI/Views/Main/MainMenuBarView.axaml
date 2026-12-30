@@ -217,6 +217,15 @@
                  had to stop emulation to reach their friends list. -->
             <MenuItem VerticalAlignment="Center" Header="{ext:Locale Dialog_OpenPak_MenuBarOpenPak}">
                 <MenuItem
+                    Name="SwitchNetworkMenuItem"
+                    Header="Switch Network"
+                    Icon="{ext:Icon fa-solid fa-globe}">
+                    <MenuItem Name="NetworkOpenPakMenuItem" Header="OpenPak (openpak.org)" />
+                    <MenuItem Name="NetworkRustendoMenuItem" Header="Rustendo (rustendo.network)" />
+                    <MenuItem Name="NetworkPandoMenuItem" Header="Pando (pandoproject.net)" />
+                </MenuItem>
+                <Separator />
+                <MenuItem
                     Name="OpenPakLoginMenuItem"
                     Header="{ext:Locale Dialog_OpenPak_OpenPakAccountMenuHeader}"
                     Icon="{ext:Icon fa-solid fa-user-astronaut}" />

@@ -8,6 +8,7 @@ using LibHac.Tools.FsSystem;
 using LibHac.Tools.FsSystem.NcaUtils;
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.HLE.Exceptions;
 using Ryujinx.HLE.FileSystem;
 using Ryujinx.HLE.HOS.Applets.Browser;
@@ -202,7 +203,23 @@ namespace Ryujinx.HLE.HOS.Services.Ssl
         {
             lock (_lock)
             {
-                if (!_initialized)
+                Dictionary<CaCertificateId, CertStoreEntry> certs = _certificates;
+
+                if (!OnlineNetworkManager.IsOpenPak &&
+                    ExternalNetworkClient.GetActiveNetworkEndpoints()?.CaCertificate?.RawData is { Length: > 0 } externalCa)
+                {
+                    certs = new Dictionary<CaCertificateId, CertStoreEntry>(_certificates);
+                    foreach (CaCertificateId id in (ReadOnlySpan<CaCertificateId>)[CaCertificateId.NintendoCAG3, CaCertificateId.NintendoClass2CAG3, CaCertificateId.NintendoRootCAG4])
+                    {
+                        certs[id] = new CertStoreEntry
+                        {
+                            Id = id,
+                            Status = TrustedCertStatus.EnabledTrusted,
+                            Data = externalCa,
+                        };
+                    }
+                }
+                else if (!_initialized)
                 {
                     throw new InvalidSystemResourceException(CertStoreTitleMissingErrorMessage);
                 }
@@ -227,7 +244,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl
                     // 0xFFFFFFFE leaves out the certificates kept only to be refused. The web applets
                     // read at most 127 entries, end marker included, and firmware 22 has 127
                     // certificates: with all of them the list is taken as broken.
-                    entries = [.. _certificates.Values.Where(entry => !trustedOnly || entry.Status == TrustedCertStatus.EnabledTrusted)];
+                    entries = [.. certs.Values.Where(entry => !trustedOnly || entry.Status == TrustedCertStatus.EnabledTrusted)];
 
                     // For the pages the emulator serves to the web applets.
                     if (trustedOnly && LocalPageCertificates.Authority is byte[] authority)
@@ -260,7 +277,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl
 
                     for (int i = 0; i < ids.Length; i++)
                     {
-                        if (!_certificates.TryGetValue(ids[i], out CertStoreEntry entry))
+                        if (!certs.TryGetValue(ids[i], out CertStoreEntry entry))
                         {
                             return false;
                         }

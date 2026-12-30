@@ -104,7 +104,7 @@
                     Tag="NetworkPage"
                     IconSource="Globe" />
                 <ui:FANavigationViewItem
-                    Content="OpenPak"
+                    Content="Online"
                     Tag="OpenPakPage"
                     IconSource="People" />
                 <ui:FANavigationViewItem
