@@ -5,7 +5,7 @@ namespace Ryujinx.Common.Configuration
 {
     /// <summary>
     /// [OpenPak, HOME Menu work] A setting of the emulator shown in the HOME Menu's settings
-    /// ("Ryujinx | OpenPak" section): its name (a key the HOME Menu page translates), its values
+    /// ("OpenJinx" section): its name (a key the HOME Menu page translates), its values
     /// as shown ("on" and "off" are keys too), the one in use and how to change it.
     /// </summary>
     public sealed class OpenPakEmulatorSetting

@@ -35,7 +35,7 @@ if len(code) > DATA - CAVE:
 
 open(os.path.join(here, 'theme_page.bin'), 'wb').write(code)
 
-# The name of the "Ryujinx | OpenPak" button, at the end of the code.
+# The name of the "OpenJinx" button, at the end of the code.
 LABEL = CAVE + code.index(b'Nx_SetNav_Ryujinx' + bytes(1))
 
 # Changes to the program's own code, assembled at their place: (address, instructions).
@@ -61,7 +61,7 @@ PATCHES = [
     (0x98EEF0, [f'b #{ENTRY["get_focused"]:#x}']),
     # the main loop, once a frame after the keys: main_poll (it does "ldr x8, [x19]")
     (0xBB90A4, [f'bl #{ENTRY["main_poll"]:#x}']),
-    # the settings menu: Bluetooth Audio (3) builds the themes page as "Ryujinx | OpenPak",
+    # the settings menu: Bluetooth Audio (3) builds the themes page as "OpenJinx",
     # Themes (11) as the themes; its button named with a label added to setting.msbt
     (0x7DDF48, [f'bl #{ENTRY["settings_scene"]:#x}']),
     (0x7DDE28, [f'bl #{ENTRY["themes_scene"]:#x}']),

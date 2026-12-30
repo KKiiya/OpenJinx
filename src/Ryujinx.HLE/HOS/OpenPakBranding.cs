@@ -57,9 +57,9 @@ namespace Ryujinx.HLE.HOS
         private static readonly Regex _kanji = new(@"任天堂(?!\s*(Switch|eShop|$))", RegexOptions.Compiled);
         private static readonly Regex _hangul = new(@"닌텐도(?!\s*(스위치|Switch|e숍|eShop|$))", RegexOptions.Compiled);
 
-        // "The console" is the emulator: "Ryujinx | OpenPak". Not when it names another console
+        // "The console" is the emulator: "OpenJinx". Not when it names another console
         // (the previous one, the one data comes from, a Nintendo Switch 2...).
-        private const string Emulator = "Ryujinx | OpenPak";
+        private const string Emulator = "OpenJinx";
         private static readonly Regex _consoleFrench = new(@"\b(?:[Ll]a|[Cc]ette) console(?!\s+(?:Nintendo|OpenPak|source|précédente|cible|d'origine|de destination|Switch|\d)|\s+(?:depuis|sur|dans|avec|à partir de|vers) laquelle)", RegexOptions.Compiled);
         private static readonly Regex _consoleEn = new(@"\b(?:[Tt]he|[Tt]his) console(?!\s+(?:you|from|to which|Nintendo|OpenPak|Switch|\d))", RegexOptions.Compiled);
 
@@ -162,7 +162,7 @@ namespace Ryujinx.HLE.HOS
                     count++;
                 }
 
-                // [OpenPak, HOME Menu work] The "Ryujinx | OpenPak" section of the settings, in
+                // [OpenPak, HOME Menu work] The "OpenJinx" section of the settings, in
                 // the place of Bluetooth Audio: its button's name.
                 if (programId == 0x0100000000001000 && entry.FullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal) &&
                     AddMsbtLabel(patched, "Nx_SetNav_Ryujinx", $"{Emulator}", "SetNav_BtnSound") is { } withSettings)
@@ -271,7 +271,7 @@ namespace Ryujinx.HLE.HOS
             // [OpenPak] The Controllers page: its Pro Controller picture follows the controller of
             // player 1 (PlayStation, Xbox), its layers drawn from Kenney's Input Prompts (CC0).
             // [OpenPak, HOME Menu work] The entries of the themes page get a value on the right,
-            // hidden (the "Ryujinx | OpenPak" section shows it), and room for longer names.
+            // hidden (the "OpenJinx" section shows it), and room for longer names.
             const string SettingsLayout = "/lyt/Set.szs";
 
             if (programId == 0x0100000000001000 && !Vanilla && Exists(baseRom, SettingsLayout) &&
@@ -716,7 +716,7 @@ namespace Ryujinx.HLE.HOS
 
                 archive.Files["blyt/SetBtnListCheckTheme_.bflyt"] = entry.Write();
 
-                // "Ryujinx | OpenPak" (the Bluetooth Audio entry, N_Sound) under System: the menu
+                // "OpenJinx" (the Bluetooth Audio entry, N_Sound) under System: the menu
                 // shows its entries in the order of its layout.
                 if (archive.Files.TryGetValue("blyt/SetBaseNav.bflyt", out byte[] navData))
                 {
@@ -910,12 +910,12 @@ namespace Ryujinx.HLE.HOS
         // "Settings".
         private static readonly Dictionary<string, string> _settingsTitles = new()
         {
-            ["System Settings"] = "Ryujinx | OpenPak Settings",
-            ["Systemeinstellungen"] = "Ryujinx | OpenPak-Einstellungen",
-            ["Configuración de la consola"] = "Configuración de Ryujinx | OpenPak",
-            ["Impostazioni di sistema"] = "Impostazioni di Ryujinx | OpenPak",
-            ["Systeeminstellingen"] = "Ryujinx | OpenPak-instellingen",
-            ["Definições da consola"] = "Definições de Ryujinx | OpenPak",
+            ["System Settings"] = "OpenJinx Settings",
+            ["Systemeinstellungen"] = "OpenJinx-Einstellungen",
+            ["Configuración de la consola"] = "Configuración de OpenJinx",
+            ["Impostazioni di sistema"] = "Impostazioni di OpenJinx",
+            ["Systeeminstellingen"] = "OpenJinx-instellingen",
+            ["Definições da consola"] = "Definições de OpenJinx",
         };
 
         // The System Update page updates the emulator: its texts name it, in every language (French
@@ -924,56 +924,56 @@ namespace Ryujinx.HLE.HOS
 
         private static readonly Dictionary<string, string> _systemUpdateTexts = new()
         {
-            ["System Update"] = "Ryujinx | OpenPak Update",
-            ["A system update is available. Select Update to start the process."] = "A Ryujinx | OpenPak update is available. Select Update to start the process.",
-            ["A system update is available. Update now?"] = "A Ryujinx | OpenPak update is available. Update now?",
-            ["The download will continue even if you exit this screen. You will need to update the system once downloading finishes."] = "The download will continue even if you exit this screen. You will need to update Ryujinx | OpenPak once downloading finishes.",
-            ["Download will continue even if you leave this screen. Update your console after the download is complete."] = "Download will continue even if you leave this screen. Update Ryujinx | OpenPak after the download is complete.",
+            ["System Update"] = "OpenJinx Update",
+            ["A system update is available. Select Update to start the process."] = "A OpenJinx update is available. Select Update to start the process.",
+            ["A system update is available. Update now?"] = "A OpenJinx update is available. Update now?",
+            ["The download will continue even if you exit this screen. You will need to update the system once downloading finishes."] = "The download will continue even if you exit this screen. You will need to update OpenJinx once downloading finishes.",
+            ["Download will continue even if you leave this screen. Update your console after the download is complete."] = "Download will continue even if you leave this screen. Update OpenJinx after the download is complete.",
 
-            ["System-Update"] = "Ryujinx | OpenPak-Update",
-            ["Ein System-Update ist verfügbar. Wähle „Aktualisieren“, um den Prozess zu starten."] = "Ein Update für Ryujinx | OpenPak ist verfügbar. Wähle „Aktualisieren“, um den Prozess zu starten.",
-            ["Der Download wird auch dann fortgesetzt, wenn du diesen Bildschirm verlässt. Führe das System-Update durch, sobald der Download beendet ist."] = "Der Download wird auch dann fortgesetzt, wenn du diesen Bildschirm verlässt. Führe das Update von Ryujinx | OpenPak durch, sobald der Download beendet ist.",
+            ["System-Update"] = "OpenJinx-Update",
+            ["Ein System-Update ist verfügbar. Wähle „Aktualisieren“, um den Prozess zu starten."] = "Ein Update für OpenJinx ist verfügbar. Wähle „Aktualisieren“, um den Prozess zu starten.",
+            ["Der Download wird auch dann fortgesetzt, wenn du diesen Bildschirm verlässt. Führe das System-Update durch, sobald der Download beendet ist."] = "Der Download wird auch dann fortgesetzt, wenn du diesen Bildschirm verlässt. Führe das Update von OpenJinx durch, sobald der Download beendet ist.",
 
-            ["Actualización de la consola"] = "Actualización de Ryujinx | OpenPak",
-            ["Hay una actualización disponible para la consola. Selecciona \"Actualizar\" para iniciar el proceso."] = "Hay una actualización disponible para Ryujinx | OpenPak. Selecciona \"Actualizar\" para iniciar el proceso.",
-            ["Hay una actualización disponible para la consola. ¿Quieres descargarla ahora?"] = "Hay una actualización disponible para Ryujinx | OpenPak. ¿Quieres descargarla ahora?",
-            ["La descarga no se detendrá aunque salgas de esta pantalla. Cuando finalice, tendrás que actualizar la consola."] = "La descarga no se detendrá aunque salgas de esta pantalla. Cuando finalice, tendrás que actualizar Ryujinx | OpenPak.",
-            ["La descarga continuará aun cuando salgas de esta pantalla. Actualiza la consola una vez que haya terminado la descarga."] = "La descarga continuará aun cuando salgas de esta pantalla. Actualiza Ryujinx | OpenPak una vez que haya terminado la descarga.",
+            ["Actualización de la consola"] = "Actualización de OpenJinx",
+            ["Hay una actualización disponible para la consola. Selecciona \"Actualizar\" para iniciar el proceso."] = "Hay una actualización disponible para OpenJinx. Selecciona \"Actualizar\" para iniciar el proceso.",
+            ["Hay una actualización disponible para la consola. ¿Quieres descargarla ahora?"] = "Hay una actualización disponible para OpenJinx. ¿Quieres descargarla ahora?",
+            ["La descarga no se detendrá aunque salgas de esta pantalla. Cuando finalice, tendrás que actualizar la consola."] = "La descarga no se detendrá aunque salgas de esta pantalla. Cuando finalice, tendrás que actualizar OpenJinx.",
+            ["La descarga continuará aun cuando salgas de esta pantalla. Actualiza la consola una vez que haya terminado la descarga."] = "La descarga continuará aun cuando salgas de esta pantalla. Actualiza OpenJinx una vez que haya terminado la descarga.",
 
-            ["Aggiornamento della console"] = "Aggiornamento di Ryujinx | OpenPak",
-            ["È disponibile un aggiornamento della console. Per scaricarlo, seleziona Aggiorna."] = "È disponibile un aggiornamento di Ryujinx | OpenPak. Per scaricarlo, seleziona Aggiorna.",
-            ["Il download proseguirà anche dopo aver abbandonato questo schermo. Una volta terminato il download, sarà necessario aggiornare la console."] = "Il download proseguirà anche dopo aver abbandonato questo schermo. Una volta terminato il download, sarà necessario aggiornare Ryujinx | OpenPak.",
+            ["Aggiornamento della console"] = "Aggiornamento di OpenJinx",
+            ["È disponibile un aggiornamento della console. Per scaricarlo, seleziona Aggiorna."] = "È disponibile un aggiornamento di OpenJinx. Per scaricarlo, seleziona Aggiorna.",
+            ["Il download proseguirà anche dopo aver abbandonato questo schermo. Una volta terminato il download, sarà necessario aggiornare la console."] = "Il download proseguirà anche dopo aver abbandonato questo schermo. Una volta terminato il download, sarà necessario aggiornare OpenJinx.",
 
-            ["Systeemupdate"] = "Ryujinx | OpenPak-update",
-            ["Er is een systeemupdate beschikbaar. Wil je de update nu uitvoeren?"] = "Er is een update voor Ryujinx | OpenPak beschikbaar. Wil je de update nu uitvoeren?",
-            ["De download wordt voortgezet, ook al verlaat je dit scherm. Nadat het downloaden is voltooid, moet je de systeemupdate installeren."] = "De download wordt voortgezet, ook al verlaat je dit scherm. Nadat het downloaden is voltooid, moet je de update van Ryujinx | OpenPak installeren.",
+            ["Systeemupdate"] = "OpenJinx-update",
+            ["Er is een systeemupdate beschikbaar. Wil je de update nu uitvoeren?"] = "Er is een update voor OpenJinx beschikbaar. Wil je de update nu uitvoeren?",
+            ["De download wordt voortgezet, ook al verlaat je dit scherm. Nadat het downloaden is voltooid, moet je de systeemupdate installeren."] = "De download wordt voortgezet, ook al verlaat je dit scherm. Nadat het downloaden is voltooid, moet je de update van OpenJinx installeren.",
 
-            ["Atualização da consola"] = "Atualização do Ryujinx | OpenPak",
-            ["Está disponível uma atualização. Seleciona \"Atualizar\" para iniciar o processo."] = "Está disponível uma atualização do Ryujinx | OpenPak. Seleciona \"Atualizar\" para iniciar o processo.",
-            ["O download continuará em curso, mesmo que saias deste ecrã. Assim que este terminar, será necessário atualizar a consola."] = "O download continuará em curso, mesmo que saias deste ecrã. Assim que este terminar, será necessário atualizar o Ryujinx | OpenPak.",
-            ["Atualização do console"] = "Atualização do Ryujinx | OpenPak",
-            ["Há uma atualização disponível para o console. Selecione \"Atualizar\" para iniciar o processo."] = "Há uma atualização disponível para o Ryujinx | OpenPak. Selecione \"Atualizar\" para iniciar o processo.",
-            ["O download continuará mesmo se você sair desta tela. Atualize o console quando o download tiver sido concluído."] = "O download continuará mesmo se você sair desta tela. Atualize o Ryujinx | OpenPak quando o download tiver sido concluído.",
+            ["Atualização da consola"] = "Atualização do OpenJinx",
+            ["Está disponível uma atualização. Seleciona \"Atualizar\" para iniciar o processo."] = "Está disponível uma atualização do OpenJinx. Seleciona \"Atualizar\" para iniciar o processo.",
+            ["O download continuará em curso, mesmo que saias deste ecrã. Assim que este terminar, será necessário atualizar a consola."] = "O download continuará em curso, mesmo que saias deste ecrã. Assim que este terminar, será necessário atualizar o OpenJinx.",
+            ["Atualização do console"] = "Atualização do OpenJinx",
+            ["Há uma atualização disponível para o console. Selecione \"Atualizar\" para iniciar o processo."] = "Há uma atualização disponível para o OpenJinx. Selecione \"Atualizar\" para iniciar o processo.",
+            ["O download continuará mesmo se você sair desta tela. Atualize o console quando o download tiver sido concluído."] = "O download continuará mesmo se você sair desta tela. Atualize o OpenJinx quando o download tiver sido concluído.",
 
-            ["Обновление системы"] = "Обновление Ryujinx | OpenPak",
-            ["Доступно обновление системы. Выберите Обновить, чтобы запустить процесс."] = "Доступно обновление Ryujinx | OpenPak. Выберите Обновить, чтобы запустить процесс.",
-            ["Загрузка продолжится, даже если вы выйдете с этого экрана. После завершения загрузки будет необходимо обновить систему."] = "Загрузка продолжится, даже если вы выйдете с этого экрана. После завершения загрузки будет необходимо обновить Ryujinx | OpenPak.",
+            ["Обновление системы"] = "Обновление OpenJinx",
+            ["Доступно обновление системы. Выберите Обновить, чтобы запустить процесс."] = "Доступно обновление OpenJinx. Выберите Обновить, чтобы запустить процесс.",
+            ["Загрузка продолжится, даже если вы выйдете с этого экрана. После завершения загрузки будет необходимо обновить систему."] = "Загрузка продолжится, даже если вы выйдете с этого экрана. После завершения загрузки будет необходимо обновить OpenJinx.",
 
-            ["本体の更新"] = "Ryujinx | OpenPakの更新",
-            ["本体の更新があります。更新しますか？"] = "Ryujinx | OpenPakの更新があります。更新しますか？",
-            ["本体を更新する"] = "Ryujinx | OpenPakを更新する",
-            ["この画面から抜けても、ダウンロードはつづきます。ダウンロードがおわったら本体を更新してください｡"] = "この画面から抜けても、ダウンロードはつづきます。ダウンロードがおわったらRyujinx | OpenPakを更新してください｡",
+            ["本体の更新"] = "OpenJinxの更新",
+            ["本体の更新があります。更新しますか？"] = "OpenJinxの更新があります。更新しますか？",
+            ["本体を更新する"] = "OpenJinxを更新する",
+            ["この画面から抜けても、ダウンロードはつづきます。ダウンロードがおわったら本体を更新してください｡"] = "この画面から抜けても、ダウンロードはつづきます。ダウンロードがおわったらOpenJinxを更新してください｡",
 
-            ["본체 업데이트"] = "Ryujinx | OpenPak 업데이트",
-            ["본체 업데이트가 있습니다. 업데이트하겠습니까?"] = "Ryujinx | OpenPak 업데이트가 있습니다. 업데이트하겠습니까?",
-            ["이 화면에서 나가더라도 다운로드는 계속됩니다. 다운로드가 완료되면 본체를 업데이트해 주십시오."] = "이 화면에서 나가더라도 다운로드는 계속됩니다. 다운로드가 완료되면 Ryujinx | OpenPak를 업데이트해 주십시오.",
+            ["본체 업데이트"] = "OpenJinx 업데이트",
+            ["본체 업데이트가 있습니다. 업데이트하겠습니까?"] = "OpenJinx 업데이트가 있습니다. 업데이트하겠습니까?",
+            ["이 화면에서 나가더라도 다운로드는 계속됩니다. 다운로드가 완료되면 본체를 업데이트해 주십시오."] = "이 화면에서 나가더라도 다운로드는 계속됩니다. 다운로드가 완료되면 OpenJinx를 업데이트해 주십시오.",
 
-            ["更新主机"] = "更新Ryujinx | OpenPak",
-            ["发现主机可以更新。是否开始更新？"] = "发现Ryujinx | OpenPak可以更新。是否开始更新？",
-            ["退出此画面后也将继续下载。下载完成后，请更新主机｡"] = "退出此画面后也将继续下载。下载完成后，请更新Ryujinx | OpenPak｡",
-            ["更新主機"] = "更新Ryujinx | OpenPak",
-            ["有主機的更新檔。是否要更新？"] = "有Ryujinx | OpenPak的更新檔。是否要更新？",
-            ["即使離開此畫面，下載仍會繼續進行。下載結束後請更新主機。"] = "即使離開此畫面，下載仍會繼續進行。下載結束後請更新Ryujinx | OpenPak。",
+            ["更新主机"] = "更新OpenJinx",
+            ["发现主机可以更新。是否开始更新？"] = "发现OpenJinx可以更新。是否开始更新？",
+            ["退出此画面后也将继续下载。下载完成后，请更新主机｡"] = "退出此画面后也将继续下载。下载完成后，请更新OpenJinx｡",
+            ["更新主機"] = "更新OpenJinx",
+            ["有主機的更新檔。是否要更新？"] = "有OpenJinx的更新檔。是否要更新？",
+            ["即使離開此畫面，下載仍會繼續進行。下載結束後請更新主機。"] = "即使離開此畫面，下載仍會繼續進行。下載結束後請更新OpenJinx。",
         };
 
         // Nintendo's postal address (after the name of the provider of the online services): ours

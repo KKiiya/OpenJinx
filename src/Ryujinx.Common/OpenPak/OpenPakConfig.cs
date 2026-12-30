@@ -14,7 +14,7 @@ namespace Ryujinx.OpenPak
     {
         public const string DefaultSite = "https://openpak.org";
         public const string PlatformName = "switch";
-        public const string ClientName = "ryujinx-openpak";
+        public const string ClientName = "openjinx";
 
         private static readonly object _lock = new();
         private static Func<string> _profileSource;

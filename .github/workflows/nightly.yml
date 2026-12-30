@@ -76,7 +76,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: nightly-windows-${{ matrix.arch }}
-          path: OpenPak-Ryujinx-Windows-${{ matrix.arch }}.*
+          path: OpenJinx-Windows-${{ matrix.arch }}.*
 
   linux:
     needs: prepare
@@ -122,7 +122,7 @@ jobs:
           python3 distribution/openpak/package_release.py linux "$ARCH" "$VERSION"
           APPIMAGE_ARCH="x86_64"
           if [ "$ARCH" = "arm64" ]; then APPIMAGE_ARCH="aarch64"; fi
-          APPIMAGE_NAME="OpenPak-Ryujinx-Linux-${ARCH}-${VERSION}.AppImage"
+          APPIMAGE_NAME="OpenJinx-Linux-${ARCH}-${VERSION}.AppImage"
           BUILDDIR="publish/linux-$ARCH" OUTDIR=. ARCH="$APPIMAGE_ARCH" \
             APPIMAGETOOL_RUNTIME_FILE="/usr/local/share/openpak-appimage/runtime-${APPIMAGE_ARCH}" \
             OUTPUT_NAME="$APPIMAGE_NAME" \
@@ -133,10 +133,10 @@ jobs:
         with:
           name: nightly-linux-${{ matrix.arch }}
           path: |
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}.zip
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}-*.tar.gz
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}-*.tar.xz
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}-*.AppImage
+            OpenJinx-Linux-${{ matrix.arch }}.zip
+            OpenJinx-Linux-${{ matrix.arch }}-*.tar.gz
+            OpenJinx-Linux-${{ matrix.arch }}-*.tar.xz
+            OpenJinx-Linux-${{ matrix.arch }}-*.AppImage
 
   publish:
     needs: [prepare, windows, linux]
@@ -155,7 +155,7 @@ jobs:
       - name: Sort 7z assets after zip for older updaters
         run: |
           shopt -s nullglob
-          for f in dist/OpenPak-Ryujinx-Windows-*.7z; do
+          for f in dist/OpenJinx-Windows-*.7z; do
             mv "$f" "${f%.7z}_7z.7z"
           done
 
@@ -238,7 +238,7 @@ jobs:
           if [ -z "$SRC" ] || [ ! -f "$SRC" ]; then
             echo "::error::macOS build produced no artifact"; ls -la macos_out || true; exit 1
           fi
-          DST="Ryujinx-OpenPak-${{ needs.prepare.outputs.version }}-macos_universal.tar.gz"
+          DST="OpenJinx-${{ needs.prepare.outputs.version }}-macos_universal.tar.gz"
           mv "$SRC" "$DST"
           echo "file=$DST" >> "$GITHUB_OUTPUT"
           ls -la "$DST"
@@ -252,8 +252,8 @@ jobs:
           mkdir -p "$STAGE"
           cp -R macos_out/Ryujinx.app "$STAGE/Ryujinx.app"
           ln -s /Applications "$STAGE/Applications"
-          DMG="Ryujinx-OpenPak-${VERSION}-macos_universal.dmg"
-          hdiutil create -volname "Ryujinx OpenPak ${VERSION}" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+          DMG="OpenJinx-${VERSION}-macos_universal.dmg"
+          hdiutil create -volname "OpenJinx ${VERSION}" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
           echo "file=$DMG" >> "$GITHUB_OUTPUT"
           ls -lh "$DMG"
 
@@ -286,7 +286,7 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           SRC="${{ steps.art.outputs.file }}"
-          BASE="Ryujinx-OpenPak-${{ needs.prepare.outputs.version }}-macos"
+          BASE="OpenJinx-${{ needs.prepare.outputs.version }}-macos"
           cp "$SRC" "$BASE-arm64.tar.gz"
           cp "$SRC" "$BASE-x64.tar.gz"
           gh release upload "$TAG" "$BASE-arm64.tar.gz" "$BASE-x64.tar.gz" \

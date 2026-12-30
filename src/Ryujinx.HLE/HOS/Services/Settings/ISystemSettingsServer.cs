@@ -239,7 +239,7 @@ namespace Ryujinx.HLE.HOS.Services.Settings
         {
             int colorSetId = context.RequestData.ReadInt32();
 
-            // [OpenPak, HOME Menu work] The "Ryujinx | OpenPak" section is the themes page: its
+            // [OpenPak, HOME Menu work] The "OpenJinx" section is the themes page: its
             // first two entries are Basic White and Basic Black, picking them is no theme.
             if (Ryujinx.HLE.HOS.Themes.QlaunchSettingsPage.Active)
             {

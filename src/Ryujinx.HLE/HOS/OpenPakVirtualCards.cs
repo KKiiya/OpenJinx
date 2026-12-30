@@ -26,7 +26,7 @@ namespace Ryujinx.HLE.HOS
         private static string EnabledPath => Path.Combine(AppDataManager.BaseDirPath, "openpak_xci_cards.txt");
         private static string InsertedPath => Path.Combine(AppDataManager.BaseDirPath, "openpak_xci_inserted.txt");
 
-        /// <summary>The option (the HOME Menu's "Ryujinx | OpenPak" settings).</summary>
+        /// <summary>The option (the HOME Menu's "OpenJinx" settings).</summary>
         public static bool Enabled
         {
             get

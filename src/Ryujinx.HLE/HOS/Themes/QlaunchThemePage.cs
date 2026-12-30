@@ -133,7 +133,7 @@ namespace Ryujinx.HLE.HOS.Themes
                 return false;
             }
 
-            // Built by the system: the themes, or the "Ryujinx | OpenPak" section.
+            // Built by the system: the themes, or the "OpenJinx" section.
             _menuPack = null;
             _confirm = -1;
 
@@ -245,7 +245,7 @@ namespace Ryujinx.HLE.HOS.Themes
 
             KProcess process = _process;
 
-            // [OpenPak, HOME Menu work] Leaving the "Ryujinx | OpenPak" section with settings
+            // [OpenPak, HOME Menu work] Leaving the "OpenJinx" section with settings
             // changed that need a restart: the restart dialog first.
             if (pressed && process != null && QlaunchSettingsPage.Active && QlaunchSettingsPage.RestartPending)
             {
@@ -657,7 +657,7 @@ namespace Ryujinx.HLE.HOS.Themes
         }
 
         /// <summary>
-        /// [OpenPak, HOME Menu work] A choice made in a select box of the "Ryujinx | OpenPak"
+        /// [OpenPak, HOME Menu work] A choice made in a select box of the "OpenJinx"
         /// section (the added code says so): the setting takes it, the entries show it.
         /// </summary>
         internal static bool TakeSettingsResult(KProcess process)

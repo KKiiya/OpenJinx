@@ -44,7 +44,7 @@ namespace Ryujinx.Ava.UI.ViewModels
         private static HttpClient CreateHttp()
         {
             HttpClient http = new() { Timeout = TimeSpan.FromSeconds(25) };
-            http.DefaultRequestHeaders.Add("User-Agent", "Ryujinx-OpenPak-ModStore");
+            http.DefaultRequestHeaders.Add("User-Agent", "OpenJinx-ModStore");
             http.DefaultRequestHeaders.Add("Accept", "application/json");
             return http;
         }

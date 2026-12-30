@@ -43,7 +43,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows-${{ matrix.arch }}
-          path: OpenPak-Ryujinx-Windows-${{ matrix.arch }}.*
+          path: OpenJinx-Windows-${{ matrix.arch }}.*
 
   linux:
     runs-on: ubuntu-latest
@@ -88,7 +88,7 @@ jobs:
           python3 distribution/openpak/package_release.py linux "$ARCH" "$VERSION"
           APPIMAGE_ARCH="x86_64"
           if [ "$ARCH" = "arm64" ]; then APPIMAGE_ARCH="aarch64"; fi
-          APPIMAGE_NAME="OpenPak-Ryujinx-Linux-${ARCH}-${VERSION}.AppImage"
+          APPIMAGE_NAME="OpenJinx-Linux-${ARCH}-${VERSION}.AppImage"
           BUILDDIR="publish/linux-$ARCH" OUTDIR=. ARCH="$APPIMAGE_ARCH" \
             APPIMAGETOOL_RUNTIME_FILE="/usr/local/share/openpak-appimage/runtime-${APPIMAGE_ARCH}" \
             OUTPUT_NAME="$APPIMAGE_NAME" \
@@ -99,10 +99,10 @@ jobs:
         with:
           name: release-linux-${{ matrix.arch }}
           path: |
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}.zip
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}-*.tar.gz
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}-*.tar.xz
-            OpenPak-Ryujinx-Linux-${{ matrix.arch }}-*.AppImage
+            OpenJinx-Linux-${{ matrix.arch }}.zip
+            OpenJinx-Linux-${{ matrix.arch }}-*.tar.gz
+            OpenJinx-Linux-${{ matrix.arch }}-*.tar.xz
+            OpenJinx-Linux-${{ matrix.arch }}-*.AppImage
 
   publish:
     needs: [windows, linux]
@@ -121,7 +121,7 @@ jobs:
       - name: Sort 7z assets after zip for older updaters
         run: |
           shopt -s nullglob
-          for f in dist/OpenPak-Ryujinx-Windows-*.7z; do
+          for f in dist/OpenJinx-Windows-*.7z; do
             mv "$f" "${f%.7z}_7z.7z"
           done
 

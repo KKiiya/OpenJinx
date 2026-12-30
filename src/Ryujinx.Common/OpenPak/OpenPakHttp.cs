@@ -56,7 +56,7 @@ namespace Ryujinx.OpenPak
                 {
                     using RSA rsa = RSA.Create(2048);
                     CertificateRequest request = new(
-                        "CN=OpenPak Ryujinx device",
+                        "CN=OpenJinx device",
                         rsa,
                         HashAlgorithmName.SHA256,
                         RSASignaturePadding.Pkcs1);

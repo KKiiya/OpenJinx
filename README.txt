@@ -1,5 +1,5 @@
-Ryujinx - OpenPak Edition
-=========================
+OpenJinx
+========
 
 Thank you for downloading this build.
 
@@ -122,7 +122,7 @@ OpenPak additions to the HOME Menu (firmware 22.5.0 is required for these):
 - A larger friend picture in notifications
 - The emulator's own notifications
 - Virtual game cards for .xci files
-- A "Ryujinx | OpenPak" settings section inside the HOME Menu for changing emulator options such as resolution, anti-aliasing, filters, aspect ratio, docked/handheld mode and graphics backend
+- An "OpenJinx" settings section inside the HOME Menu for changing emulator options such as resolution, anti-aliasing, filters, aspect ratio, docked/handheld mode and graphics backend
 
 If you prefer the untouched HOME Menu, enable "Original HOME Menu (without the OpenPak additions)" in the qLaunch window. Online play and friends will still work. You can also return to the standard emulator launcher whenever you like.
 

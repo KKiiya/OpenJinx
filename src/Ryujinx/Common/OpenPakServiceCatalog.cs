@@ -50,7 +50,7 @@ namespace Ryujinx.Ava.Common
         private static HttpClient CreateHttpClient()
         {
             HttpClient http = new() { Timeout = TimeSpan.FromSeconds(10) };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("Ryujinx-OpenPak");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("OpenJinx");
             http.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
             http.DefaultRequestHeaders.TryAddWithoutValidation("X-OpenPak-Client", OpenPakConfig.ClientHeader());
             return http;

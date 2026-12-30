@@ -19,13 +19,13 @@ namespace Ryujinx.Ava.Systems
     internal static partial class Updater
     {
         private const string OpenPakLatestReleaseApi =
-            "https://api.github.com/repos/KKiiya/Ryujinx-OpenPak/releases/latest";
+            "https://api.github.com/repos/KKiiya/OpenJinx/releases/latest";
 
         private const string OpenPakReleasesApi =
-            "https://api.github.com/repos/KKiiya/Ryujinx-OpenPak/releases?per_page=100";
+            "https://api.github.com/repos/KKiiya/OpenJinx/releases?per_page=100";
 
         private const string OpenPakReleasesPage =
-            "https://github.com/KKiiya/Ryujinx-OpenPak/releases";
+            "https://github.com/KKiiya/OpenJinx/releases";
 
         private const string OpenPakPortableDirName = "portable";
         private const string ChecksumsAssetName = "SHA256SUMS.txt";
@@ -81,7 +81,7 @@ namespace Ryujinx.Ava.Systems
             }
 
             return !uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
-                || uri.AbsolutePath.StartsWith("/KKiiya/Ryujinx-OpenPak/", StringComparison.OrdinalIgnoreCase);
+                || uri.AbsolutePath.StartsWith("/KKiiya/OpenJinx/", StringComparison.OrdinalIgnoreCase);
         }
 
         private static ArchiveKind OpenPakArchiveKindFromUrl(string url)

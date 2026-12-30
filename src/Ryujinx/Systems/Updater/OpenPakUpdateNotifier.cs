@@ -45,7 +45,7 @@ namespace Ryujinx.Ava.Systems
 
             OpenPakConsoleToasts.Show(
                 LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ConsoleUpdateTitle],
-                $"Ryujinx | OpenPak {version}",
+                $"OpenJinx {version}",
                 EmbeddedResources.Read("Ryujinx/Assets.UIImages.Logo_OpenPak.png"));
         }
     }

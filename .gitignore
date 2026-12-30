@@ -193,5 +193,4 @@ publish-*/
 
 src/Ryujinx/Common/OpenPakAppSecrets.cs
 *.zip
-OpenPak-Ryujinx-*
-Ryujinx-OpenPak-*
+OpenJinx-*

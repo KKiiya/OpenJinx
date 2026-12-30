@@ -9,7 +9,7 @@ using System.Text;
 namespace Ryujinx.HLE.HOS.Themes
 {
     /// <summary>
-    /// [OpenPak, HOME Menu work] The "Ryujinx | OpenPak" section of the HOME Menu's settings
+    /// [OpenPak, HOME Menu work] The "OpenJinx" section of the HOME Menu's settings
     /// (in the place of Bluetooth Audio): the themes page, its entries as System's ("Resolution
     /// ..... 2x", the value on the right in the theme's colour); A opens the system's own select
     /// box (the one of Region and Language: the title, the choices, the one in use ticked), the
@@ -54,7 +54,7 @@ namespace Ryujinx.HLE.HOS.Themes
                 ["stretch"] = "Stretched",
                 ["vanilla"] = "HOME Menu as on the console",
                 ["xcicards"] = "Game cards as virtual cards",
-                ["restart"] = "To apply these settings, Ryujinx | OpenPak needs to restart:",
+                ["restart"] = "To apply these settings, OpenJinx needs to restart:",
             },
         };
 

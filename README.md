@@ -1,4 +1,4 @@
-<h1 align="center">Ryujinx-OpenPak</h1>
+<h1 align="center">OpenJinx</h1>
 
 <p align="center">
   <b>The Ryujinx fork with OpenPak built in.</b>
@@ -78,7 +78,7 @@ version). See [COMPILING.md](COMPILING.md) for details. In short:
 
 ```sh
 git clone <this-repository>
-cd Ryujinx-OpenPak
+cd OpenJinx
 dotnet build src/Ryujinx/Ryujinx.csproj -c Release
 ```
 

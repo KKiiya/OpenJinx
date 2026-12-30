@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package a published Ryujinx-OpenPak build without the portable folder."""
+"""Package a published OpenJinx build without the portable folder."""
 import os
 import shutil
 import subprocess
@@ -116,11 +116,11 @@ def write_7z(output_name):
 
 
 if platform == "windows":
-    output_zip = f"OpenPak-Ryujinx-Windows-{arch}.zip"
+    output_zip = f"OpenJinx-Windows-{arch}.zip"
     write_zip(output_zip)
-    write_7z(f"OpenPak-Ryujinx-Windows-{arch}.7z")
+    write_7z(f"OpenJinx-Windows-{arch}.7z")
 else:
-    write_zip(f"OpenPak-Ryujinx-Linux-{arch}.zip")
+    write_zip(f"OpenJinx-Linux-{arch}.zip")
     suffix = f"-{version}" if version else ""
-    write_tar(f"OpenPak-Ryujinx-Linux-{arch}{suffix}.tar.gz", "w:gz")
-    write_tar(f"OpenPak-Ryujinx-Linux-{arch}{suffix}.tar.xz", "w:xz")
+    write_tar(f"OpenJinx-Linux-{arch}{suffix}.tar.gz", "w:gz")
+    write_tar(f"OpenJinx-Linux-{arch}{suffix}.tar.xz", "w:xz")

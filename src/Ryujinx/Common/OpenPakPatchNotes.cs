@@ -26,8 +26,8 @@ namespace Ryujinx.Ava.Common
     public static class OpenPakPatchNotes
     {
         private const string FlagFileName = "openpak_patchnote_version";
-        private const string ReleaseUrl = "https://api.github.com/repos/KKiiya/Ryujinx-OpenPak/releases/tags/";
-        private const string ReleasesPage = "https://github.com/KKiiya/Ryujinx-OpenPak/releases";
+        private const string ReleaseUrl = "https://api.github.com/repos/KKiiya/OpenJinx/releases/tags/";
+        private const string ReleasesPage = "https://github.com/KKiiya/OpenJinx/releases";
 
         /// <summary>The same notes, as a page for the browser. A build made by hand may have none.</summary>
         public static string ReleasePage => Ryujinx.Common.ReleaseInformation.IsValid
@@ -138,7 +138,7 @@ namespace Ryujinx.Ava.Common
             try
             {
                 using HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("Ryujinx-OpenPak");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("OpenJinx");
                 http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
                 using HttpResponseMessage response = await http.GetAsync(ReleaseUrl + ReleaseTag(CurrentVersion()));
                 response.EnsureSuccessStatusCode();

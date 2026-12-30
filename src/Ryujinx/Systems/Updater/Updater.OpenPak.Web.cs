@@ -14,7 +14,7 @@ namespace Ryujinx.Ava.Systems
         // files with their checksums.
         private const string OpenPakReleasesFeed = OpenPakReleasesPage + ".atom";
 
-        [GeneratedRegex("/KKiiya/Ryujinx-OpenPak/releases/tag/([^\"<>?#]+)")]
+        [GeneratedRegex("/KKiiya/OpenJinx/releases/tag/([^\"<>?#]+)")]
         private static partial Regex ReleaseTagInPage();
 
         private static async Task<OpenPakRelease> QueryOpenPakReleaseFromWebAsync(OpenPakUpdateChannel channel)

@@ -1970,7 +1970,7 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
             }
 
             // [OpenPak, HOME Menu work] A choice made in a select box of the HOME Menu's
-            // "Ryujinx | OpenPak" settings.
+            // "OpenJinx" settings.
             if (str == HOS.Themes.QlaunchSettingsPage.ResultSignal && HOS.Themes.QlaunchThemePage.TakeSettingsResult(process))
             {
                 return;

@@ -29,7 +29,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
         private static X509Certificate2 CreateAuthority()
         {
             using RSA key = RSA.Create(KeySize);
-            CertificateRequest request = new("CN=OpenPak Ryujinx, O=OpenPak", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+            CertificateRequest request = new("CN=OpenJinx, O=OpenPak", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 
             request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, 0, true));
             request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));

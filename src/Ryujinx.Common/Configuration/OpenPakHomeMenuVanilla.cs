@@ -5,7 +5,7 @@ namespace Ryujinx.Common.Configuration
 {
     /// <summary>
     /// [OpenPak, HOME Menu work] The HOME Menu as the console has it: none of the emulator's own
-    /// changes (the OpenPak logo and texts, the themes page and the "Ryujinx | OpenPak" section,
+    /// changes (the OpenPak logo and texts, the themes page and the "OpenJinx" section,
     /// the controller pictures and buttons, the profile banners and badges, the Discord avatar
     /// decorations, the rounded pictures of the profile pages, the larger friend picture of the
     /// notifications, the emulator's notifications, the virtual game cards). The online service

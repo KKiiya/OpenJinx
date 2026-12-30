@@ -78,7 +78,7 @@ jobs:
           if [ -z "$SRC" ] || [ ! -f "$SRC" ]; then
             echo "::error::macOS build produced no artifact"; ls -la macos_out || true; exit 1
           fi
-          DST="Ryujinx-OpenPak-${{ steps.ver.outputs.version }}-macos_universal.tar.gz"
+          DST="OpenJinx-${{ steps.ver.outputs.version }}-macos_universal.tar.gz"
           mv "$SRC" "$DST"
           echo "file=$DST" >> "$GITHUB_OUTPUT"
           ls -la "$DST"
@@ -92,8 +92,8 @@ jobs:
           mkdir -p "$STAGE"
           cp -R macos_out/Ryujinx.app "$STAGE/Ryujinx.app"
           ln -s /Applications "$STAGE/Applications"
-          DMG="Ryujinx-OpenPak-${VERSION}-macos_universal.dmg"
-          hdiutil create -volname "Ryujinx OpenPak ${VERSION}" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+          DMG="OpenJinx-${VERSION}-macos_universal.dmg"
+          hdiutil create -volname "OpenJinx ${VERSION}" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
           echo "file=$DMG" >> "$GITHUB_OUTPUT"
           ls -lh "$DMG"
 
@@ -127,7 +127,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           SRC="${{ steps.art.outputs.file }}"
-          BASE="Ryujinx-OpenPak-${{ steps.ver.outputs.version }}-macos"
+          BASE="OpenJinx-${{ steps.ver.outputs.version }}-macos"
           cp "$SRC" "$BASE-arm64.tar.gz"
           cp "$SRC" "$BASE-x64.tar.gz"
           gh release upload "${{ steps.ver.outputs.tag }}" "$BASE-arm64.tar.gz" "$BASE-x64.tar.gz" \
