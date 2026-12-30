@@ -99,21 +99,20 @@
                                     <ui:FASymbolIcon Symbol="Edit" />
                                 </Button>
                             </Border>
-                            <!-- [OpenPak] Badge: this profile is linked to the OpenPak account (online-enabled). -->
+                            <!-- Network badge: shows which online network this profile belongs to (OpenPak / Rustendo). -->
                             <Border
                                 Margin="2"
-                                Height="22"
-                                Width="22"
-                                CornerRadius="11"
+                                Padding="6,2"
+                                CornerRadius="8"
                                 HorizontalAlignment="Left"
                                 VerticalAlignment="Top"
-                                Background="#FF2EA043"
-                                ToolTip.Tip="Profile linked to the OpenPak account (online play)"
-                                IsVisible="{Binding IsOpenPakLinked}">
+                                Background="{Binding NetworkBadgeBackground}"
+                                ToolTip.Tip="{Binding NetworkBadgeTooltip}"
+                                IsVisible="{Binding HasNetworkBadge}">
                                 <TextBlock
-                                    Text="N"
+                                    Text="{Binding NetworkBadgeText}"
                                     FontWeight="Bold"
-                                    FontSize="13"
+                                    FontSize="10"
                                     Foreground="White"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center" />

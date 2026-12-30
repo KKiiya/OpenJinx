@@ -124,6 +124,19 @@
                             </ToolTip.Tip>
                             <TextBlock Text="OpenPak" FontSize="10" Foreground="#3EE8C8" />
                         </Border>
+                        <!-- Active online network badge, bottom-left. -->
+                        <Border
+                            Margin="4,0,0,4"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Bottom"
+                            Background="#E60B0D12"
+                            BorderBrush="{Binding ActiveNetworkBrush}"
+                            BorderThickness="1"
+                            CornerRadius="4"
+                            Padding="5,1"
+                            IsVisible="{Binding ShowActiveNetworkBadge}">
+                            <TextBlock Text="{Binding ActiveNetworkName}" FontSize="10" FontWeight="SemiBold" Foreground="{Binding ActiveNetworkBrush}" />
+                        </Border>
                         <!-- [OpenPak] Live player count, top-left. -->
                         <Border
                             Margin="4,4,0,0"

@@ -83,14 +83,47 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         private static readonly IBrush OpenPakUnsupportedBrush = new SolidColorBrush(Color.Parse("#FF6B6B"));
         private static readonly IBrush OpenPakOnlineBackground = new SolidColorBrush(Color.FromArgb(0x18, 0x33, 0xE8, 0x6B));
         private static readonly IBrush OpenPakUnsupportedBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xFF, 0x6B, 0x6B));
+        private static readonly IBrush OpenPakNetworkBrush = new SolidColorBrush(Color.Parse("#3EE8C8"));
+        private static readonly IBrush OpenPakNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0x3E, 0xE8, 0xC8));
+        private static readonly IBrush RustendoNetworkBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+        private static readonly IBrush RustendoNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xF5, 0x9E, 0x0B));
+        private static readonly IBrush PandoNetworkBrush = new SolidColorBrush(Color.Parse("#A855F7"));
+        private static readonly IBrush PandoNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xA8, 0x55, 0xF7));
 
-        /// <summary>[OpenPak] Hardcoded online titles and titles present in the public Switch catalogue.</summary>
         [JsonIgnore]
-        public bool HasOpenPakSupport => IsOpenPakCompatible || _serviceListing != null;
+        public bool ShowActiveNetworkBadge => !OpenPakGames.IsSystemProgram(IdString);
 
-        /// <summary>[OpenPak] Every game shows a player-count box once the catalogue state is known.</summary>
         [JsonIgnore]
-        public bool ShowOpenPakPlayersCount => !OpenPakGames.IsSystemProgram(IdString) && (HasOpenPakSupport || IsServiceCatalogLoaded);
+        public string ActiveNetworkName => Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName;
+
+        [JsonIgnore]
+        public IBrush ActiveNetworkBrush => Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork switch
+        {
+            Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => RustendoNetworkBrush,
+            Ryujinx.Common.Network.OnlineNetworkKind.Pando => PandoNetworkBrush,
+            _ => OpenPakNetworkBrush,
+        };
+
+        [JsonIgnore]
+        public IBrush ActiveNetworkBackground => Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork switch
+        {
+            Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => RustendoNetworkBackground,
+            Ryujinx.Common.Network.OnlineNetworkKind.Pando => PandoNetworkBackground,
+            _ => OpenPakNetworkBackground,
+        };
+
+        /// <summary>True when this title is supported on the currently active online network.</summary>
+        [JsonIgnore]
+        public bool HasOpenPakSupport => Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak
+            ? (IsOpenPakCompatible || _serviceListing != null)
+            : (Ryujinx.Ava.Common.OpenPakOnlineCounts.IsExternalSupported(IdString) || Ryujinx.Ava.Common.OpenPakOnlineCounts.IsExternalSupported(IdBaseString));
+
+        /// <summary>Every non-system game shows a player-count box once the active network catalogue state is known.</summary>
+        [JsonIgnore]
+        public bool ShowOpenPakPlayersCount => !OpenPakGames.IsSystemProgram(IdString) &&
+            (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak
+                ? (HasOpenPakSupport || IsServiceCatalogLoaded)
+                : (HasOpenPakSupport || Ryujinx.Ava.Common.OpenPakOnlineCounts.ExternalCatalogLoaded));
 
         [JsonIgnore]
         public IBrush OpenPakPlayersBrush => HasOpenPakSupport ? OpenPakOnlineBrush : OpenPakUnsupportedBrush;
@@ -121,6 +154,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
                 nameof(OpenPakPlayersOnline), nameof(OpenPakPlayersText), nameof(OpenPakPlayersBoxText),
                 nameof(HasOpenPakPlayersOnline), nameof(ShowOpenPakPlayersCount), nameof(HasOpenPakSupport),
                 nameof(OpenPakPlayersBrush), nameof(OpenPakPlayersBackground), nameof(HasServicePlayersCount),
+                nameof(ShowActiveNetworkBadge), nameof(ActiveNetworkName), nameof(ActiveNetworkBrush), nameof(ActiveNetworkBackground),
             })
             {
                 PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(property));

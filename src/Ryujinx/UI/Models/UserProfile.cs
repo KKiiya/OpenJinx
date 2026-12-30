@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Linq;
 using Ryujinx.Ava.UI.Controls;
 using Ryujinx.Ava.UI.ViewModels;
 using Ryujinx.Ava.UI.Views.User;
@@ -28,18 +29,43 @@ namespace Ryujinx.Ava.UI.Models
         [ObservableProperty]
         public partial IBrush BackgroundColor { get; set; }
 
-        // [OpenPak] True for the profile bound to the OpenPak account (the one allowed
-        // online). Used to show a badge in the profile manager so the user knows which profile is
-        // linked. Evaluated once at construction (the binding doesn't change during the dialog).
-        public bool IsOpenPakLinked
+        public string NetworkBadgeText
         {
             get
             {
-                string bound = Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId;
-                return !string.IsNullOrEmpty(bound)
-                    && string.Equals(UserId.ToString(), bound, System.StringComparison.OrdinalIgnoreCase);
+                string uid = UserId.ToString();
+                if (Ryujinx.Common.Configuration.OpenPakAccount.All.Any(a =>
+                    string.Equals(a.ProfileUserId, uid, System.StringComparison.OrdinalIgnoreCase)) ||
+                    string.Equals(Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId, uid, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    return "OpenPak";
+                }
+
+                Ryujinx.Common.Network.ExternalAccountRecord ext = Ryujinx.Common.Network.ExternalNetworkClient.FindAccountByLinkedUid(uid);
+                if (ext != null)
+                {
+                    return Ryujinx.Common.Network.OnlineNetworkManager.DisplayName(ext.Network);
+                }
+
+                return string.Empty;
             }
         }
+
+        public bool HasNetworkBadge => !string.IsNullOrEmpty(NetworkBadgeText);
+
+        public IBrush NetworkBadgeBackground => NetworkBadgeText switch
+        {
+            "Rustendo" => new SolidColorBrush(Color.Parse("#F59E0B")),
+            "Pando" => new SolidColorBrush(Color.Parse("#A855F7")),
+            "OpenPak" => new SolidColorBrush(Color.Parse("#2EA043")),
+            _ => Brushes.Transparent,
+        };
+
+        public string NetworkBadgeTooltip => HasNetworkBadge
+            ? $"Profile linked to {NetworkBadgeText}"
+            : string.Empty;
+
+        public bool IsOpenPakLinked => HasNetworkBadge;
 
         public UserProfile(Profile profile, NavigationDialogHost owner)
         {
