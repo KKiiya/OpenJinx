@@ -13,7 +13,14 @@ channel = sys.argv[3].strip().lower() if len(sys.argv) >= 4 else "release"
 if channel not in ("release", "nightly"):
     raise SystemExit("channel must be release or nightly")
 client_id = os.environ.get("OPENPAK_OFFICIAL_CLIENT_ID", "").strip()
-rustendo_client_id = os.environ.get("RUSTENDO_CLIENT_ID", "").strip()
+rustendo_client_id = (
+    os.environ.get("RUSTENDO_CLIENT_ID", "").strip()
+    or os.environ.get("OPENJINX_RUSTENDO_CLIENT_ID", "").strip()
+)
+pando_client_id = (
+    os.environ.get("PANDO_CLIENT_ID", "").strip()
+    or os.environ.get("OPENJINX_PANDO_CLIENT_ID", "").strip()
+)
 pending = []
 
 pending.append((
@@ -42,7 +49,7 @@ if client_id:
 ''',
     ))
 
-if rustendo_client_id:
+if rustendo_client_id or pando_client_id:
     pending.append((
         "src/Ryujinx.Common/Network/OpenJinxNetworkSecrets.cs",
         None,
@@ -51,6 +58,7 @@ if rustendo_client_id:
     public static class OpenJinxNetworkSecrets
     {{
         public const string RustendoClientId = "{rustendo_client_id}";
+        public const string PandoClientId = "{pando_client_id}";
     }}
 }}
 ''',

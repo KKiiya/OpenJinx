@@ -39,7 +39,7 @@ jobs:
           TAG="nightly-${BASE}-${DATE}-${RUN_ID}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "Building OpenPak nightly $VERSION (tag $TAG)"
+          echo "Building OpenJinx nightly $VERSION (tag $TAG)"
 
   windows:
     needs: prepare
@@ -61,6 +61,8 @@ jobs:
         shell: pwsh
         env:
           OPENPAK_OFFICIAL_CLIENT_ID: ${{ secrets.OPENPAK_OFFICIAL_CLIENT_ID }}
+          RUSTENDO_CLIENT_ID: ${{ secrets.RUSTENDO_CLIENT_ID }}
+          PANDO_CLIENT_ID: ${{ secrets.PANDO_CLIENT_ID }}
         run: |
           python distribution/openpak/bake_release.py "${{ needs.prepare.outputs.version }}" "${{ github.sha }}" nightly
 
@@ -97,6 +99,8 @@ jobs:
       - name: Stamp nightly version
         env:
           OPENPAK_OFFICIAL_CLIENT_ID: ${{ secrets.OPENPAK_OFFICIAL_CLIENT_ID }}
+          RUSTENDO_CLIENT_ID: ${{ secrets.RUSTENDO_CLIENT_ID }}
+          PANDO_CLIENT_ID: ${{ secrets.PANDO_CLIENT_ID }}
         run: |
           python3 distribution/openpak/bake_release.py "${{ needs.prepare.outputs.version }}" "${{ github.sha }}" nightly
 
@@ -187,7 +191,7 @@ jobs:
         run: |
           FILES=$(find dist -maxdepth 1 -type f ! -name '*.7z' | sort; find dist -maxdepth 1 -type f -name '*.7z' | sort)
           gh release create "$TAG" $FILES \
-            --title "OpenPak Nightly $VERSION" \
+            --title "OpenJinx Nightly $VERSION" \
             --notes-file "$RUNNER_TEMP/nightly-notes.md" \
             --prerelease \
             --target "${{ github.sha }}"
@@ -220,6 +224,8 @@ jobs:
       - name: Stamp nightly version
         env:
           OPENPAK_OFFICIAL_CLIENT_ID: ${{ secrets.OPENPAK_OFFICIAL_CLIENT_ID }}
+          RUSTENDO_CLIENT_ID: ${{ secrets.RUSTENDO_CLIENT_ID }}
+          PANDO_CLIENT_ID: ${{ secrets.PANDO_CLIENT_ID }}
         run: |
           python3 distribution/openpak/bake_release.py "${{ needs.prepare.outputs.version }}" "${{ github.sha }}" nightly
 

@@ -61,6 +61,8 @@ jobs:
       - name: Stamp version
         env:
           OPENPAK_OFFICIAL_CLIENT_ID: ${{ secrets.OPENPAK_OFFICIAL_CLIENT_ID }}
+          RUSTENDO_CLIENT_ID: ${{ secrets.RUSTENDO_CLIENT_ID }}
+          PANDO_CLIENT_ID: ${{ secrets.PANDO_CLIENT_ID }}
         run: python3 distribution/openpak/bake_release.py "${{ steps.ver.outputs.version }}" "${{ github.sha }}"
 
       - name: Build universal macOS .app
