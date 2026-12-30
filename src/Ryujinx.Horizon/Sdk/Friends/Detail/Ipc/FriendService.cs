@@ -7,7 +7,7 @@ using Ryujinx.Horizon.Sdk.OsTypes;
 using Ryujinx.Horizon.Sdk.Settings;
 using Ryujinx.Horizon.Sdk.Sf;
 using Ryujinx.Horizon.Sdk.Sf.Hipc;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -55,24 +55,24 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
         private static bool IsOpenPakProfile(Uid userId)
         {
-            string bound = OpenPakAccount.ProfileUserId;
+            string bound = OnlineAccount.ProfileUserId;
             return string.IsNullOrEmpty(bound) || string.Equals(bound, userId.ToString(), StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool AvailableFor(Uid userId)
         {
-            return !userId.IsNull && OpenPakNetwork.Enabled && OpenPakBaas.Ready && IsOpenPakProfile(userId);
+            return !userId.IsNull && OnlineBootNetwork.Enabled && OnlineBaas.Ready && IsOpenPakProfile(userId);
         }
 
         private static string PresenceKey(Uid userId)
         {
-            string profile = OpenPakConfig.ProfileId();
+            string profile = OnlineConfig.ProfileId();
             return !string.IsNullOrEmpty(profile) ? profile : userId.ToString();
         }
 
         private static ulong OwnPresenceGroupId()
         {
-            return OpenPakPresenceState.Instance.OwnPresenceGroupId;
+            return OnlinePresenceState.Instance.OwnPresenceGroupId;
         }
 
         private static void WriteFixed(Span<byte> destination, string value)
@@ -276,18 +276,18 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             return false;
         }
 
-        private static List<OpenPakBaasFriend> GetFriends()
+        private static List<OnlineBaasFriend> GetFriends()
         {
-            OpenPakFriends.Get();
-            return [.. OpenPakBaas.Friends];
+            OnlineFriends.Get();
+            return [.. OnlineBaas.Friends];
         }
 
-        private static bool Played(OpenPakBaasFriend friend, ulong presenceGroupId)
+        private static bool Played(OnlineBaasFriend friend, ulong presenceGroupId)
         {
             return presenceGroupId != 0 && friend.PlayLog != null && friend.PlayLog.Any(entry => entry.PresenceGroupId == presenceGroupId);
         }
 
-        private static bool Matches(OpenPakBaasFriend friend, SizedFriendFilter filter)
+        private static bool Matches(OnlineBaasFriend friend, SizedFriendFilter filter)
         {
             switch (filter.PresenceStatus)
             {
@@ -330,16 +330,16 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             return true;
         }
 
-        private static List<OpenPakBaasFriend> Filtered(SizedFriendFilter filter, int offset)
+        private static List<OnlineBaasFriend> Filtered(SizedFriendFilter filter, int offset)
         {
-            List<OpenPakBaasFriend> result = [];
+            List<OnlineBaasFriend> result = [];
             if (offset < 0)
             {
                 return result;
             }
 
             int skipped = 0;
-            foreach (OpenPakBaasFriend friend in GetFriends())
+            foreach (OnlineBaasFriend friend in GetFriends())
             {
                 if (!Matches(friend, filter))
                 {
@@ -358,7 +358,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             return result;
         }
 
-        private static void WriteFriendImpl(Span<byte> record, Uid localUser, OpenPakBaasFriend friend, bool viewer)
+        private static void WriteFriendImpl(Span<byte> record, Uid localUser, OnlineBaasFriend friend, bool viewer)
         {
             record.Clear();
             MemoryMarshal.Write(record[..16], in localUser);
@@ -387,7 +387,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             record[0x128] = 1;
         }
 
-        private static void WriteFriendV2(Span<byte> record, Uid localUser, OpenPakBaasFriend friend)
+        private static void WriteFriendV2(Span<byte> record, Uid localUser, OnlineBaasFriend friend)
         {
             record.Clear();
             MemoryMarshal.Write(record[..16], in localUser);
@@ -421,17 +421,17 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             record[0x21F] = 1;
         }
 
-        private static OpenPakBaasUser UserOf(ulong id)
+        private static OnlineBaasUser UserOf(ulong id)
         {
             if (id == 0)
             {
                 return null;
             }
 
-            OpenPakBaasFriend friend = OpenPakBaas.FindFriend(id);
+            OnlineBaasFriend friend = OnlineBaas.FindFriend(id);
             if (friend != null)
             {
-                return new OpenPakBaasUser
+                return new OnlineBaasUser
                 {
                     Id = friend.Id,
                     Nickname = friend.Nickname,
@@ -440,17 +440,17 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 };
             }
 
-            OpenPakBaasUser cached = OpenPakBaas.CachedUser(id);
+            OnlineBaasUser cached = OnlineBaas.CachedUser(id);
             if (cached != null)
             {
                 return cached;
             }
 
-            foreach (OpenPakBaasRequest request in OpenPakBaas.InboxRequests.Concat(OpenPakBaas.OutboxRequests))
+            foreach (OnlineBaasRequest request in OnlineBaas.InboxRequests.Concat(OnlineBaas.OutboxRequests))
             {
                 if (request.OtherId == id)
                 {
-                    return new OpenPakBaasUser
+                    return new OnlineBaasUser
                     {
                         Id = id,
                         Nickname = request.Nickname,
@@ -460,10 +460,10 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 }
             }
 
-            OpenPakBaasUserSetting own = OpenPakBaas.OwnUserSetting;
+            OnlineBaasUserSetting own = OnlineBaas.OwnUserSetting;
             if (own != null && own.Id == id)
             {
-                return new OpenPakBaasUser
+                return new OnlineBaasUser
                 {
                     Id = own.Id,
                     Nickname = own.Nickname,
@@ -472,13 +472,13 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 };
             }
 
-            if (OpenPakAccount.IsLinked && OpenPakAccount.Pid == id)
+            if (OnlineAccount.IsLinked && OnlineAccount.Pid == id)
             {
-                return new OpenPakBaasUser
+                return new OnlineBaasUser
                 {
                     Id = id,
-                    Nickname = OpenPakAccount.Username ?? string.Empty,
-                    ThumbnailUrl = OpenPakFriends.PictureUrl(id),
+                    Nickname = OnlineAccount.Username ?? string.Empty,
+                    ThumbnailUrl = OnlineFriends.PictureUrl(id),
                     PlayLog = [],
                 };
             }
@@ -486,9 +486,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             return null;
         }
 
-        private static OpenPakBaasUser UserOfWithWarm(ulong id, List<ulong> warm)
+        private static OnlineBaasUser UserOfWithWarm(ulong id, List<ulong> warm)
         {
-            OpenPakBaasUser user = UserOf(id);
+            OnlineBaasUser user = UserOf(id);
             if (user == null && warm != null)
             {
                 warm.Add(id);
@@ -504,10 +504,10 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return;
             }
 
-            OpenPakBaas.RunInBackground(() => OpenPakBaas.WarmUsers(ids));
+            OnlineBaas.RunInBackground(() => OnlineBaas.WarmUsers(ids));
         }
 
-        private static void WriteProfile(Span<byte> record, OpenPakBaasUser user)
+        private static void WriteProfile(Span<byte> record, OnlineBaasUser user)
         {
             record.Clear();
             BitConverter.TryWriteBytes(record.Slice(0x00, 8), user.Id);
@@ -516,7 +516,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             record[0xD0] = 1;
         }
 
-        private static void WritePlayLogEntry(Span<byte> slot, OpenPakPlayLog log)
+        private static void WritePlayLogEntry(Span<byte> slot, OnlinePlayLog log)
         {
             ulong counts = (uint)Math.Clamp(log.TotalPlayCount, 0, uint.MaxValue);
             ulong played = (uint)Math.Clamp(log.TotalPlayTime, 0, uint.MaxValue);
@@ -528,7 +528,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             BitConverter.TryWriteBytes(slot.Slice(0x20, 8), log.LastPlayedAt);
         }
 
-        private static void WriteLegacyPlayLogEntry(Span<byte> slot, OpenPakPlayLog log)
+        private static void WriteLegacyPlayLogEntry(Span<byte> slot, OnlinePlayLog log)
         {
             slot.Clear();
             BitConverter.TryWriteBytes(slot.Slice(0x00, 8), log.ApplicationId);
@@ -538,20 +538,20 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             BitConverter.TryWriteBytes(slot.Slice(0x28, 8), log.LastPlayedAt);
         }
 
-        private static List<OpenPakPlayLog> PlayLogFor(ulong id)
+        private static List<OnlinePlayLog> PlayLogFor(ulong id)
         {
-            OpenPakBaasUser user = UserOf(id);
+            OnlineBaasUser user = UserOf(id);
             return user?.PlayLog ?? [];
         }
 
-        private static void FillProfileExtra(Span<byte> record, OpenPakBaasUser user, bool v2)
+        private static void FillProfileExtra(Span<byte> record, OnlineBaasUser user, bool v2)
         {
             record.Clear();
             BitConverter.TryWriteBytes(record.Slice(0x00, 8), user.Id);
             WriteNickname(record.Slice(0x08, 0x21), user.Nickname);
             WriteFixed(record.Slice(0x30, 0xA0), user.ThumbnailUrl);
 
-            List<OpenPakPlayLog> playLog = user.PlayLog ?? [];
+            List<OnlinePlayLog> playLog = user.PlayLog ?? [];
             int entrySize = v2 ? 0x30 : 0x28;
             int validOffset = v2 ? 0x490 : 0x3F0;
             int max = Math.Min(20, Math.Max(0, (validOffset - 0xD0) / entrySize));
@@ -571,7 +571,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             record[validOffset] = 1;
         }
 
-        private static void WriteRequestRecord(Span<byte> record, Uid localUser, OpenPakBaasRequest request, int listType, bool v2)
+        private static void WriteRequestRecord(Span<byte> record, Uid localUser, OnlineBaasRequest request, int listType, bool v2)
         {
             record.Clear();
             MemoryMarshal.Write(record[..16], in localUser);
@@ -607,8 +607,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             Span<byte> route = record[routeOffset..];
             string catalog = request.Route?.CatalogId ?? string.Empty;
             if (catalog.Length == 32 &&
-                OpenPakBaas.TryHexText(catalog[..16], out ulong high) &&
-                OpenPakBaas.TryHexText(catalog[16..], out ulong low))
+                OnlineBaas.TryHexText(catalog[..16], out ulong high) &&
+                OnlineBaas.TryHexText(catalog[16..], out ulong low))
             {
                 BitConverter.TryWriteBytes(route[..8], high);
                 BitConverter.TryWriteBytes(route.Slice(8, 8), low);
@@ -623,7 +623,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             }
         }
 
-        private static void WriteBlockedUser(Span<byte> record, Uid localUser, OpenPakBaasBlock block)
+        private static void WriteBlockedUser(Span<byte> record, Uid localUser, OnlineBaasBlock block)
         {
             record.Clear();
             MemoryMarshal.Write(record[..16], in localUser);
@@ -639,7 +639,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             record[0x148] = 1;
         }
 
-        private static void WriteInvitation(Span<byte> record, OpenPakBaasInvitation invitation)
+        private static void WriteInvitation(Span<byte> record, OnlineBaasInvitation invitation)
         {
             record.Clear();
             BitConverter.TryWriteBytes(record.Slice(0x00, 8), invitation.Id);
@@ -659,7 +659,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             }
         }
 
-        private static void WriteInvitationGroup(Span<byte> record, OpenPakBaasInvitationGroup group)
+        private static void WriteInvitationGroup(Span<byte> record, OnlineBaasInvitationGroup group)
         {
             record.Clear();
             BitConverter.TryWriteBytes(record.Slice(0x00, 8), group.Id);
@@ -692,7 +692,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             }
         }
 
-        private static void WriteFriendSetting(Span<byte> record, Uid localUser, ulong friendId, OpenPakBaasFriend friend, bool v2)
+        private static void WriteFriendSetting(Span<byte> record, Uid localUser, ulong friendId, OnlineBaasFriend friend, bool v2)
         {
             record.Clear();
             MemoryMarshal.Write(record[..16], in localUser);
@@ -714,7 +714,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
         private static void WriteUserSetting(Span<byte> record, Uid localUser, ulong networkUserId, string nickname, string thumbnailUrl,
             string friendCode, int presencePermission, int playLogPermission, bool friendRequestReception, long regenerableAt,
-            List<OpenPakPlayLog> playLog, bool v2, bool valid)
+            List<OnlinePlayLog> playLog, bool v2, bool valid)
         {
             record.Clear();
             MemoryMarshal.Write(record[..16], in localUser);
@@ -751,7 +751,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
         private static Result FromBaas(int error)
         {
-            return error == OpenPakBaas.Ok ? Result.Success : new Result(ModuleId, (ushort)error);
+            return error == OnlineBaas.Ok ? Result.Success : new Result(ModuleId, (ushort)error);
         }
 
         private static string ScreenNameName(InAppScreenName screenName)
@@ -779,9 +779,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
         private static string RequestChannel(int channel)
         {
-            if (channel >= 1 && channel <= OpenPakBaas.Channels.Length)
+            if (channel >= 1 && channel <= OnlineBaas.Channels.Length)
             {
-                return OpenPakBaas.Channels[channel - 1];
+                return OnlineBaas.Channels[channel - 1];
             }
 
             return "FRIEND_CODE";
@@ -838,7 +838,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            List<OpenPakBaasFriend> friends = Filtered(filter, offset);
+            List<OnlineBaasFriend> friends = Filtered(filter, offset);
             int n = Math.Min(friends.Count, friendIds.Length);
             for (int i = 0; i < n; i++)
             {
@@ -874,7 +874,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 for (int i = 0; i < extMax; i++)
                 {
                     ExternalFriendIdentity ext = extFriends[offset + i];
-                    OpenPakBaasFriend mapped = new() { Id = ext.BaasId, Nickname = ext.Username };
+                    OnlineBaasFriend mapped = new() { Id = ext.BaasId, Nickname = ext.Username };
                     WriteFriendImpl(extRaw.Slice(i * RecordFriendSize, RecordFriendSize), userId, mapped, extViewer);
                 }
 
@@ -887,7 +887,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            List<OpenPakBaasFriend> friends = Filtered(filter, offset);
+            List<OnlineBaasFriend> friends = Filtered(filter, offset);
             bool viewer = HasPermission(FriendsServicePermissionLevel.ViewerMask);
             Span<byte> raw = MemoryMarshal.AsBytes(friendList);
             int max = Math.Min(friends.Count, raw.Length / RecordFriendSize);
@@ -926,7 +926,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                     int idx = extFriends.FindIndex(f => f.BaasId == targetId);
                     if (idx >= 0)
                     {
-                        OpenPakBaasFriend mapped = new() { Id = targetId, Nickname = extFriends[idx].Username };
+                        OnlineBaasFriend mapped = new() { Id = targetId, Nickname = extFriends[idx].Username };
                         WriteFriendImpl(record, userId, mapped, extViewer);
                     }
                 }
@@ -945,7 +945,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             {
                 Span<byte> record = raw.Slice(i * RecordFriendSize, RecordFriendSize);
                 record.Clear();
-                OpenPakBaasFriend friend = OpenPakBaas.FindFriend(friendIds[i].Id);
+                OnlineBaasFriend friend = OnlineBaas.FindFriend(friendIds[i].Id);
                 if (friend != null)
                 {
                     WriteFriendImpl(record, userId, friend, viewer);
@@ -968,7 +968,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            byte[] jpeg = OpenPakFriends.ProfileImageCachedOrKick(friendId.Id);
+            byte[] jpeg = OnlineFriends.ProfileImageCachedOrKick(friendId.Id);
             if (jpeg == null || jpeg.Length == 0 || jpeg.Length > profileImage.Length)
             {
                 return Result.Success;
@@ -982,16 +982,16 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
         [CmifCommand(10120)]
         public Result CheckFriendListAvailability(out bool listAvailable, Uid userId)
         {
-            listAvailable = AvailableFor(userId) ? OpenPakBaas.FriendListAvailable : true;
+            listAvailable = AvailableFor(userId) ? OnlineBaas.FriendListAvailable : true;
             return Result.Success;
         }
 
         [CmifCommand(10121)]
         public Result EnsureFriendListAvailable(Uid userId)
         {
-            if (AvailableFor(userId) && !OpenPakBaas.FriendListAvailable)
+            if (AvailableFor(userId) && !OnlineBaas.FriendListAvailable)
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncFriendList(true));
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncFriendList(true));
             }
 
             return Result.Success;
@@ -1011,9 +1011,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            ulong titleId = ulong.TryParse(OpenPakFriends.CurrentTitleId, System.Globalization.NumberStyles.HexNumber, null, out ulong parsed) ? parsed : 0;
-            ulong presenceGroupId = OpenPakFriends.CurrentPresenceGroupId != 0 ? OpenPakFriends.CurrentPresenceGroupId : titleId;
-            OpenPakBaasSendRequest send = new()
+            ulong titleId = ulong.TryParse(OnlineFriends.CurrentTitleId, System.Globalization.NumberStyles.HexNumber, null, out ulong parsed) ? parsed : 0;
+            ulong presenceGroupId = OnlineFriends.CurrentPresenceGroupId != 0 ? OnlineFriends.CurrentPresenceGroupId : titleId;
+            OnlineBaasSendRequest send = new()
             {
                 TargetId = friendId.Id,
                 Channel = "IN_APP",
@@ -1025,7 +1025,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 OwnLanguage = ScreenNameLanguage(arg3),
             };
 
-            OpenPakBaas.RunInBackground(() => OpenPakBaas.SendFriendRequest(send));
+            OnlineBaas.RunInBackground(() => OnlineBaas.SendFriendRequest(send));
             return Result.Success;
         }
 
@@ -1057,9 +1057,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            IReadOnlyList<OpenPakBaasBlock> blocks = OpenPakBaas.Blocks;
+            IReadOnlyList<OnlineBaasBlock> blocks = OnlineBaas.Blocks;
             int skipped = 0;
-            foreach (OpenPakBaasBlock block in blocks)
+            foreach (OnlineBaasBlock block in blocks)
             {
                 if (skipped < Math.Max(offset, 0))
                 {
@@ -1081,16 +1081,16 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
         [CmifCommand(10420)]
         public Result CheckBlockedUserListAvailability(out bool listAvailable, Uid userId)
         {
-            listAvailable = AvailableFor(userId) ? OpenPakBaas.BlockListAvailable : true;
+            listAvailable = AvailableFor(userId) ? OnlineBaas.BlockListAvailable : true;
             return Result.Success;
         }
 
         [CmifCommand(10421)]
         public Result EnsureBlockedUserListAvailable(Uid userId)
         {
-            if (AvailableFor(userId) && !OpenPakBaas.BlockListAvailable)
+            if (AvailableFor(userId) && !OnlineBaas.BlockListAvailable)
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncBlockList());
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncBlockList());
             }
 
             return Result.Success;
@@ -1114,7 +1114,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             {
                 Span<byte> record = raw.Slice(i * 0x100, 0x100);
                 record.Clear();
-                OpenPakBaasUser user = UserOfWithWarm(friendIds[i].Id, warm);
+                OnlineBaasUser user = UserOfWithWarm(friendIds[i].Id, warm);
                 if (user != null)
                 {
                     WriteProfile(record, user);
@@ -1135,7 +1135,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakPresenceState.Instance.DeclareOpenOnlinePlaySession(PresenceKey(userId));
+                OnlinePresenceState.Instance.DeclareOpenOnlinePlaySession(PresenceKey(userId));
             }
 
             _accountManager.OpenUserOnlinePlay(userId);
@@ -1152,7 +1152,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakPresenceState.Instance.DeclareCloseOnlinePlaySession(PresenceKey(userId));
+                OnlinePresenceState.Instance.DeclareCloseOnlinePlaySession(PresenceKey(userId));
             }
 
             _accountManager.CloseUserOnlinePlay(userId);
@@ -1188,14 +1188,14 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                     declaration = 1;
                 }
 
-                string title = OpenPakFriends.CurrentTitleId;
+                string title = OnlineFriends.CurrentTitleId;
                 ulong titleId = ulong.TryParse(title, System.Globalization.NumberStyles.HexNumber, null, out ulong parsed) ? parsed : 0;
                 if (titleId == 0)
                 {
-                    titleId = OpenPakPresenceState.Instance.Application.ApplicationId;
+                    titleId = OnlinePresenceState.Instance.Application.ApplicationId;
                 }
 
-                OpenPakPresenceState.Instance.Update(PresenceKey(userId), titleId, declaration, BlobToAppField(blob));
+                OnlinePresenceState.Instance.Update(PresenceKey(userId), titleId, declaration, BlobToAppField(blob));
             }
             catch
             {
@@ -1347,7 +1347,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakBaasFriend friend = OpenPakBaas.FindFriend(friendId.Id);
+            OnlineBaasFriend friend = OnlineBaas.FindFriend(friendId.Id);
             if (friend == null)
             {
                 return FriendNotFound;
@@ -1360,7 +1360,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             WriteNickname(info.Slice(0x18, 0x21), friend.Nickname);
             WriteFixed(info.Slice(0x40, 0xA0), friend.ThumbnailUrl);
 
-            List<OpenPakPlayLog> playLog = friend.PlayLog ?? [];
+            List<OnlinePlayLog> playLog = friend.PlayLog ?? [];
             int count = Math.Min(playLog.Count, 20);
             for (int i = 0; i < count; i++)
             {
@@ -1372,14 +1372,14 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             info[0x520] = 1;
             BitConverter.TryWriteBytes(info.Slice(0x5D0, 8), friend.CreatedAt);
 
-            if (!OpenPakFriends.Sweeping)
+            if (!OnlineFriends.Sweeping)
             {
-                OpenPakActivity.Set("Friend:" + friend.Nickname);
+                OnlineActivity.Set("Friend:" + friend.Nickname);
             }
 
             if (friendId.Id != 0)
             {
-                OpenPakFriends.TellFriendDetailsAsked(friendId.Id);
+                OnlineFriends.TellFriendDetailsAsked(friendId.Id);
             }
 
             return Result.Success;
@@ -1395,7 +1395,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncFriendList(true));
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncFriendList(true));
             }
 
             return Result.Success;
@@ -1430,7 +1430,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                List<OpenPakBaasFriend> friends = Filtered(filter, offset);
+                List<OnlineBaasFriend> friends = Filtered(filter, offset);
                 int max = Math.Min(friends.Count, raw.Length / FriendRecordV2Size);
                 for (int i = 0; i < max; i++)
                 {
@@ -1440,7 +1440,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 count = max;
                 if (offset == 0)
                 {
-                    OpenPakActivity.Set("FriendList");
+                    OnlineActivity.Set("FriendList");
                 }
             }
 
@@ -1468,7 +1468,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             {
                 for (int i = 0; i < friendIds.Length && (i + 1) * FriendRecordV2Size <= records.Length; i++)
                 {
-                    OpenPakBaasFriend friend = OpenPakBaas.FindFriend(friendIds[i].Id);
+                    OnlineBaasFriend friend = OnlineBaas.FindFriend(friendIds[i].Id);
                     if (friend != null)
                     {
                         WriteFriendV2(records.Slice(i * FriendRecordV2Size, FriendRecordV2Size), userId, friend);
@@ -1496,7 +1496,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakBaasFriend friend = OpenPakBaas.FindFriend(friendId.Id);
+            OnlineBaasFriend friend = OnlineBaas.FindFriend(friendId.Id);
             if (friend == null)
             {
                 return FriendNotFound;
@@ -1523,7 +1523,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakBaasFriend friend = OpenPakBaas.FindFriend(friendId.Id);
+            OnlineBaasFriend friend = OnlineBaas.FindFriend(friendId.Id);
             if (friend == null)
             {
                 return FriendNotFound;
@@ -1545,8 +1545,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakFriends.Get();
-                foreach (OpenPakBaasRequest request in OpenPakBaas.InboxRequests)
+                OnlineFriends.Get();
+                foreach (OnlineBaasRequest request in OnlineBaas.InboxRequests)
                 {
                     if (request.Read) count2++;
                     else count++;
@@ -1575,11 +1575,11 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakFriends.Get();
+            OnlineFriends.Get();
             int offset = Math.Max(arg3, 0);
             int listType = arg4;
-            IReadOnlyList<OpenPakBaasRequest> box = listType == 1 ? OpenPakBaas.OutboxRequests
-                : listType == 2 ? OpenPakBaas.InboxRequests : [];
+            IReadOnlyList<OnlineBaasRequest> box = listType == 1 ? OnlineBaas.OutboxRequests
+                : listType == 2 ? OnlineBaas.InboxRequests : [];
 
             Span<byte> raw = MemoryMarshal.AsBytes(requestList);
             for (int i = offset; i < box.Count && count < requestList.Length; i++)
@@ -1623,9 +1623,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakFriends.Get();
-            IReadOnlyList<OpenPakBaasRequest> box = type == 1 ? OpenPakBaas.OutboxRequests
-                : type == 2 ? OpenPakBaas.InboxRequests : [];
+            OnlineFriends.Get();
+            IReadOnlyList<OnlineBaasRequest> box = type == 1 ? OnlineBaas.OutboxRequests
+                : type == 2 ? OnlineBaas.InboxRequests : [];
 
             int start = Math.Max(offset, 0);
             for (int i = start; i < box.Count && (count + 1) * RecordRequestSize <= requestList.Length; i++)
@@ -1709,7 +1709,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             }
 
             Span<byte> raw = MemoryMarshal.AsBytes(blockedUsers);
-            IReadOnlyList<OpenPakBaasBlock> blocks = OpenPakBaas.Blocks;
+            IReadOnlyList<OnlineBaasBlock> blocks = OnlineBaas.Blocks;
             int offset = Math.Max(arg3, 0);
             for (int i = offset; i < blocks.Count && count < blockedUsers.Length; i++)
             {
@@ -1730,7 +1730,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncBlockList());
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncBlockList());
             }
 
             return Result.Success;
@@ -1753,7 +1753,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             {
                 Span<byte> record = raw.Slice(i * RecordProfileExtraSize, RecordProfileExtraSize);
                 record.Clear();
-                OpenPakBaasUser user = UserOfWithWarm(friendIds[i].Id, warm);
+                OnlineBaasUser user = UserOfWithWarm(friendIds[i].Id, warm);
                 if (user != null)
                 {
                     FillProfileExtra(record, user, v2: false);
@@ -1785,7 +1785,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             List<ulong> warm = [];
             for (int i = 0; i < accountIds.Length && (i + 1) * size <= extraList.Length; i++)
             {
-                OpenPakBaasUser user = UserOfWithWarm(accountIds[i].Id, warm);
+                OnlineBaasUser user = UserOfWithWarm(accountIds[i].Id, warm);
                 if (user == null)
                 {
                     continue;
@@ -1812,11 +1812,11 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakFriends.Get();
+            OnlineFriends.Get();
             Span<byte> raw = MemoryMarshal.AsBytes(MemoryMarshal.CreateSpan(ref relationship, 1));
-            raw[0] = (byte)(OpenPakBaas.FindFriend(friendId.Id) != null ? 1 : 0);
-            raw[2] = (byte)(OpenPakBaas.Blocks.Any(block => block.Id == friendId.Id) ? 1 : 0);
-            raw[3] = (byte)(OpenPakBaas.OutboxRequests.Any(request => request.OtherId == friendId.Id) ? 1 : 0);
+            raw[0] = (byte)(OnlineBaas.FindFriend(friendId.Id) != null ? 1 : 0);
+            raw[2] = (byte)(OnlineBaas.Blocks.Any(block => block.Id == friendId.Id) ? 1 : 0);
+            raw[3] = (byte)(OnlineBaas.OutboxRequests.Any(request => request.OtherId == friendId.Id) ? 1 : 0);
             return Result.Success;
         }
 
@@ -1859,9 +1859,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
         private static void FillOwnPresenceView(Span<byte> view, Uid userId)
         {
             view.Clear();
-            OpenPakPresenceState presence = OpenPakPresenceState.Instance;
+            OnlinePresenceState presence = OnlinePresenceState.Instance;
             (ulong applicationId, ulong presenceGroupId) = presence.Application;
-            OpenPakDeclaredPresence declared = presence.For(PresenceKey(userId), applicationId);
+            OnlineDeclaredPresence declared = presence.For(PresenceKey(userId), applicationId);
             BitConverter.TryWriteBytes(view.Slice(0x00, 8), applicationId);
             BitConverter.TryWriteBytes(view.Slice(0x08, 8), presenceGroupId);
             BitConverter.TryWriteBytes(view.Slice(0x10, 8), declared.UpdatedAt);
@@ -1914,19 +1914,19 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakActivity.Set("Profile");
-            OpenPakBaasUserSetting own = OpenPakBaas.OwnUserSetting;
+            OnlineActivity.Set("Profile");
+            OnlineBaasUserSetting own = OnlineBaas.OwnUserSetting;
             if (own == null)
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncUserSetting());
-                string code = OpenPakAccount.FriendCode ?? string.Empty;
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncUserSetting());
+                string code = OnlineAccount.FriendCode ?? string.Empty;
                 if (code.StartsWith("SW-", StringComparison.OrdinalIgnoreCase))
                 {
                     code = code[3..];
                 }
 
-                WriteUserSetting(setting, userId, OpenPakAccount.Pid, OpenPakAccount.Username ?? string.Empty,
-                    OpenPakFriends.PictureUrl(OpenPakAccount.Pid), code, 0, 0, true, 0, null, v2, valid: true);
+                WriteUserSetting(setting, userId, OnlineAccount.Pid, OnlineAccount.Username ?? string.Empty,
+                    OnlineFriends.PictureUrl(OnlineAccount.Pid), code, 0, 0, true, 0, null, v2, valid: true);
                 return Result.Success;
             }
 
@@ -1952,7 +1952,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncUserSetting());
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncUserSetting());
             }
 
             return Result.Success;
@@ -1992,7 +1992,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             }
 
             Span<byte> raw = MemoryMarshal.AsBytes(invitationList);
-            foreach (OpenPakBaasInvitation invitation in OpenPakBaas.Invitations)
+            foreach (OnlineBaasInvitation invitation in OnlineBaas.Invitations)
             {
                 if (count >= invitationList.Length)
                 {
@@ -2023,10 +2023,10 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakBaasInvitationGroup group = OpenPakBaas.CachedInvitationGroup(groupId.Id);
+            OnlineBaasInvitationGroup group = OnlineBaas.CachedInvitationGroup(groupId.Id);
             if (group == null)
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SyncInvitations());
+                OnlineBaas.RunInBackground(() => OnlineBaas.SyncInvitations());
                 return FriendResult.InvalidArgument;
             }
 
@@ -2045,7 +2045,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                count = OpenPakBaas.Invitations.Count(invitation => !invitation.Read);
+                count = OnlineBaas.Invitations.Count(invitation => !invitation.Read);
             }
 
             return Result.Success;
@@ -2061,7 +2061,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                foreach (OpenPakBaasFriend friend in GetFriends())
+                foreach (OnlineBaasFriend friend in GetFriends())
                 {
                     if (friend.IsNewly)
                     {
@@ -2075,8 +2075,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
         private static void DropNewly(ulong friendId)
         {
-            OpenPakBaas.UpdateFriend(friendId, friend => friend.IsNewly = false);
-            OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchFriend(friendId, "add", "/extras/self/isConfirmed", true));
+            OnlineBaas.UpdateFriend(friendId, friend => friend.IsNewly = false);
+            OnlineBaas.RunInBackground(() => OnlineBaas.PatchFriend(friendId, "add", "/extras/self/isConfirmed", true));
         }
 
         [CmifCommand(30101)]
@@ -2089,7 +2089,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.DeleteFriend(friendId.Id));
+                OnlineBaas.RunInBackground(() => OnlineBaas.DeleteFriend(friendId.Id));
             }
 
             return Result.Success;
@@ -2121,8 +2121,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.UpdateFriend(friendId.Id, friend => friend.IsFavorite = favoriteFlag);
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchFriend(friendId.Id, "replace", "/isFavorite", favoriteFlag));
+                OnlineBaas.UpdateFriend(friendId.Id, friend => friend.IsFavorite = favoriteFlag);
+                OnlineBaas.RunInBackground(() => OnlineBaas.PatchFriend(friendId.Id, "replace", "/isFavorite", favoriteFlag));
             }
 
             return Result.Success;
@@ -2138,8 +2138,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.UpdateFriend(friendId.Id, friend => friend.IsOnlineNotification = onlineNotificationFlag);
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchFriend(friendId.Id, "add", "/extras/self/isOnlineNotification", onlineNotificationFlag));
+                OnlineBaas.UpdateFriend(friendId.Id, friend => friend.IsOnlineNotification = onlineNotificationFlag);
+                OnlineBaas.RunInBackground(() => OnlineBaas.PatchFriend(friendId.Id, "add", "/extras/self/isOnlineNotification", onlineNotificationFlag));
             }
 
             return Result.Success;
@@ -2155,13 +2155,13 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaasSendRequest send = new()
+                OnlineBaasSendRequest send = new()
                 {
                     TargetId = friendId.Id,
                     Channel = RequestChannel(arg2),
                 };
 
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SendFriendRequest(send));
+                OnlineBaas.RunInBackground(() => OnlineBaas.SendFriendRequest(send));
             }
 
             return Result.Success;
@@ -2183,7 +2183,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaasSendRequest send = new()
+                OnlineBaasSendRequest send = new()
                 {
                     TargetId = friendId.Id,
                     Channel = RequestChannel(arg2),
@@ -2195,7 +2195,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                     OwnLanguage = ScreenNameLanguage(arg5),
                 };
 
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SendFriendRequest(send));
+                OnlineBaas.RunInBackground(() => OnlineBaas.SendFriendRequest(send));
             }
 
             return Result.Success;
@@ -2210,7 +2210,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.AnswerFriendRequest(requestId.Id, state));
+                OnlineBaas.RunInBackground(() => OnlineBaas.AnswerFriendRequest(requestId.Id, state));
             }
 
             return Result.Success;
@@ -2244,7 +2244,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.ReadFriendRequest(requestId.Id));
+                OnlineBaas.RunInBackground(() => OnlineBaas.ReadFriendRequest(requestId.Id));
             }
 
             return Result.Success;
@@ -2310,7 +2310,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaasSendRequest send = new()
+                OnlineBaasSendRequest send = new()
                 {
                     TargetId = friendId.Id,
                     Channel = RequestChannel(arg2),
@@ -2321,7 +2321,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                     OwnLanguage = ScreenNameLanguage(arg5),
                 };
 
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SendFriendRequest(send));
+                OnlineBaas.RunInBackground(() => OnlineBaas.SendFriendRequest(send));
             }
 
             return Result.Success;
@@ -2352,7 +2352,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             {
                 MiiName ownName = arg3;
                 MiiImageUrlParam ownImage = arg4;
-                OpenPakBaasSendRequest send = new()
+                OnlineBaasSendRequest send = new()
                 {
                     TargetId = friendId.Id,
                     Channel = RequestChannel(arg2),
@@ -2360,7 +2360,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                     MiiImageUrlParam = ReadCString(MemoryMarshal.AsBytes(MemoryMarshal.CreateReadOnlySpan(ref ownImage, 1))),
                 };
 
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.SendFriendRequest(send));
+                OnlineBaas.RunInBackground(() => OnlineBaas.SendFriendRequest(send));
             }
 
             return Result.Success;
@@ -2397,7 +2397,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return FriendResult.InvalidArgument;
             }
 
-            OpenPakBaas.RunInBackground(() => OpenPakBaas.BlockUser(friendId.Id, arg2));
+            OnlineBaas.RunInBackground(() => OnlineBaas.BlockUser(friendId.Id, arg2));
             return Result.Success;
         }
 
@@ -2419,7 +2419,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            OpenPakRoute route = new()
+            OnlineRoute route = new()
             {
                 ApplicationId = applicationInfo.ApplicationId.Id,
                 PresenceGroupId = applicationInfo.PresenceGroupId,
@@ -2427,7 +2427,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 Language = ScreenNameLanguage(arg4),
             };
 
-            OpenPakBaas.RunInBackground(() => OpenPakBaas.BlockUser(friendId.Id, 3, route));
+            OnlineBaas.RunInBackground(() => OnlineBaas.BlockUser(friendId.Id, 3, route));
             return Result.Success;
         }
 
@@ -2441,7 +2441,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.UnblockUser(friendId.Id));
+                OnlineBaas.RunInBackground(() => OnlineBaas.UnblockUser(friendId.Id));
             }
 
             return Result.Success;
@@ -2471,10 +2471,10 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 return Result.Success;
             }
 
-            (int error, OpenPakBaasUser user) = OpenPakBaas.UserByFriendCode(code);
-            if (error != OpenPakBaas.Ok || user == null)
+            (int error, OnlineBaasUser user) = OnlineBaas.UserByFriendCode(code);
+            if (error != OnlineBaas.Ok || user == null)
             {
-                return error == OpenPakBaas.Ok ? UserNotFound : FromBaas(error);
+                return error == OnlineBaas.Ok ? UserNotFound : FromBaas(error);
             }
 
             FillProfileExtra(MemoryMarshal.AsBytes(MemoryMarshal.CreateSpan(ref profileExtra, 1)), user, v2: false);
@@ -2510,8 +2510,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                string body = OpenPakBaas.UserPatchBody("/permissions/presence", value);
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchUser(body));
+                string body = OnlineBaas.UserPatchBody("/permissions/presence", value);
+                OnlineBaas.RunInBackground(() => OnlineBaas.PatchUser(body));
             }
 
             return Result.Success;
@@ -2527,8 +2527,8 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                string body = OpenPakBaas.UserPatchBody("/permissions/friendRequestReception", reception);
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchUser(body));
+                string body = OnlineBaas.UserPatchBody("/permissions/friendRequestReception", reception);
+                OnlineBaas.RunInBackground(() => OnlineBaas.PatchUser(body));
             }
 
             return Result.Success;
@@ -2549,10 +2549,10 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaasUserSetting setting = OpenPakBaas.OwnUserSetting;
+                OnlineBaasUserSetting setting = OnlineBaas.OwnUserSetting;
                 string playLog = setting != null && !string.IsNullOrEmpty(setting.PlayLogText) ? setting.PlayLogText : "[]";
-                string body = OpenPakBaas.PlayLogPermissionBody(permission, playLog);
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchUser(body));
+                string body = OnlineBaas.PlayLogPermissionBody(permission, playLog);
+                OnlineBaas.RunInBackground(() => OnlineBaas.PatchUser(body));
             }
 
             return Result.Success;
@@ -2568,7 +2568,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.IssueFriendCode());
+                OnlineBaas.RunInBackground(() => OnlineBaas.IssueFriendCode());
             }
 
             return Result.Success;
@@ -2584,9 +2584,9 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaasUserSetting setting = OpenPakBaas.OwnUserSetting;
-                string body = OpenPakBaas.PlayLogPermissionBody(setting?.PlayLogPermission ?? 0, "[]");
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.PatchUser(body));
+                OnlineBaasUserSetting setting = OnlineBaas.OwnUserSetting;
+                string body = OnlineBaas.PlayLogPermissionBody(setting?.PlayLogPermission ?? 0, "[]");
+                OnlineBaas.RunInBackground(() => OnlineBaas.PatchUser(body));
             }
 
             return Result.Success;
@@ -2625,14 +2625,14 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 string text = ReadCString(descBytes.Slice(i * 0xC0, 0xC0));
                 if (!string.IsNullOrEmpty(text))
                 {
-                    messages.Add((OpenPakBaas.MessageLanguages[i], text));
+                    messages.Add((OnlineBaas.MessageLanguages[i], text));
                 }
             }
 
             byte[] data = arg4.ToArray();
             ulong appId = applicationInfo.ApplicationId.Id;
             ulong groupId = applicationInfo.PresenceGroupId;
-            OpenPakBaas.RunInBackground(() => OpenPakBaas.SendInvitation(receivers, appId, 0, groupId, data, messages, arg5));
+            OnlineBaas.RunInBackground(() => OnlineBaas.SendInvitation(receivers, appId, 0, groupId, data, messages, arg5));
             return Result.Success;
         }
 
@@ -2647,7 +2647,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
             if (AvailableFor(userId))
             {
                 List<ulong> ids = invitationIds.ToArray().Select(id => id.Id).ToList();
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.ReadInvitations(ids));
+                OnlineBaas.RunInBackground(() => OnlineBaas.ReadInvitations(ids));
             }
 
             return Result.Success;
@@ -2663,7 +2663,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
 
             if (AvailableFor(userId))
             {
-                OpenPakBaas.RunInBackground(() => OpenPakBaas.ReadInvitations([]));
+                OnlineBaas.RunInBackground(() => OnlineBaas.ReadInvitations([]));
             }
 
             return Result.Success;

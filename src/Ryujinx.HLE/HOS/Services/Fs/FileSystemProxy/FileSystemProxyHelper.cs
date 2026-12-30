@@ -169,7 +169,7 @@ namespace Ryujinx.HLE.HOS.Services.Fs.FileSystemProxy
 
             ReadOnlySpan<byte> buffer = context.Memory.GetSpan(position, (int)size);
 
-            Ryujinx.Common.Configuration.OpenPakCourseWatcher.Observe(buffer);
+            Ryujinx.Common.Configuration.CourseWatcher.Observe(buffer);
 
             ReadOnlySpan<LibHac.FsSrv.Sf.Path> pathBuffer = MemoryMarshal.Cast<byte, LibHac.FsSrv.Sf.Path>(buffer);
 

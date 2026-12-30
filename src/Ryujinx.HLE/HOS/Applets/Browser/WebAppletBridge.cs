@@ -1,7 +1,7 @@
 using Ryujinx.Common.Logging;
 using Ryujinx.Common.Memory;
 using Ryujinx.HLE.FileSystem;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -75,7 +75,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             string upstreamPathAndQuery,
             string localPagePath,
             string localQuery,
-            OpenPakResponse page,
+            OnlineResponse page,
             byte[] screenshot,
             string screenshotName,
             string screenshotContentType,
@@ -731,7 +731,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             }
 
             // Forward other page assets/requests to the same OpenPak applet host.
-            OpenPakResponse upstream = OpenPakHttp.Send(request.Method, _upstreamHost, target, GetHeader(request, "Content-Type"), request.Body, GetForwardHeaders(request));
+            OnlineResponse upstream = OnlineHttp.Send(request.Method, _upstreamHost, target, GetHeader(request, "Content-Type"), request.Body, GetForwardHeaders(request));
 
             if (_shimKind == "Shop" && request.Method == "POST" && upstream.Status == 200)
             {
@@ -787,7 +787,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
         {
             string contentType = GetHeader(request, "Content-Type");
             List<KeyValuePair<string, string>> headers = GetForwardHeaders(request);
-            OpenPakResponse upstream = OpenPakHttp.Send(request.Method, _upstreamHost, target, contentType, request.Body, headers);
+            OnlineResponse upstream = OnlineHttp.Send(request.Method, _upstreamHost, target, contentType, request.Body, headers);
             WriteProxyResponseAsync(stream, upstream).GetAwaiter().GetResult();
         }
 
@@ -811,7 +811,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             return request.Headers.TryGetValue(name, out string value) ? value : string.Empty;
         }
 
-        private static async Task WriteProxyResponseAsync(Stream stream, OpenPakResponse response)
+        private static async Task WriteProxyResponseAsync(Stream stream, OnlineResponse response)
         {
             if (response.Status == 0)
             {

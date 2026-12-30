@@ -150,31 +150,31 @@
                 <Separator Height="1" />
 
                 
-                <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenPak_OverrideTitle}" />
+                <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenJinx_OverrideTitle}" />
                 <TextBlock Margin="10,0,0,0" Opacity="0.8" TextWrapping="Wrap" FontSize="12"
-                           Text="{ext:Locale Dialog_OpenPak_OverrideDesc}" />
+                           Text="{ext:Locale Dialog_OpenJinx_OverrideDesc}" />
 
                 <CheckBox Margin="10,0,0,0" Name="ServerOverrideToggle"
-                          Content="{ext:Locale Dialog_OpenPak_OverrideEnable}" />
+                          Content="{ext:Locale Dialog_OpenJinx_OverrideEnable}" />
 
                 <Grid Margin="10,0,0,0" ColumnDefinitions="200,300" RowDefinitions="Auto,Auto" Name="OverrideFields">
                     <TextBlock Grid.Row="0" Grid.Column="0" VerticalAlignment="Center"
-                               Text="{ext:Locale Dialog_OpenPak_OverrideServerIp}" />
+                               Text="{ext:Locale Dialog_OpenJinx_OverrideServerIp}" />
                     <TextBox Grid.Row="0" Grid.Column="1" Name="ServerIpBox" MaxLength="45"
-                             PlaceholderText="{ext:Locale Dialog_OpenPak_OverrideServerIpHint}" />
+                             PlaceholderText="{ext:Locale Dialog_OpenJinx_OverrideServerIpHint}" />
 
                     <TextBlock Grid.Row="1" Grid.Column="0" Margin="0,8,0,0" VerticalAlignment="Center"
-                               Text="{ext:Locale Dialog_OpenPak_OverrideNatIp}" />
+                               Text="{ext:Locale Dialog_OpenJinx_OverrideNatIp}" />
                     <TextBox Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" Name="NatIpBox" MaxLength="45"
-                             PlaceholderText="{ext:Locale Dialog_OpenPak_OverrideNatIpHint}" />
+                             PlaceholderText="{ext:Locale Dialog_OpenJinx_OverrideNatIpHint}" />
                 </Grid>
 
                 <TextBlock Margin="10,0,0,0" Opacity="0.7" TextWrapping="Wrap" FontSize="11"
-                           Text="{ext:Locale Dialog_OpenPak_OverrideNatWarning}" />
+                           Text="{ext:Locale Dialog_OpenJinx_OverrideNatWarning}" />
 
                 <StackPanel Margin="10,0,0,0" Orientation="Horizontal" Spacing="10">
                     <Button Name="SaveOverrideButton"
-                            Content="{ext:Locale Dialog_OpenPak_OverrideSave}" />
+                            Content="{ext:Locale Dialog_OpenJinx_OverrideSave}" />
                     <TextBlock Name="OverrideStatusText" VerticalAlignment="Center"
                                FontSize="12" IsVisible="False" />
                 </StackPanel>

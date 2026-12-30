@@ -173,7 +173,7 @@ namespace Ryujinx.Ava.Common
                 bool recommended = r.GetProperty("recommended").GetBoolean();
                 string url = Text(r, "release_url", 512);
                 bool validReleaseUrl = url.StartsWith("https://github.com/KKiiya/OpenJinx/releases/", StringComparison.Ordinal) ||
-                    url.StartsWith("https://github.com/OpenPakNetwork/OpenJinx/releases/", StringComparison.Ordinal);
+                    url.StartsWith("https://github.com/OnlineBootNetwork/OpenJinx/releases/", StringComparison.Ordinal);
                 if (sequence < 1 || !sequences.Add(sequence) || !validReleaseUrl || Date(r, "published_at") > DateTimeOffset.UtcNow || recommended && !recommendations.Add(channel + ":" + platform + ":" + architecture))
                     throw new FormatException("Invalid release.");
                 result.Add(new(Text(r, "version", 64), sequence, channel, platform, architecture, Caps(r, "capabilities"), recommended, url));

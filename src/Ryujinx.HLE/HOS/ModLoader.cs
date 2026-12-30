@@ -45,7 +45,7 @@ namespace Ryujinx.HLE.HOS
         /// <summary>
         /// </summary>
         public static bool AreModsBlocked(ulong applicationId) =>
-            applicationId == Splatoon3ApplicationId && !OpenPakServerOverride.IsActive;
+            applicationId == Splatoon3ApplicationId && !OnlineServerOverride.IsActive;
 
         /// <summary>
         ///
@@ -922,7 +922,7 @@ namespace Ryujinx.HLE.HOS
                     count++;
                 }
 
-                if (OpenPakPvZBfNPatch.Apply(applicationId, Convert.ToHexString(nso.BuildId).TrimEnd('0'), nso.Program))
+                if (PvZBfNPatch.Apply(applicationId, Convert.ToHexString(nso.BuildId).TrimEnd('0'), nso.Program))
                 {
                     count++;
                 }
@@ -936,7 +936,7 @@ namespace Ryujinx.HLE.HOS
 
                 MemPatch patch = new();
 
-                if (OpenPakS3Patches.ApplyPatches(Convert.ToHexString(nso.BuildId).TrimEnd('0'), patch) == 0)
+                if (S3Patches.ApplyPatches(Convert.ToHexString(nso.BuildId).TrimEnd('0'), patch) == 0)
                 {
                     // An NPLN game, or a version of one, that has no patch yet.
                     if (NplnCertificateFinder.TryApply(Convert.ToHexString(nso.BuildId).TrimEnd('0'), nso.Program, (int)nso.TextOffset, (int)nso.TextSize))

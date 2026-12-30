@@ -94,7 +94,7 @@ namespace Ryujinx.HLE
             TamperMachine     = new TamperMachine();
 
             System.InitializeServices();
-            HOS.OpenPakFriendProfile.Attach(this);
+            HOS.FriendProfile.Attach(this);
             System.State.SetLanguage(Configuration.SystemLanguage);
             System.State.SetRegion(Configuration.Region);
 

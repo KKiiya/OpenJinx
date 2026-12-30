@@ -1,6 +1,6 @@
 using NUnit.Framework;
 using Ryujinx.Common.Network;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 
 namespace Ryujinx.Tests.Common
 {
@@ -46,7 +46,7 @@ namespace Ryujinx.Tests.Common
             try
             {
                 OnlineNetworkManager.SetActiveNetwork(OnlineNetworkKind.Rustendo);
-                OpenPakBootResult boot = OpenPakBoot.Run();
+                OnlineBootResult boot = OnlineBoot.Run();
                 Assert.That(boot.Enabled, Is.False);
             }
             finally
@@ -62,7 +62,7 @@ namespace Ryujinx.Tests.Common
             try
             {
                 OnlineNetworkManager.SetActiveNetwork(OnlineNetworkKind.Pando);
-                OpenPakBootResult boot = OpenPakBoot.Run();
+                OnlineBootResult boot = OnlineBoot.Run();
                 Assert.That(boot.Enabled, Is.False);
                 Assert.That(ExternalNetworkClient.PandoPrimaryServerIp, Is.EqualTo("38.7.24.63"));
                 Assert.That(ExternalNetworkClient.PandoNatServerIp, Is.EqualTo("18.224.159.34"));

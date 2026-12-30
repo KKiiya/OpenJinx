@@ -57,19 +57,19 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
         private void RefreshUpdateChannel()
         {
-            OpenPakUpdateChannel channel = OpenPakUpdateSettings.EffectiveChannel;
+            OpenJinxUpdateChannel channel = OpenJinxUpdateSettings.EffectiveChannel;
 
-            UpdateChannelStableRadio.IsChecked = channel == OpenPakUpdateChannel.Stable;
-            UpdateChannelNightlyRadio.IsChecked = channel == OpenPakUpdateChannel.Nightly;
+            UpdateChannelStableRadio.IsChecked = channel == OpenJinxUpdateChannel.Stable;
+            UpdateChannelNightlyRadio.IsChecked = channel == OpenJinxUpdateChannel.Nightly;
         }
 
         private void UpdateChannel_Click(object sender, RoutedEventArgs e)
         {
-            OpenPakUpdateChannel channel = UpdateChannelNightlyRadio.IsChecked == true
-                ? OpenPakUpdateChannel.Nightly
-                : OpenPakUpdateChannel.Stable;
+            OpenJinxUpdateChannel channel = UpdateChannelNightlyRadio.IsChecked == true
+                ? OpenJinxUpdateChannel.Nightly
+                : OpenJinxUpdateChannel.Stable;
 
-            OpenPakUpdateSettings.SetChannel(channel);
+            OpenJinxUpdateSettings.SetChannel(channel);
         }
 
         private async Task AddDirButton(TextBox addDirBox, AvaloniaList<string> directories)

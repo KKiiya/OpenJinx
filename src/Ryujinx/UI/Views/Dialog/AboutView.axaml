@@ -112,8 +112,8 @@
                         Click="Button_OnClick"
                         CornerRadius="15"
                         Tag="https://openpak.org"
-                        ToolTip.Tip="{ext:Locale Dialog_OpenPak_AboutOpenPakUrlTooltipMessage}">
-                        <Image Source="resm:Ryujinx.Assets.UIImages.Logo_OpenPak_About.png?assembly=Ryujinx" />
+                        ToolTip.Tip="{ext:Locale Dialog_OpenJinx_AboutOpenPakUrlTooltipMessage}">
+                        <Image Source="resm:Ryujinx.Assets.UIImages.Logo_OpenJinx_About.png?assembly=Ryujinx" />
                     </Button>
                 </StackPanel>
             </StackPanel>
@@ -137,7 +137,7 @@
                     Height="32"
                     Width="32"
                     VerticalAlignment="Center"
-                    Source="resm:Ryujinx.Assets.UIImages.Logo_OpenPak_About.png?assembly=Ryujinx" />
+                    Source="resm:Ryujinx.Assets.UIImages.Logo_OpenJinx_About.png?assembly=Ryujinx" />
                 <TextBlock
                     Classes="h1"
                     FontWeight="Bold"
@@ -146,7 +146,7 @@
             </StackPanel>
             <TextBlock
                 Margin="0, 4, 0, 5"
-                Text="{ext:Locale Dialog_OpenPak_AboutOpenPakContent}"
+                Text="{ext:Locale Dialog_OpenJinx_AboutOpenPakContent}"
                 TextWrapping="Wrap" />
         </StackPanel>
     </Grid>

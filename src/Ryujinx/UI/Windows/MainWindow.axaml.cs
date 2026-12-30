@@ -88,7 +88,7 @@ namespace Ryujinx.Ava.UI.Windows
         private bool _isMovingOpenPakDashboard;
         private bool _dashboardBlockedGameInput;
         private bool _openpakDashboardTakesFocus;
-        private OpenPakProfileView _activeOpenPakDashboard;
+        private OnlineProfileView _activeOpenPakDashboard;
         private Avalonia.Controls.Window _openpakGameDashboardWindow;
         private Border _openpakGameDashboardFrame;
         private Point _gameDashboardResizeStart;
@@ -114,7 +114,7 @@ namespace Ryujinx.Ava.UI.Windows
                 return;
             }
 
-            OpenPakProfileView dashboard = new(ViewModel.IsGameRunning);
+            OnlineProfileView dashboard = new(ViewModel.IsGameRunning);
             _activeOpenPakDashboard = dashboard;
             dashboard.CloseRequested += (_, _) => CloseOpenPakDashboard();
             AttachDashboardMoveHandlers(dashboard);
@@ -190,10 +190,10 @@ namespace Ryujinx.Ava.UI.Windows
                 return;
             }
 
-            OpenPakProfileView dashboard = _activeOpenPakDashboard;
+            OnlineProfileView dashboard = _activeOpenPakDashboard;
             if (dashboard == null)
             {
-                dashboard = new OpenPakProfileView(isGameRunning: true);
+                dashboard = new OnlineProfileView(isGameRunning: true);
                 _activeOpenPakDashboard = dashboard;
                 dashboard.CloseRequested += (_, _) => CloseOpenPakDashboard();
                 AttachDashboardMoveHandlers(dashboard);
@@ -211,7 +211,7 @@ namespace Ryujinx.Ava.UI.Windows
             });
         }
 
-        private void OpenGameDashboardWindow(OpenPakProfileView dashboard, int savedWidth, int savedHeight)
+        private void OpenGameDashboardWindow(OnlineProfileView dashboard, int savedWidth, int savedHeight)
         {
             double overlayWidth = Math.Max(700, ClientSize.Width);
             double overlayHeight = Math.Max(400, ClientSize.Height);
@@ -324,7 +324,7 @@ namespace Ryujinx.Ava.UI.Windows
             };
         }
 
-        private void AttachDashboardMoveHandlers(OpenPakProfileView dashboard)
+        private void AttachDashboardMoveHandlers(OnlineProfileView dashboard)
         {
             Grid handle = dashboard.DashboardDragHandle;
             handle.PointerPressed += DashboardMove_PointerPressed;
@@ -734,8 +734,8 @@ namespace Ryujinx.Ava.UI.Windows
 
             // [OpenPak, HOME Menu work] The HOME Menu starting with the emulator, loaded in the
             // background: the window stays invisible until the menu draws its first frame.
-            if (!_deferLoad && Ryujinx.Common.Configuration.OpenPakHomeMenuSettings.AutoStart &&
-                Ryujinx.Common.Configuration.OpenPakHomeMenuSettings.LoadInBackground)
+            if (!_deferLoad && Ryujinx.Common.Configuration.HomeMenuConfig.AutoStart &&
+                Ryujinx.Common.Configuration.HomeMenuConfig.LoadInBackground)
             {
                 HideUntilHomeMenu();
             }
@@ -747,12 +747,12 @@ namespace Ryujinx.Ava.UI.Windows
             // same rule as the profile editor of the emulator.
             // [OpenPak, HOME Menu work] "Link an account" on the console (user import): the
             // OpenPak sign-in in the browser, and the picture of the account.
-            Ryujinx.Common.Configuration.OpenPakAccountLink.SignIn = () => Ryujinx.Ava.UI.Windows.OpenPakAccountDialog.ShowSignInAsync();
-            Ryujinx.Common.Configuration.OpenPakAccountLink.Picture = () =>
+            Ryujinx.Common.Configuration.OnlineAccountLink.SignIn = () => Ryujinx.Ava.UI.Windows.AccountDialog.ShowSignInAsync();
+            Ryujinx.Common.Configuration.OnlineAccountLink.Picture = () =>
             {
                 try
                 {
-                    return Ryujinx.Ava.Common.OpenPakApi.GetAvatarAsync(Ryujinx.Common.Configuration.OpenPakAccount.Pid, null).GetAwaiter().GetResult();
+                    return Ryujinx.Ava.Common.OnlineApi.GetAvatarAsync(Ryujinx.Common.Configuration.OnlineAccount.Pid, null).GetAwaiter().GetResult();
                 }
                 catch (Exception)
                 {
@@ -764,28 +764,28 @@ namespace Ryujinx.Ava.UI.Windows
 
             // [OpenPak] A game started from the HOME Menu gets its BCAT schedules synced like
             // one started from the game list.
-            Ryujinx.Common.Configuration.OpenPakHomeLaunch.BeforeStart = id => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
+            Ryujinx.Common.Configuration.HomeLaunch.BeforeStart = id => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 DynamicData.Kernel.Optional<Ryujinx.Ava.Systems.AppLibrary.ApplicationData> found = ApplicationLibrary.Applications.Lookup(id);
                 Ryujinx.Ava.Systems.AppLibrary.ApplicationData app = found.HasValue ? found.Value : null;
 
-                if (app is not null && !Ryujinx.Common.Configuration.OpenPakGames.IsSystemProgram(app.IdString))
+                if (app is not null && !Ryujinx.Common.Configuration.OnlineGames.IsSystemProgram(app.IdString))
                 {
-                    await Ryujinx.Ava.Common.OpenPakByamlSync.EnsureUpToDateAsync(app);
+                    await Ryujinx.Ava.Common.OnlineByamlSync.EnsureUpToDateAsync(app);
                 }
             });
 
-            Ryujinx.Common.Configuration.OpenPakProfileEdits.Push = (userId, name, image) =>
+            Ryujinx.Common.Configuration.OnlineProfileEdits.Push = (userId, name, image) =>
             {
-                if (!Ryujinx.Common.Configuration.OpenPakAccount.IsLinked ||
-                    !string.Equals(userId, Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
+                if (!Ryujinx.Common.Configuration.OnlineAccount.IsLinked ||
+                    !string.Equals(userId, Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
                 {
                     return true; // a local profile only
                 }
 
                 if (name != null)
                 {
-                    Task<(bool ok, string message)> renamed = Task.Run(() => Ryujinx.Ava.Common.OpenPakApi.SetUsernameAsync(name));
+                    Task<(bool ok, string message)> renamed = Task.Run(() => Ryujinx.Ava.Common.OnlineApi.SetUsernameAsync(name));
 
                     if (!renamed.Wait(TimeSpan.FromSeconds(10)) || !renamed.Result.ok)
                     {
@@ -794,16 +794,16 @@ namespace Ryujinx.Ava.UI.Windows
                         return false;
                     }
 
-                    Ryujinx.Common.Configuration.OpenPakAccount.Save(
-                        Ryujinx.Common.Configuration.OpenPakAccount.Pid, name,
-                        Ryujinx.Common.Configuration.OpenPakAccount.FriendCode,
-                        Ryujinx.Common.Configuration.OpenPakAccount.NexToken,
-                        isGuest: Ryujinx.Common.Configuration.OpenPakAccount.IsGuest);
+                    Ryujinx.Common.Configuration.OnlineAccount.Save(
+                        Ryujinx.Common.Configuration.OnlineAccount.Pid, name,
+                        Ryujinx.Common.Configuration.OnlineAccount.FriendCode,
+                        Ryujinx.Common.Configuration.OnlineAccount.NexToken,
+                        isGuest: Ryujinx.Common.Configuration.OnlineAccount.IsGuest);
                 }
 
                 if (image != null)
                 {
-                    Task<bool> pictured = Task.Run(() => Ryujinx.Ava.Common.OpenPakApi.SetProfileImageAsync(image));
+                    Task<bool> pictured = Task.Run(() => Ryujinx.Ava.Common.OnlineApi.SetProfileImageAsync(image));
 
                     if (!pictured.Wait(TimeSpan.FromSeconds(15)) || !pictured.Result)
                     {
@@ -872,14 +872,14 @@ namespace Ryujinx.Ava.UI.Windows
             NotificationHelper.SetNotificationManager(this);
 
             // [OpenPak] Wire the Switch-style in-game toast overlay (a separate transparent, topmost,
-            OpenPakNotificationOverlayWindow.Attach(this);
+            NotificationOverlayWindow.Attach(this);
 
             // [OpenPak] The notifications of the emulator drawn like the console's, over the
             // picture of the running emulation; "update available" while the HOME Menu runs.
-            OpenPakConsoleToasts.Target = () => ViewModel?.AppHost?.Device?.Gpu?.Window;
-            OpenPakEventNotifications.Console = () => ViewModel?.AppHost?.Device;
-            Ryujinx.Ava.Systems.OpenPakUpdateNotifier.Start();
-            OpenPakEventNotifications.Initialize(() =>
+            ConsoleToasts.Target = () => ViewModel?.AppHost?.Device?.Gpu?.Window;
+            EventNotifications.Console = () => ViewModel?.AppHost?.Device;
+            Ryujinx.Ava.Systems.UpdateNotifier.Start();
+            EventNotifications.Initialize(() =>
             {
                 if (ViewModel?.AppHost is { } host)
                 {
@@ -887,17 +887,17 @@ namespace Ryujinx.Ava.UI.Windows
                 }
             });
 
-            Ryujinx.Ava.Common.OpenPakHistorySync.StartPeriodicPush();
+            Ryujinx.Ava.Common.HistorySync.StartPeriodicPush();
 
             Executor.ExecuteBackgroundAsync(async () =>
             {
-                await Ryujinx.Ava.Common.OpenPakBeta.RefreshAsync();
+                await Ryujinx.Ava.Common.OnlineGate.RefreshAsync();
 
                 _ = System.Threading.Tasks.Task.Run(async () =>
                 {
                     while (true)
                     {
-                        await Ryujinx.Ava.Common.OpenPakApi.TouchSessionAsync();
+                        await Ryujinx.Ava.Common.OnlineApi.TouchSessionAsync();
                         await System.Threading.Tasks.Task.Delay(System.TimeSpan.FromMinutes(2));
                     }
                 });
@@ -908,12 +908,12 @@ namespace Ryujinx.Ava.UI.Windows
                     {
                         await System.Threading.Tasks.Task.Delay(System.TimeSpan.FromMinutes(5));
 
-                        if (Ryujinx.Common.Configuration.OpenPakAccount.IsLinked
-                            && !Ryujinx.Common.Configuration.OpenPakServerOverride.IsCustomServer)
+                        if (Ryujinx.Common.Configuration.OnlineAccount.IsLinked
+                            && !Ryujinx.Common.Configuration.OnlineServerOverride.IsCustomServer)
                         {
                             try
                             {
-                                await Ryujinx.Ava.Common.OpenPakApi.GetProfileSyncAsync();
+                                await Ryujinx.Ava.Common.OnlineApi.GetProfileSyncAsync();
                             }
                             catch
                             {
@@ -1161,21 +1161,21 @@ namespace Ryujinx.Ava.UI.Windows
             // off for this start (the player's choice is kept), and the player is told first.
             Ryujinx.HLE.FileSystem.SystemVersion firmware = ViewModel.ContentManager.GetCurrentFirmwareVersion();
 
-            Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Firmware = firmware == null ? "" : $"{firmware.Major}.{firmware.Minor}.{firmware.Micro}";
+            Ryujinx.Common.Configuration.HomeMenuVanilla.Firmware = firmware == null ? "" : $"{firmware.Major}.{firmware.Minor}.{firmware.Micro}";
 
-            if (Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Forced)
+            if (Ryujinx.Common.Configuration.HomeMenuVanilla.Forced)
             {
-                Logger.Warning?.Print(LogClass.Application, $"HOME Menu: firmware {Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Firmware}, the OpenPak additions need {Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.SupportedFirmware}: turned off.");
+                Logger.Warning?.Print(LogClass.Application, $"HOME Menu: firmware {Ryujinx.Common.Configuration.HomeMenuVanilla.Firmware}, the OpenPak additions need {Ryujinx.Common.Configuration.HomeMenuVanilla.SupportedFirmware}: turned off.");
 
                 RevealAfterBackgroundLoad();
 
                 Dispatcher.UIThread.Post(async () =>
                 {
                     await Ryujinx.Ava.UI.Helpers.ContentDialogHelper.CreateWarningDialog(
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_HomeMenuName],
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_HomeMenuOtherFirmware]
-                            .Replace("{0}", Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Firmware)
-                            .Replace("{1}", Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.SupportedFirmware));
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_HomeMenuName],
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_HomeMenuOtherFirmware]
+                            .Replace("{0}", Ryujinx.Common.Configuration.HomeMenuVanilla.Firmware)
+                            .Replace("{1}", Ryujinx.Common.Configuration.HomeMenuVanilla.SupportedFirmware));
 
                     LaunchHomeMenuNow();
                 });
@@ -1194,11 +1194,11 @@ namespace Ryujinx.Ava.UI.Windows
             // The picture and name of the account onto the local profile BEFORE the menu starts:
             // the menu keeps the first picture it is given for the whole session, so a picture
             // changed on the website stayed old there (3 s at most, the menu starts anyway).
-            if (Ryujinx.Common.Configuration.OpenPakAccount.IsLinked)
+            if (Ryujinx.Common.Configuration.OnlineAccount.IsLinked)
             {
                 try
                 {
-                    System.Threading.Tasks.Task.Run(() => Ryujinx.Ava.Common.OpenPakApi.GetProfileSyncAsync()).Wait(3000);
+                    System.Threading.Tasks.Task.Run(() => Ryujinx.Ava.Common.OnlineApi.GetProfileSyncAsync()).Wait(3000);
                 }
                 catch
                 {
@@ -1206,7 +1206,7 @@ namespace Ryujinx.Ava.UI.Windows
                 }
             }
 
-            Ryujinx.Ava.Utilities.AppletMetadata homeMenu = new(ViewModel.ContentManager, LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_HomeMenuName], 0x0100000000001000);
+            Ryujinx.Ava.Utilities.AppletMetadata homeMenu = new(ViewModel.ContentManager, LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_HomeMenuName], 0x0100000000001000);
             Logger.Notice.Print(LogClass.Application, $"[home-menu] resolving qlaunch, content path={homeMenu.GetContentPath(ViewModel.ContentManager)}");
             // No firmware installed (or one without the menu): say so instead of going on.
             if (string.IsNullOrEmpty(homeMenu.GetContentPath(ViewModel.ContentManager)))
@@ -1216,8 +1216,8 @@ namespace Ryujinx.Ava.UI.Windows
                 RevealAfterBackgroundLoad();
 
                 _ = Ryujinx.Ava.UI.Helpers.ContentDialogHelper.CreateWarningDialog(
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_HomeMenuName],
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_HomeMenuNoFirmware]);
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_HomeMenuName],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_HomeMenuNoFirmware]);
 
                 return;
             }
@@ -1230,8 +1230,8 @@ namespace Ryujinx.Ava.UI.Windows
 
                 // The menu itself as a title: what the user's own page shows as
                 // "playing" while no game runs.
-                Ryujinx.Common.Configuration.OpenPakGames.Remember(
-                    Ryujinx.Common.Configuration.OpenPakGames.HomeMenuId, "Menu HOME", ViewModel.SelectedIcon);
+                Ryujinx.Common.Configuration.OnlineGames.Remember(
+                    Ryujinx.Common.Configuration.OnlineGames.HomeMenuId, "Menu HOME", ViewModel.SelectedIcon);
             }
 
             // The games of the library are the titles "installed" on that console.
@@ -1298,11 +1298,11 @@ namespace Ryujinx.Ava.UI.Windows
                 }
             };
 
-            Ryujinx.HLE.HOS.OpenPakShopDownloads.Changed = ShopDownloadChanged;
+            Ryujinx.HLE.HOS.OnlineShopDownloads.Changed = ShopDownloadChanged;
 
             Ryujinx.HLE.HOS.HomeMenuLibrary.Delete = title =>
             {
-                bool deleted = Ryujinx.Ava.Systems.OpenPakSoftwareDeletion.Delete(title);
+                bool deleted = Ryujinx.Ava.Systems.SoftwareDeletion.Delete(title);
 
                 // The game list is read again: the HOME Menu no longer shows the game.
                 Dispatcher.UIThread.Post(LoadApplications);
@@ -1311,7 +1311,7 @@ namespace Ryujinx.Ava.UI.Windows
             };
 
             if (homeMenuData != null)
-                _ = ViewModel.LoadApplication(homeMenuData, _startFullscreen || Ryujinx.Common.Configuration.OpenPakHomeMenuSettings.Fullscreen, homeMenuNacp);
+                _ = ViewModel.LoadApplication(homeMenuData, _startFullscreen || Ryujinx.Common.Configuration.HomeMenuConfig.Fullscreen, homeMenuNacp);
             else
                 Logger.Error?.Print(LogClass.Application, "HOME Menu: qlaunch not found in the installed firmware.");
         }
@@ -1403,7 +1403,7 @@ namespace Ryujinx.Ava.UI.Windows
             // [OpenPak] The "what's new" popup (first launch after an update) needs the main window
             // loaded before a modal can open.
             Logger.Notice.Print(LogClass.Application, $"[home-menu] CheckLaunchState: deferLoad={_deferLoad} path={_launchPath} keyError={ShowKeyErrorOnLoad}");
-            bool showPatchNotes = Ryujinx.Ava.Common.OpenPakPatchNotes.ShouldShow();
+            bool showPatchNotes = Ryujinx.Ava.Common.PatchNotes.ShouldShow();
 
             if (showPatchNotes)
             {
@@ -1433,7 +1433,7 @@ namespace Ryujinx.Ava.UI.Windows
                             await ready.Task;
                         }
 
-                        await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync(RevealAfterBackgroundLoad);
+                        await Ryujinx.Ava.Common.PatchNotes.ShowAsync(RevealAfterBackgroundLoad);
                     }
                     catch (Exception ex)
                     {
@@ -1460,7 +1460,7 @@ namespace Ryujinx.Ava.UI.Windows
             if (!ShowKeyErrorOnLoad)
             {
                 // [OpenPak, HOME Menu work] "Start the HOME Menu with the emulator".
-                if (!_deferLoad && Ryujinx.Common.Configuration.OpenPakHomeMenuSettings.AutoStart)
+                if (!_deferLoad && Ryujinx.Common.Configuration.HomeMenuConfig.AutoStart)
                 {
                     await Dispatcher.UIThread.InvokeAsync(LaunchHomeMenu);
                 }
@@ -1748,8 +1748,8 @@ namespace Ryujinx.Ava.UI.Windows
                         await System.Threading.Tasks.Task.Run(() =>
                             Ryujinx.HLE.HOS.Services.Olsc.OlscHost.WaitForPending(System.TimeSpan.FromSeconds(30)));
                         Program.ExitStep("uploading the play history");
-                        await Ryujinx.Ava.Common.OpenPakHistorySync.PushAsync("window-close");
-                        Ryujinx.Ava.Common.OpenPakHistorySync.StopPeriodicPush();
+                        await Ryujinx.Ava.Common.HistorySync.PushAsync("window-close");
+                        Ryujinx.Ava.Common.HistorySync.StopPeriodicPush();
 
                         Close();
                     });
@@ -1799,16 +1799,16 @@ namespace Ryujinx.Ava.UI.Windows
                 .Select(app => (app.Id, app.Name, app.Icon))
                 .ToList();
 
-            System.Threading.Tasks.Task.Run(() => OpenPakEventNotifications.LibraryLoaded(titles));
+            System.Threading.Tasks.Task.Run(() => EventNotifications.LibraryLoaded(titles));
         }
 
         // [OpenPak] A download of the eShop: told when it starts or fails; once installed, the
         // library is read again, which tells the new game and shows it in the HOME Menu.
-        private void ShopDownloadChanged(Ryujinx.HLE.HOS.OpenPakShopDownloadState state, ulong id, string name)
+        private void ShopDownloadChanged(Ryujinx.HLE.HOS.OnlineShopDownloadState state, ulong id, string name)
         {
-            if (state != Ryujinx.HLE.HOS.OpenPakShopDownloadState.Installed)
+            if (state != Ryujinx.HLE.HOS.OnlineShopDownloadState.Installed)
             {
-                OpenPakEventNotifications.ShopDownload(name, state == Ryujinx.HLE.HOS.OpenPakShopDownloadState.Failed);
+                EventNotifications.ShopDownload(name, state == Ryujinx.HLE.HOS.OnlineShopDownloadState.Failed);
 
                 return;
             }
@@ -1933,9 +1933,9 @@ namespace Ryujinx.Ava.UI.Windows
                 List<string> gameDirs = [.. ConfigurationState.Instance.UI.GameDirs.Value ?? []];
 
                 // [OpenPak] What the OpenPak eShop installed.
-                if (System.IO.Directory.Exists(Ryujinx.HLE.HOS.OpenPakShopDownloads.Folder))
+                if (System.IO.Directory.Exists(Ryujinx.HLE.HOS.OnlineShopDownloads.Folder))
                 {
-                    gameDirs.Add(Ryujinx.HLE.HOS.OpenPakShopDownloads.Folder);
+                    gameDirs.Add(Ryujinx.HLE.HOS.OnlineShopDownloads.Folder);
                 }
 
                 ApplicationLibrary.LoadApplications(gameDirs);
@@ -1953,10 +1953,10 @@ namespace Ryujinx.Ava.UI.Windows
                 Executor.ExecuteBackgroundAsync(ApplicationLibrary.RefreshTotalTimePlayedAsync);
 
                 _isLoading = false;
-                _ = OpenPakOnlineCounts.RefreshAsync();
+                _ = OnlineCounts.RefreshAsync();
 
                 // [OpenPak] Covers a catalogue that finished downloading while the list was loading.
-                _ = OpenPakServiceCatalog.PublishAsync();
+                _ = OnlineServiceCatalog.PublishAsync();
             })
             {
                 Name = "GUI.ApplicationLibraryThread",

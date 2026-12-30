@@ -51,7 +51,7 @@ namespace Ryujinx.Ava.UI.Applet
         {
             try
             {
-                using Stream iconStream = AssetLoader.Open(new Uri("resm:Ryujinx.Assets.UIImages.Logo_OpenPak_Window.png?assembly=Ryujinx"));
+                using Stream iconStream = AssetLoader.Open(new Uri("resm:Ryujinx.Assets.UIImages.Logo_OpenJinx_Window.png?assembly=Ryujinx"));
                 Icon = new Bitmap(iconStream);
             }
             catch (Exception)

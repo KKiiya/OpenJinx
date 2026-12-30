@@ -171,7 +171,7 @@ namespace Ryujinx.HLE.HOS.Services.Time
             // [OpenPak, HOME Menu work] "Synchronise clock via Internet": the computer's clock.
             if (result == ResultCode.Success)
             {
-                Ryujinx.Common.Configuration.OpenPakSystemSettings.SetAutomaticTime(autoCorrectionEnabled);
+                Ryujinx.Common.Configuration.OpenJinxSystemSettings.SetAutomaticTime(autoCorrectionEnabled);
             }
 
             if (result == ResultCode.Success)

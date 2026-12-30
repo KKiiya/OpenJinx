@@ -80,7 +80,7 @@ namespace Ryujinx.HLE.HOS.Services.Ns
                 string name = null;
                 byte[] picture = null;
 
-                if (Ryujinx.Common.Configuration.OpenPakGames.TryGet(applicationId, out Ryujinx.Common.Configuration.OpenPakGames.Game game))
+                if (Ryujinx.Common.Configuration.OnlineGames.TryGet(applicationId, out Ryujinx.Common.Configuration.OnlineGames.Game game))
                 {
                     name = game.Name;
                     picture = game.Icon;
@@ -177,7 +177,7 @@ namespace Ryujinx.HLE.HOS.Services.Ns
 
             for (int language = 0; language < 16; language++)
             {
-                string named = applicationId == Ryujinx.Common.Configuration.OpenPakGames.HomeMenuId ? _homeMenuNames[language] : name;
+                string named = applicationId == Ryujinx.Common.Configuration.OnlineGames.HomeMenuId ? _homeMenuNames[language] : name;
                 byte[] text = System.Text.Encoding.UTF8.GetBytes(named);
 
                 System.Array.Copy(text, 0, nacp, language * 0x300, System.Math.Min(text.Length, 0x1FF));

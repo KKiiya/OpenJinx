@@ -45,8 +45,8 @@ namespace Ryujinx.Tests.HLE
         {
             const string Video = "https://parentalcontrols-movie-%.cdn.nintendo.net/default/switchpc_en.mp4";
 
-            Assert.That(OpenPakBranding.Rebrand(Video, "en"), Is.EqualTo(Video));
-            Assert.That(OpenPakBranding.Rebrand("https://support.nintendo.com/switch/", "en"), Is.EqualTo("https://openpak.org"));
+            Assert.That(OpenJinxBranding.Rebrand(Video, "en"), Is.EqualTo(Video));
+            Assert.That(OpenJinxBranding.Rebrand("https://support.nintendo.com/switch/", "en"), Is.EqualTo("https://openpak.org"));
         }
 
         // What the HOME Menu checks before it shows the picture: a PNG with a size.

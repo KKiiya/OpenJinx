@@ -1,0 +1,269 @@
+<UserControl
+    x:Class="Ryujinx.Ava.UI.Views.Settings.SettingsOnlineView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ext="clr-namespace:Ryujinx.Ava.Common.Markup"
+    xmlns:helpers="clr-namespace:Ryujinx.Ava.UI.Helpers"
+    xmlns:models="clr-namespace:Ryujinx.Ava.UI.Models"
+    xmlns:viewModels="clr-namespace:Ryujinx.Ava.UI.ViewModels"
+    mc:Ignorable="d"
+    x:DataType="viewModels:SettingsViewModel">
+    <Design.DataContext>
+        <viewModels:SettingsViewModel />
+    </Design.DataContext>
+    <ScrollViewer
+        Name="OpenPakPage"
+        HorizontalAlignment="Stretch"
+        VerticalAlignment="Stretch"
+        HorizontalScrollBarVisibility="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <Border Classes="settings">
+            <StackPanel Margin="10" Orientation="Vertical" Spacing="12">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Classes="h1" Name="OnlineHeaderText" Text="Online Network" VerticalAlignment="Center" />
+                    <Border Grid.Column="1" Name="ActiveNetworkBadge" CornerRadius="10" Padding="10,3" VerticalAlignment="Center" Background="#333EE8C8" BorderBrush="#AA3EE8C8" BorderThickness="1">
+                        <TextBlock Name="ActiveNetworkBadgeText" FontSize="11" FontWeight="SemiBold" Foreground="#3EE8C8" Text="OpenPak" />
+                    </Border>
+                </Grid>
+
+                <!-- Network Provider Switcher -->
+                <Border Background="#1A808080" CornerRadius="8" Padding="12">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <TextBlock Grid.Column="0" VerticalAlignment="Center" FontWeight="SemiBold" Text="Network:" />
+                        <ComboBox Grid.Column="1" Name="NetworkProviderCombo" HorizontalAlignment="Stretch">
+                            <ComboBoxItem Content="OpenPak (openpak.org)" Tag="OpenPak" />
+                            <ComboBoxItem Content="Rustendo (rustendo.network)" Tag="Rustendo" />
+                            <ComboBoxItem Content="Pando (pandoproject.net)" Tag="Pando" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <!-- External Network Panel (Rustendo) -->
+                <StackPanel Name="ExternalNetworkPanel" Spacing="12" IsVisible="False">
+                    <!-- External Not Signed In -->
+                    <StackPanel Name="ExternalNotLinkedPanel" Spacing="8" IsVisible="False">
+                        <TextBlock Name="ExternalExplainText" TextWrapping="Wrap" Opacity="0.85" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Name="ExternalSignInButton" Content="Sign in with Browser" />
+                            <Button Name="ExternalCancelSignInButton" Content="Cancel" IsVisible="False" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- External Signed In -->
+                    <StackPanel Name="ExternalLinkedPanel" Spacing="12" IsVisible="False">
+                        <Border Background="#1A808080" CornerRadius="8" Padding="14">
+                            <Grid ColumnDefinitions="Auto,*,Auto">
+                                <Border Grid.Column="0" Width="72" Height="72" CornerRadius="8" ClipToBounds="True" Background="#33000000">
+                                    <Image Name="ExternalPpImage" Stretch="UniformToFill" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="3">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Name="ExternalUsernameText" FontSize="18" FontWeight="Bold" Text="…" />
+                                        <Border Name="ExternalAccountBadge" CornerRadius="10" Padding="8,2" VerticalAlignment="Center">
+                                            <TextBlock Name="ExternalAccountBadgeText" FontSize="10" FontWeight="SemiBold" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Name="ExternalFriendCodeText" Opacity="0.85" IsVisible="False" />
+                                    <TextBlock Name="ExternalPidText" FontSize="11" Opacity="0.55" />
+                                    <TextBlock Name="ExternalServerInfoText" FontSize="11" Opacity="0.55" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                    <Button Name="ExternalAddAccountButton" Content="Add account" />
+                                    <Button Name="ExternalSwitchAccountButton" Content="Switch" IsVisible="False" />
+                                    <Button Name="ExternalSignOutButton" Content="Sign out" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- External Friends -->
+                        <TextBlock Classes="h1" Text="Friends" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <TextBox Grid.Column="0" Name="ExternalFriendCodeBox" PlaceholderText="SW-0000-0000-0000" />
+                            <Button Grid.Column="1" Name="ExternalAddFriendButton" Content="Add Friend" />
+                        </Grid>
+                        <Border Background="#1A808080" CornerRadius="8" Padding="8" MinHeight="80">
+                            <StackPanel Name="ExternalFriendsListPanel" Spacing="6" />
+                        </Border>
+
+                        <!-- External Recent Players (Rustendo) -->
+                        <StackPanel Name="ExternalRecentSection" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="h1" Text="Players You Met" />
+                            <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                                <StackPanel Name="ExternalRecentListPanel" Spacing="6" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- External Blocked Players (Rustendo) -->
+                        <StackPanel Name="ExternalBlockedSection" Spacing="6" IsVisible="False">
+                            <TextBlock Classes="h1" Text="Blocked Players" />
+                            <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                                <StackPanel Name="ExternalBlockedListPanel" Spacing="6" />
+                            </Border>
+                        </StackPanel>
+
+                        <!-- External Cloud Saves (Rustendo) -->
+                        <StackPanel Name="ExternalCloudSavesSection" Spacing="6" IsVisible="False">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Grid.Column="0" Classes="h1" Text="Cloud Saves" VerticalAlignment="Center" />
+                                <Button Grid.Column="1" Name="ExternalRefreshSavesButton" Content="Refresh" />
+                            </Grid>
+                            <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                                <StackPanel Name="ExternalCloudSavesListPanel" Spacing="6" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <TextBlock Name="ExternalStatusText" TextWrapping="Wrap" IsVisible="False" Foreground="#3EE8C8" />
+
+                    <!-- External Server Status -->
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="h1" Text="Server Status" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Name="ExternalRefreshStatusButton" Content="Refresh" />
+                        </Grid>
+                        <Border Background="#1A808080" CornerRadius="8" Padding="8">
+                            <StackPanel Name="ExternalServiceStatusPanel" Spacing="4" />
+                        </Border>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Not linked: sign in with an OpenPak account -->
+                <StackPanel Name="NotLinkedPanel" Spacing="8" IsVisible="False">
+                    <TextBlock Name="GuestExplainText" TextWrapping="Wrap" />
+                    <Button Name="SignInButton" />
+                    <TextBlock Name="GuestStatusText" TextWrapping="Wrap" IsVisible="False" Foreground="#3EE8C8" />
+                    <Button Name="OpenSiteButton" />
+                </StackPanel>
+
+                <!-- Linked -->
+                <StackPanel Name="LinkedPanel" Spacing="14" IsVisible="False">
+
+                    <!-- Account card -->
+                    <Border Background="#1A808080" CornerRadius="8" Padding="14">
+                        <Grid ColumnDefinitions="Auto,*,Auto">
+                            <Border Grid.Column="0" Width="72" Height="72" CornerRadius="8" ClipToBounds="True" Background="#33000000">
+                                <Image Name="PpImage" Stretch="UniformToFill" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center" Spacing="3">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Name="UsernameText" FontSize="18" FontWeight="Bold" Text="…" />
+                                    <Border CornerRadius="10" Padding="8,2" VerticalAlignment="Center" Background="#333EE8C8" BorderBrush="#AA3EE8C8" BorderThickness="1">
+                                        <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="#3EE8C8" Text="OpenPak" />
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Name="FriendCodeText" Opacity="0.85" Text="SW-…" />
+                                <TextBlock Name="PidText" FontSize="11" Opacity="0.55" Text="PID …" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Button Name="OpenPakAddAccountButton" Content="Add account" />
+                                <Button Name="OpenPakSwitchAccountButton" Content="Switch" IsVisible="False" />
+                                <Button Name="OpenPakSignOutButton" Content="Sign out" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Pseudo + photo -->
+                    <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenJinx_MyProfileTitle}" />
+                    <Grid ColumnDefinitions="*,Auto,Auto">
+                        <TextBox Name="PseudoBox" Grid.Column="0" PlaceholderText="{ext:Locale Dialog_OpenJinx_PseudoBoxWatermark}" MaxLength="16" />
+                        <Button Name="ChangePseudoButton" Grid.Column="1" Margin="8,0,0,0" Content="{ext:Locale Dialog_OpenJinx_ChangePseudoButton}" />
+                        <Button Name="ChangePpButton" Grid.Column="2" Margin="8,0,0,0" Content="{ext:Locale Dialog_OpenJinx_ChangePpButton}" />
+                    </Grid>
+
+                    <!-- Incoming friend requests -->
+                    <StackPanel Name="RequestsPanel" Spacing="6" IsVisible="False">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock Grid.Column="0" Classes="h1" VerticalAlignment="Center" Text="{ext:Locale Dialog_OpenJinx_FriendRequestsReceivedTitle}" />
+                            <Button Grid.Column="1" Name="AcceptAllButton" VerticalAlignment="Center" Content="{ext:Locale Dialog_OpenJinx_AcceptAllRequestsButton}" />
+                        </Grid>
+                        <Border Background="#1A808080" CornerRadius="8" Padding="6">
+                            <ItemsControl Name="RequestsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="models:OnlineFriendModel">
+                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" Margin="4" Height="56">
+                                            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="6" ClipToBounds="True" Background="#33000000">
+                                                <Image Source="{Binding Image, Converter={x:Static helpers:BitmapArrayValueConverter.Instance}}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding FriendCode}" FontSize="11" Opacity="0.6" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="{ext:Locale Dialog_OpenJinx_AcceptRequestButton}" VerticalAlignment="Center" Margin="0,0,6,0" Click="AcceptRequest_Click" Tag="{Binding Pid}" />
+                                            <Button Grid.Column="3" Content="{ext:Locale Dialog_OpenJinx_DeclineRequestButton}" VerticalAlignment="Center" Click="DeclineRequest_Click" Tag="{Binding Pid}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Friends -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Grid.Column="0" Classes="h1" VerticalAlignment="Center" Text="{ext:Locale Dialog_OpenJinx_MyFriendsTitle}" />
+                        <TextBlock Grid.Column="1" Name="FriendsCountText" VerticalAlignment="Center" FontSize="11" Foreground="#33E86B" />
+                    </Grid>
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBox Name="FriendCodeBox" Grid.Column="0" PlaceholderText="{ext:Locale Dialog_OpenJinx_FriendCodeBoxWatermark}" />
+                        <Button Name="AddFriendButton" Grid.Column="1" Margin="8,0,0,0" Content="{ext:Locale Dialog_OpenJinx_AddFriendButton}" />
+                    </Grid>
+                    <TextBlock Name="StatusText" TextWrapping="Wrap" IsVisible="False" Foreground="#3EE8C8" />
+
+                    <Border Background="#1A808080" CornerRadius="8" Padding="6" MinHeight="120">
+                        <StackPanel>
+                            <TextBlock Name="NoFriendsText" Margin="8" Opacity="0.6" Text="{ext:Locale Dialog_OpenJinx_NoFriendsYetMessage}" IsVisible="False" />
+                            <ItemsControl Name="FriendsList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="models:OnlineFriendModel">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" Margin="4" Height="56">
+                                            <Border Grid.Column="0" Width="44" Height="44" CornerRadius="6" ClipToBounds="True" Background="#33000000">
+                                                <Image Source="{Binding Image, Converter={x:Static helpers:BitmapArrayValueConverter.Instance}}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding FriendCode}" FontSize="11" Opacity="0.6" />
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="{ext:Locale Dialog_OpenJinx_RemoveFriendButton}" VerticalAlignment="Center" Click="RemoveFriend_Click" Tag="{Binding Pid}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Notifications: Switch-style in-game toasts (friend online / friend request). -->
+                    <ToggleSwitch Name="NotificationsToggle"
+                                  Content="{ext:Locale Dialog_OpenJinx_NotificationsToggle}"
+                                  IsCheckedChanged="NotificationsToggle_Changed" />
+
+                    <!-- Game history -->
+                    <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenJinx_GameHistoryTitle}" />
+                    <TextBlock Opacity="0.6" FontSize="12" TextWrapping="Wrap"
+                               Text="{ext:Locale Dialog_OpenJinx_GameHistoryDescription}" />
+                    <Border Background="#1A808080" CornerRadius="8" Padding="6" MinHeight="80">
+                        <StackPanel>
+                            <TextBlock Name="NoHistoryText" Margin="8" Opacity="0.6" Text="{ext:Locale Dialog_OpenJinx_NoGameHistoryYetMessage}" IsVisible="False" />
+                            <ItemsControl Name="HistoryList">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate DataType="models:HistoryModel">
+                                        <Grid ColumnDefinitions="Auto,*" Margin="4" Height="62">
+                                            <Border Grid.Column="0" Width="50" Height="50" CornerRadius="6" ClipToBounds="True" Background="#33000000">
+                                                <Image Source="{Binding Icon, Converter={x:Static helpers:BitmapArrayValueConverter.Instance}}" Stretch="UniformToFill" />
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Spacing="2">
+                                                <TextBlock Text="{Binding Name}" FontWeight="Bold" />
+                                                <TextBlock Text="{Binding PlayedText}" FontSize="12" Foreground="#3EE8C8" />
+                                                <TextBlock Text="{Binding LastText}" FontSize="11" Opacity="0.6" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>

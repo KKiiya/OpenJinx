@@ -15,7 +15,7 @@ namespace Ryujinx.Ava.UI.Controls
         // The border gets reduced to colored pixels in the 4 corners.
         public static readonly Bitmap Bitmap =
             new(Assembly.GetAssembly(typeof(MainWindowViewModel))!
-                .GetManifestResourceStream("Ryujinx.Assets.UIImages.Logo_OpenPak.png")!);
+                .GetManifestResourceStream("Ryujinx.Assets.UIImages.Logo_OpenJinx.png")!);
 
         public RyujinxLogo()
         {

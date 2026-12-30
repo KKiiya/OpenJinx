@@ -454,7 +454,7 @@ namespace Ryujinx.Ava.Systems
                             using SKBitmap small = bitmapToSave.Resize(new SKImageInfo(256, 144), SKFilterQuality.Medium);
                             using SKData png = small.Encode(SKEncodedImageFormat.Png, 90);
 
-                            Ryujinx.Ava.Common.OpenPakEventNotifications.ScreenshotSaved(png.ToArray());
+                            Ryujinx.Ava.Common.EventNotifications.ScreenshotSaved(png.ToArray());
                         }
                         catch (Exception ex)
                         {
@@ -778,7 +778,7 @@ namespace Ryujinx.Ava.Systems
         public async Task LoadGuestApplication(CancellationTokenSource cts, BlitStruct<ApplicationControlProperty>? customNacpData = null)
         {
             DiscordIntegrationModule.GuestAppStartedAt = Timestamps.Now;
-            Ryujinx.OpenPak.OpenPakSession.BeginApplication();
+            Ryujinx.Online.OnlineSession.BeginApplication();
 
             InitEmulatedSwitch();
             MainWindow.UpdateGraphicsConfig();

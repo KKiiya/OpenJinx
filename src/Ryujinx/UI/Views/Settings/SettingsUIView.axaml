@@ -179,22 +179,22 @@
                             Opacity="{Binding PanelOpacity}"
                             Spacing="4">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenPak_StartupViewTitle}" />
+                                <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenJinx_StartupViewTitle}" />
                                 <TextBlock Classes="globalConfigMarker" IsVisible="{Binding IsGameTitleNotNull}" />
                             </StackPanel>
                             <TextBlock
                                 Foreground="{DynamicResource SecondaryTextColor}"
                                 TextWrapping="Wrap"
-                                Text="{ext:Locale Dialog_OpenPak_StartupViewNote}" />
+                                Text="{ext:Locale Dialog_OpenJinx_StartupViewNote}" />
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <RadioButton Name="StartupViewHomeRadio" GroupName="OpenPakStartupView"
-                                             Content="{ext:Locale Dialog_OpenPak_StartupViewHome}"
+                                             Content="{ext:Locale Dialog_OpenJinx_StartupViewHome}"
                                              Click="StartupView_Click" />
                                 <RadioButton Name="StartupViewListRadio" GroupName="OpenPakStartupView"
-                                             Content="{ext:Locale Dialog_OpenPak_StartupViewList}"
+                                             Content="{ext:Locale Dialog_OpenJinx_StartupViewList}"
                                              Click="StartupView_Click" />
                                 <RadioButton Name="StartupViewGridRadio" GroupName="OpenPakStartupView"
-                                             Content="{ext:Locale Dialog_OpenPak_StartupViewGrid}"
+                                             Content="{ext:Locale Dialog_OpenJinx_StartupViewGrid}"
                                              Click="StartupView_Click" />
                             </StackPanel>
                         </StackPanel>
@@ -206,19 +206,19 @@
                             Opacity="{Binding PanelOpacity}"
                             Spacing="4">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenPak_UpdateChannelTitle}" />
+                                <TextBlock Classes="h1" Text="{ext:Locale Dialog_OpenJinx_UpdateChannelTitle}" />
                                 <TextBlock Classes="globalConfigMarker" IsVisible="{Binding IsGameTitleNotNull}" />
                             </StackPanel>
                             <TextBlock
                                 Foreground="{DynamicResource SecondaryTextColor}"
                                 TextWrapping="Wrap"
-                                Text="{ext:Locale Dialog_OpenPak_UpdateChannelNote}" />
+                                Text="{ext:Locale Dialog_OpenJinx_UpdateChannelNote}" />
                             <StackPanel Orientation="Horizontal" Spacing="12">
-                                <RadioButton Name="UpdateChannelStableRadio" GroupName="OpenPakUpdateChannel"
-                                             Content="{ext:Locale Dialog_OpenPak_UpdateChannelStable}"
+                                <RadioButton Name="UpdateChannelStableRadio" GroupName="OpenJinxUpdateChannel"
+                                             Content="{ext:Locale Dialog_OpenJinx_UpdateChannelStable}"
                                              Click="UpdateChannel_Click" />
-                                <RadioButton Name="UpdateChannelNightlyRadio" GroupName="OpenPakUpdateChannel"
-                                             Content="{ext:Locale Dialog_OpenPak_UpdateChannelNightly}"
+                                <RadioButton Name="UpdateChannelNightlyRadio" GroupName="OpenJinxUpdateChannel"
+                                             Content="{ext:Locale Dialog_OpenJinx_UpdateChannelNightly}"
                                              Click="UpdateChannel_Click" />
                             </StackPanel>
                         </StackPanel>

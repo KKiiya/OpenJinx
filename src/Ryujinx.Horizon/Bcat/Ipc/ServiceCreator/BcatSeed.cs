@@ -19,7 +19,7 @@ namespace Ryujinx.Horizon.Bcat.Ipc
         //
         // [OpenPak] The legacy next-to-exe fallback was REMOVED: shipping a static seed there let a
         // STALE copy be served whenever the writable one was absent, and users copied that stale
-        // folder to other emulators (wrong Splatoon 2 rotation). The on-launch sync (OpenPakByamlSync)
+        // folder to other emulators (wrong Splatoon 2 rotation). The on-launch sync (OnlineByamlSync)
         // keeps this single writable location current from the server, so it is the only source read.
         public static string Root => System.IO.Path.Combine(AppDataManager.BaseDirPath, OnlineNetworkManager.ActiveBcatSeedFolderName);
 

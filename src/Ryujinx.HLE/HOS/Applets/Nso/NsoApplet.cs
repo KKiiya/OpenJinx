@@ -35,7 +35,7 @@ namespace Ryujinx.HLE.HOS.Applets.Nso
 
         public ResultCode Start(AppletSession normalSession, AppletSession interactiveSession)
         {
-            string url = OpenPakEndpoint.Canonical + "/login";
+            string url = OnlineEndpoint.Canonical + "/login";
 
             Completed = false;
 

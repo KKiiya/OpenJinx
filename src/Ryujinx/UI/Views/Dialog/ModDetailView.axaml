@@ -49,19 +49,19 @@
                 </Style>
             </StackPanel.Styles>
             <Button IsVisible="{Binding !Item.Installed}" Click="OnInstall">
-                <TextBlock Text="{ext:Locale Dialog_OpenPak_ModStoreInstall}" />
+                <TextBlock Text="{ext:Locale Dialog_OpenJinx_ModStoreInstall}" />
             </Button>
             <Button IsVisible="{Binding Item.UpdateAvailable}" Background="{DynamicResource SystemAccentColor}" Click="OnInstall">
-                <TextBlock Text="{ext:Locale Dialog_OpenPak_ModStoreUpdate}" />
+                <TextBlock Text="{ext:Locale Dialog_OpenJinx_ModStoreUpdate}" />
             </Button>
             <Button IsVisible="{Binding Item.Installed}" Click="OnDelete">
-                <TextBlock Text="{ext:Locale Dialog_OpenPak_ModStoreRemove}" />
+                <TextBlock Text="{ext:Locale Dialog_OpenJinx_ModStoreRemove}" />
             </Button>
-            <Button Width="42" Click="OnFavorite" ToolTip.Tip="{ext:Locale Dialog_OpenPak_ModStoreFavoriteHint}">
+            <Button Width="42" Click="OnFavorite" ToolTip.Tip="{ext:Locale Dialog_OpenJinx_ModStoreFavoriteHint}">
                 <TextBlock Text="{Binding Item.FavoriteGlyph}" FontSize="14" Foreground="#FF7DA8" VerticalAlignment="Center" />
             </Button>
             <Button Click="OnOpenGb">
-                <TextBlock Text="{ext:Locale Dialog_OpenPak_ModStoreOpenGb}" />
+                <TextBlock Text="{ext:Locale Dialog_OpenJinx_ModStoreOpenGb}" />
             </Button>
         </StackPanel>
     </Grid>

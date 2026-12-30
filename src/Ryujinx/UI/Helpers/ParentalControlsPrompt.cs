@@ -73,7 +73,7 @@ namespace Ryujinx.Ava.UI.Helpers
             {
                 PasswordChar = '*',
                 MaxLength = ParentalControls.MaxPinLength,
-                Watermark = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ParentalControlsPin],
+                Watermark = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ParentalControlsPin],
             };
 
             StackPanel content = new()
@@ -84,14 +84,14 @@ namespace Ryujinx.Ava.UI.Helpers
                 {
                     new TextBlock
                     {
-                        Text = LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenPak_ParentalControlsMessage, gameName),
+                        Text = LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenJinx_ParentalControlsMessage, gameName),
                         TextWrapping = TextWrapping.Wrap,
                         MaxWidth = 420,
                     },
                     pinBox,
                     new TextBlock
                     {
-                        Text = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ParentalControlsWrongPin],
+                        Text = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ParentalControlsWrongPin],
                         Foreground = Brushes.IndianRed,
                         IsVisible = wrongPin,
                     },
@@ -100,7 +100,7 @@ namespace Ryujinx.Ava.UI.Helpers
 
             FAContentDialog dialog = new()
             {
-                Title = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ParentalControlsTitle],
+                Title = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ParentalControlsTitle],
                 Content = content,
                 PrimaryButtonText = LocaleManager.Instance[LocaleKeys.InputDialogOk],
                 CloseButtonText = LocaleManager.Instance[LocaleKeys.Common_Buttons_Cancel],

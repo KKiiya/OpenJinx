@@ -6,7 +6,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         public IManagerForApplication(UserId userId)
         {
-            Ryujinx.OpenPak.OpenPakConfig.SetActiveProfile(userId.ToString());
+            Ryujinx.Online.OnlineConfig.SetActiveProfile(userId.ToString());
 
             _managerServer = new ManagerServer(userId);
         }

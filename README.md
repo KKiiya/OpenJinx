@@ -17,9 +17,9 @@
 This repository is a fork of the open-source [Ryujinx](https://github.com/Ryubing/Ryujinx) Nintendo
 Switch emulator. The emulation core (CPU, GPU, audio, input, filesystem) is unchanged from upstream:
 this fork's own additions are limited to the networking layer and the surrounding user experience,
-so supported games can be played online through [OpenPak](https://github.com/OpenPakNetwork)
+so supported games can be played online through [OpenPak](https://github.com/OnlineBootNetwork)
 with no manual configuration, custom hosts file, or SSL bypass needed. See the
-[org page](https://github.com/OpenPakNetwork) for what OpenPak is and which games it supports.
+[org page](https://github.com/OnlineBootNetwork) for what OpenPak is and which games it supports.
 
 > This is an independent, non-commercial project. It is not affiliated with, endorsed by, or
 > associated with Nintendo. "Nintendo Switch" and all game titles are trademarks of their respective

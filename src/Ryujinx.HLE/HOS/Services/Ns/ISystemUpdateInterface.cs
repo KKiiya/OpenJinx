@@ -95,7 +95,7 @@ namespace Ryujinx.HLE.HOS.Services.Ns
 
                 try
                 {
-                    Task<string> check = Ryujinx.Common.Configuration.OpenPakSystemUpdate.Check?.Invoke() ?? Task.FromResult<string>(null);
+                    Task<string> check = Ryujinx.Common.Configuration.OnlineSystemUpdate.Check?.Invoke() ?? Task.FromResult<string>(null);
 
                     if (await Task.WhenAny(check, Task.Delay(20000)) == check)
                     {
@@ -158,7 +158,7 @@ namespace Ryujinx.HLE.HOS.Services.Ns
             {
                 Logger.Info?.Print(LogClass.ServiceNs, "[home] update: the emulator installs the new version and restarts");
 
-                Ryujinx.Common.Configuration.OpenPakSystemUpdate.Install?.Invoke();
+                Ryujinx.Common.Configuration.OnlineSystemUpdate.Install?.Invoke();
             }
 
             return ResultCode.Success;

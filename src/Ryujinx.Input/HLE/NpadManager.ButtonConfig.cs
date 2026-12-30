@@ -30,8 +30,8 @@ namespace Ryujinx.Input.HLE
 
         private void HookButtonConfig()
         {
-            OpenPakButtonBridge.Read = ReadButtonConfig;
-            OpenPakButtonBridge.Write = WriteButtonConfig;
+            CustomButtonBridge.Read = ReadButtonConfig;
+            CustomButtonBridge.Write = WriteButtonConfig;
         }
 
         private InputConfig ActiveConfig(int player)
@@ -124,7 +124,7 @@ namespace Ryujinx.Input.HLE
 
                 int[] current = Inputs(config);
                 int[] reference = Inputs(defaults);
-                byte[] result = OpenPakButtonBridge.DefaultConfig();
+                byte[] result = CustomButtonBridge.DefaultConfig();
 
                 for (int hardware = 0; hardware < Slots; hardware++)
                 {

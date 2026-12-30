@@ -33,7 +33,7 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $version = $tag.TrimStart("v")
-          python distribution/openpak/bake_release.py $version "${{ github.sha }}"
+          python distribution/openjinx/bake_release.py $version "${{ github.sha }}"
 
       - name: Build Windows ${{ matrix.arch }}
         shell: pwsh
@@ -42,7 +42,7 @@ jobs:
           $arch = "${{ matrix.arch }}"
           dotnet restore src/Ryujinx/Ryujinx.csproj -r "win-$arch"
           dotnet publish src/Ryujinx/Ryujinx.csproj -c Release -r "win-$arch" --no-restore -p:Version=$version -p:IncludeSourceRevisionInInformationalVersion=false -o "publish/win-$arch"
-          python distribution/openpak/package_release.py windows $arch $version
+          python distribution/openjinx/package_release.py windows $arch $version
 
       - uses: actions/upload-artifact@v4
         with:
@@ -71,7 +71,7 @@ jobs:
           PANDO_CLIENT_ID: ${{ secrets.PANDO_CLIENT_ID }}
         run: |
           TAG="${{ github.ref_name }}"
-          python3 distribution/openpak/bake_release.py "${TAG#v}" "${{ github.sha }}"
+          python3 distribution/openjinx/bake_release.py "${TAG#v}" "${{ github.sha }}"
 
       - name: Install appimagetool
         run: |
@@ -93,7 +93,7 @@ jobs:
           ARCH="${{ matrix.arch }}"
           dotnet restore src/Ryujinx/Ryujinx.csproj -r "linux-$ARCH"
           dotnet publish src/Ryujinx/Ryujinx.csproj -c Release -r "linux-$ARCH" --no-restore -p:Version="$VERSION" -p:IncludeSourceRevisionInInformationalVersion=false -o "publish/linux-$ARCH"
-          python3 distribution/openpak/package_release.py linux "$ARCH" "$VERSION"
+          python3 distribution/openjinx/package_release.py linux "$ARCH" "$VERSION"
           APPIMAGE_ARCH="x86_64"
           if [ "$ARCH" = "arm64" ]; then APPIMAGE_ARCH="aarch64"; fi
           APPIMAGE_NAME="OpenJinx-Linux-${ARCH}-${VERSION}.AppImage"

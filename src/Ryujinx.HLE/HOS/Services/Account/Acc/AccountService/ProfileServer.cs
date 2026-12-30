@@ -82,7 +82,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         // [OpenPak, HOME Menu work] The picture this session hands out, fixed at its first use: the
         // size and the picture asked next must match, even when the decorated one becomes ready
-        // in between (OpenPakOwnDecoration).
+        // in between (OwnDecoration).
         private byte[] _shown;
 
         private byte[] Shown()
@@ -94,10 +94,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
             byte[] image = _profile.Image;
 
-            if (!Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Enabled && Ryujinx.Common.Configuration.OpenPakAccount.IsLinked &&
-                string.Equals(Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId, _profile.UserId.ToString(), System.StringComparison.OrdinalIgnoreCase))
+            if (!Ryujinx.Common.Configuration.HomeMenuVanilla.Enabled && Ryujinx.Common.Configuration.OnlineAccount.IsLinked &&
+                string.Equals(Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId, _profile.UserId.ToString(), System.StringComparison.OrdinalIgnoreCase))
             {
-                image = OpenPakOwnDecoration.Apply(image);
+                image = OwnDecoration.Apply(image);
             }
 
             return _shown = image;
@@ -183,7 +183,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             // The account bound to this profile takes the change first; refused (offline, name
             // taken), nothing is changed here either.
             if ((newName != null || image != null) &&
-                !Ryujinx.Common.Configuration.OpenPakProfileEdits.TryPush(_profile.UserId.ToString(), newName, image))
+                !Ryujinx.Common.Configuration.OnlineProfileEdits.TryPush(_profile.UserId.ToString(), newName, image))
             {
                 Logger.Warning?.Print(LogClass.ServiceAcc, $"[acc] profile {_profile.UserId}: the account did not take the change, nothing stored.");
 

@@ -5,7 +5,7 @@ using LibHac.Fs.Shim;
 using Ryujinx.Common;
 using Ryujinx.Common.Logging;
 using Ryujinx.Horizon.Sdk.Account;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -40,7 +40,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
             _storedOpenedUsers = [];
 
             _accountSaveDataManager = new AccountSaveDataManager(_profiles);
-            OpenPakConfig.SetProfileSource(() => LastOpenedUser?.UserId.ToString() ?? string.Empty);
+            OnlineConfig.SetProfileSource(() => LastOpenedUser?.UserId.ToString() ?? string.Empty);
 
             // [OpenPak, HOME Menu work] The default user is made only when there is no user at all:
             // the initial setup of the console takes it away once the player has made their own.
@@ -100,11 +100,11 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
                 }
 
                 (LastOpenedUser = profile).AccountState = AccountState.Open;
-                OpenPakConfig.SetActiveProfile(string.Empty);
+                OnlineConfig.SetActiveProfile(string.Empty);
 
                 _accountSaveDataManager.LastOpened = userId;
 
-                Ryujinx.Common.Configuration.OpenPakAccount.ActivateForProfile(userId.ToString());
+                Ryujinx.Common.Configuration.OnlineAccount.ActivateForProfile(userId.ToString());
             }
 
             _accountSaveDataManager.Save(_profiles);
@@ -258,9 +258,9 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
             _accountSaveDataManager.Save(_profiles);
 
-            Ryujinx.Common.Configuration.OpenPakAccount.ProfileDeleted(userId.ToString());
+            Ryujinx.Common.Configuration.OnlineAccount.ProfileDeleted(userId.ToString());
 
-            string boundOpenPak = Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId;
+            string boundOpenPak = Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId;
             if (!string.IsNullOrEmpty(boundOpenPak) &&
                 (LastOpenedUser == null || !string.Equals(LastOpenedUser.UserId.ToString(), boundOpenPak, StringComparison.OrdinalIgnoreCase)) &&
                 _profiles.TryGetValue(boundOpenPak, out UserProfile boundProfile))

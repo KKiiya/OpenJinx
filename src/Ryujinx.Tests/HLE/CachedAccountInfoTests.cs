@@ -45,11 +45,11 @@ namespace Ryujinx.Tests.HLE
         [Test]
         public void CountryNormalizationKeepsOnlyTwoLetterCodes()
         {
-            Assert.That(Ryujinx.Common.Configuration.OpenPakCountry.Normalize("mx"), Is.EqualTo("MX"));
-            Assert.That(Ryujinx.Common.Configuration.OpenPakCountry.Normalize(""), Is.EqualTo(""));
-            Assert.That(Ryujinx.Common.Configuration.OpenPakCountry.Normalize("FRA"), Is.EqualTo(""));
-            Assert.That(Ryujinx.Common.Configuration.OpenPakCountry.Normalize("F1"), Is.EqualTo(""));
-            Assert.That(Ryujinx.Common.Configuration.OpenPakCountry.Normalize(null), Is.EqualTo(""));
+            Assert.That(Ryujinx.Common.Configuration.OnlineCountry.Normalize("mx"), Is.EqualTo("MX"));
+            Assert.That(Ryujinx.Common.Configuration.OnlineCountry.Normalize(""), Is.EqualTo(""));
+            Assert.That(Ryujinx.Common.Configuration.OnlineCountry.Normalize("FRA"), Is.EqualTo(""));
+            Assert.That(Ryujinx.Common.Configuration.OnlineCountry.Normalize("F1"), Is.EqualTo(""));
+            Assert.That(Ryujinx.Common.Configuration.OnlineCountry.Normalize(null), Is.EqualTo(""));
         }
 
         [Test]

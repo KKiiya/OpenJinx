@@ -68,7 +68,7 @@ namespace Ryujinx.HLE.HOS.Services.Time.StaticService
             // emulator keeps the distance to the computer's clock.
             if (result == ResultCode.Success && _clockCore is StandardLocalSystemClockCore or StandardUserSystemClockCore)
             {
-                Ryujinx.Common.Configuration.OpenPakSystemSettings.SetTimeOffset(posixTime - DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+                Ryujinx.Common.Configuration.OpenJinxSystemSettings.SetTimeOffset(posixTime - DateTimeOffset.UtcNow.ToUnixTimeSeconds());
             }
 
             return result;

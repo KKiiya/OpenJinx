@@ -48,14 +48,14 @@ namespace Ryujinx.Horizon.Ovln
             // the plain frame back ("Friends online: 7" showed the icon of the friend before).
             if (BitConverter.ToUInt32(copy, 0) != FriendOnlineTag)
             {
-                Ryujinx.Common.Configuration.OpenPakFriends.TellFriendNotificationShown(0);
+                Ryujinx.Common.Configuration.OnlineFriends.TellFriendNotificationShown(0);
             }
             else if (copy.Length >= 0x20)
             {
                 // the frame of THIS friend, now that the overlay gets the notification: painted when
                 // it was posted, the second of two friends coming online together got the frame of
                 // the first (seconds before its turn), without the icon of its game
-                Ryujinx.Common.Configuration.OpenPakFriends.TellFriendNotificationShown(BitConverter.ToUInt64(copy, 8 + 0x10));
+                Ryujinx.Common.Configuration.OnlineFriends.TellFriendNotificationShown(BitConverter.ToUInt64(copy, 8 + 0x10));
             }
 
             Receiver[] receivers;

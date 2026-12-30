@@ -3,7 +3,7 @@ using Ryujinx.Horizon.Sdk.Account;
 using Ryujinx.Horizon.Sdk.Friends.Detail.Ipc;
 using Ryujinx.Horizon.Sdk.Sf.Hipc;
 using Ryujinx.Horizon.Sdk.Sm;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 
 namespace Ryujinx.Horizon.Friends
@@ -18,13 +18,13 @@ namespace Ryujinx.Horizon.Friends
             _accountManager = HorizonStatic.Options.AccountManager;
             _notificationEventHandler = new();
 
-            OpenPakBaas.SetFriendListChangedHook(() => _notificationEventHandler.SignalFriendListUpdate(ProfileUid()));
-            OpenPakBaas.SetFriendRequestArrivedHook(() => _notificationEventHandler.SignalNewFriendRequest(ProfileUid()));
+            OnlineBaas.SetFriendListChangedHook(() => _notificationEventHandler.SignalFriendListUpdate(ProfileUid()));
+            OnlineBaas.SetFriendRequestArrivedHook(() => _notificationEventHandler.SignalNewFriendRequest(ProfileUid()));
         }
 
         private static Uid ProfileUid()
         {
-            string id = OpenPakConfig.ProfileId();
+            string id = OnlineConfig.ProfileId();
             return id != null && id.Length == 32 && ulong.TryParse(id, System.Globalization.NumberStyles.HexNumber, null, out _)
                 ? new Uid(id)
                 : Uid.Null;

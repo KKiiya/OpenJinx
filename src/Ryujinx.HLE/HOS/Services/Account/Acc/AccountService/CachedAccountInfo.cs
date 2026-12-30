@@ -18,7 +18,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             string date = birthday != null && birthday.Length == 10 && birthday[4] == '-' && birthday[7] == '-' ? birthday : "2000-01-01";
             Encoding.ASCII.GetBytes(date).CopyTo(data, 0);
 
-            string cc = Ryujinx.Common.Configuration.OpenPakCountry.Normalize(country);
+            string cc = Ryujinx.Common.Configuration.OnlineCountry.Normalize(country);
             if (cc.Length == 2)
             {
                 Encoding.ASCII.GetBytes(cc).CopyTo(data, CountryOffset);

@@ -103,7 +103,7 @@ namespace Ryujinx.Common.Network
                 {
                     OnlineNetworkKind.Rustendo => string.IsNullOrWhiteSpace(_rustendoServer) ? DefaultRustendoServer : _rustendoServer,
                     OnlineNetworkKind.Pando => string.IsNullOrWhiteSpace(_pandoServer) ? DefaultPandoServer : _pandoServer,
-                    _ => OpenPakEndpoint.BaseUrl(),
+                    _ => OnlineEndpoint.BaseUrl(),
                 };
             }
         }
@@ -151,7 +151,7 @@ namespace Ryujinx.Common.Network
 
                 if (kind == OnlineNetworkKind.OpenPak)
                 {
-                    _ = System.Threading.Tasks.Task.Run(Ryujinx.OpenPak.OpenPakBoot.Run);
+                    _ = System.Threading.Tasks.Task.Run(Ryujinx.Online.OnlineBoot.Run);
                 }
 
                 try

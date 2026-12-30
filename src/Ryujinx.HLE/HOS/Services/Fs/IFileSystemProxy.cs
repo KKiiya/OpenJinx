@@ -933,7 +933,7 @@ namespace Ryujinx.HLE.HOS.Services.Fs
                             // [OpenPak] The controller pictures follow the controller of player 1.
                             if (titleId == 0x010000000000081E)
                             {
-                                romfsStorage = OpenPakBranding.ControllerIcons(romfsStorage);
+                                romfsStorage = OpenJinxBranding.ControllerIcons(romfsStorage);
                             }
 
                             using SharedRef<LibHac.Fs.IStorage> sharedStorage = new(romfsStorage);

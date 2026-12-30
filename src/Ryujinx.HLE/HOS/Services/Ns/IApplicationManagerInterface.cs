@@ -169,7 +169,7 @@ namespace Ryujinx.HLE.HOS.Services.Ns
         // [OpenPak, HOME Menu work] The view of the virtual game card loaded to the console: on a
         // game card (bits 6 and 7), the HOME Menu shows the game card's picture by its name.
         private static uint GameCardViewFlags(ulong applicationId) =>
-            applicationId != 0 && applicationId == Ryujinx.HLE.HOS.OpenPakVirtualCards.Inserted && Ryujinx.HLE.HOS.OpenPakVirtualCards.Enabled ? 0xC0u : 0;
+            applicationId != 0 && applicationId == Ryujinx.HLE.HOS.VirtualCards.Inserted && Ryujinx.HLE.HOS.VirtualCards.Enabled ? 0xC0u : 0;
 
         [CommandCmif(2050)] // 6.0.0+
         // GetApplicationRightsOnClient(u32 flags, nn::ncm::ApplicationId, nn::account::Uid) -> (s32 count, buffer<nn::ns::ApplicationRightsOnClient, 6>)
@@ -261,29 +261,29 @@ namespace Ryujinx.HLE.HOS.Services.Ns
 
             // [OpenPak, HOME Menu work] The game cards of the library, as virtual game cards (the
             // option on): the list (4008), one of them loaded to this console (4076).
-            if (vgcCommand == 4008 && Ryujinx.HLE.HOS.OpenPakVirtualCards.Enabled)
+            if (vgcCommand == 4008 && Ryujinx.HLE.HOS.VirtualCards.Enabled)
             {
-                value = Ryujinx.HLE.HOS.OpenPakVirtualCards.Entries();
+                value = Ryujinx.HLE.HOS.VirtualCards.Entries();
             }
 
-            if (vgcCommand == 4076 && Ryujinx.HLE.HOS.OpenPakVirtualCards.Enabled && context.Request.SendBuff.Count > 0)
+            if (vgcCommand == 4076 && Ryujinx.HLE.HOS.VirtualCards.Enabled && context.Request.SendBuff.Count > 0)
             {
                 int count = System.BitConverter.ToInt32(((System.IO.MemoryStream)context.RequestData.BaseStream).GetBuffer(), (int)context.RequestData.BaseStream.Position);
                 Ipc.IpcBuffDesc entries = context.Request.SendBuff[0];
 
-                Ryujinx.HLE.HOS.OpenPakVirtualCards.Load(context.Memory.GetSpan(entries.Position, (int)entries.Size), count);
+                Ryujinx.HLE.HOS.VirtualCards.Load(context.Memory.GetSpan(entries.Position, (int)entries.Size), count);
             }
 
             // the welcome of the page seen (4073, after its last dialog): only once from now on
-            if (vgcCommand == 4073 && !Ryujinx.HLE.HOS.OpenPakVirtualCards.WelcomeSeen)
+            if (vgcCommand == 4073 && !Ryujinx.HLE.HOS.VirtualCards.WelcomeSeen)
             {
-                Ryujinx.HLE.HOS.OpenPakVirtualCards.WelcomeSeen = true;
+                Ryujinx.HLE.HOS.VirtualCards.WelcomeSeen = true;
             }
 
             // the virtual game card ejected from this console (4038)
-            if (vgcCommand == 4038 && Ryujinx.HLE.HOS.OpenPakVirtualCards.Enabled)
+            if (vgcCommand == 4038 && Ryujinx.HLE.HOS.VirtualCards.Enabled)
             {
-                Ryujinx.HLE.HOS.OpenPakVirtualCards.Eject();
+                Ryujinx.HLE.HOS.VirtualCards.Eject();
             }
 
             MakeObject(context, new IAsyncValue(value));

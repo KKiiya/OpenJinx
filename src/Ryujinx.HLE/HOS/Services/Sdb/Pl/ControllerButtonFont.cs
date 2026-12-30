@@ -51,7 +51,7 @@ namespace Ryujinx.HLE.HOS.Services.Sdb.Pl
 
         public static byte[] Apply(byte[] ttf)
         {
-            if (Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Enabled)
+            if (Ryujinx.Common.Configuration.HomeMenuVanilla.Enabled)
             {
                 return ttf;
             }

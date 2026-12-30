@@ -642,7 +642,7 @@ namespace Ryujinx.Ava.Common
                     return false;
                 }
 
-                string bound = Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId;
+                string bound = Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId;
                 if (string.IsNullOrEmpty(bound))
                 {
                     return true;

@@ -112,7 +112,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
             _systemApplets.Clear();
             _application = null;
 
-            Ryujinx.Common.Configuration.OpenPakGames.Playing = Ryujinx.Common.Configuration.OpenPakGames.HomeMenuId;
+            Ryujinx.Common.Configuration.OnlineGames.Playing = Ryujinx.Common.Configuration.OnlineGames.HomeMenuId;
             HomeMenuStatus.Set("");
             HomeMenuStatus.Running = false;
         }
@@ -151,7 +151,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
 
                 if (first)
                 {
-                    OpenPakHomeResolution.HomeInFront(system);
+                    HomeResolution.HomeInFront(system);
                 }
 
                 _systemApplets[pid] = state;
@@ -247,7 +247,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
             // keep seeing the HOME Menu.
             if (!IsSystemProgram(title))
             {
-                Ryujinx.Common.Configuration.OpenPakGames.Playing = title.Id;
+                Ryujinx.Common.Configuration.OnlineGames.Playing = title.Id;
             }
 
             // The initial setup asks to take the console out of its dock and shows the Joy-Con
@@ -261,7 +261,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                 system.ChangeDockedModeState(false);
             }
 
-            OpenPakHomeResolution.GameInFront();
+            HomeResolution.GameInFront();
 
             Thread thread = new(() =>
             {
@@ -287,12 +287,12 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                     }
                     else
                     {
-                        Ryujinx.OpenPak.OpenPakSession.BeginApplication();
+                        Ryujinx.Online.OnlineSession.BeginApplication();
 
                         Ryujinx.HLE.HOS.Services.Olsc.OlscHost.RestoreBeforeLaunch(device, title.Id);
 
                         // its online data up to date first, as from the game list
-                        Ryujinx.Common.Configuration.OpenPakHomeLaunch.Run(title.Id);
+                        Ryujinx.Common.Configuration.HomeLaunch.Run(title.Id);
 
                         started = isXci ? device.Processes.LoadXci(title.Path, title.Id) : device.Processes.LoadNsp(title.Path, title.Id);
                     }
@@ -396,8 +396,8 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
             if (_application == application)
             {
                 _application = null;
-                Ryujinx.Common.Configuration.OpenPakGames.Playing = Ryujinx.Common.Configuration.OpenPakGames.HomeMenuId;
-                OpenPakHomeResolution.HomeInFront(system);
+                Ryujinx.Common.Configuration.OnlineGames.Playing = Ryujinx.Common.Configuration.OnlineGames.HomeMenuId;
+                HomeResolution.HomeInFront(system);
             }
 
             if (application.Pid != 0)

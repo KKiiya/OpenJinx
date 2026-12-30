@@ -53,7 +53,7 @@ namespace Ryujinx.HLE.HOS.Themes
             }
             else
             {
-                foreach ((string name, byte[] file) in SarcArchive.Read(OpenPakBranding.Yaz0Decode(data)).Files)
+                foreach ((string name, byte[] file) in SarcArchive.Read(OpenJinxBranding.Yaz0Decode(data)).Files)
                 {
                     part.Files[name] = file;
                 }

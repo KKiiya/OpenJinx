@@ -36,7 +36,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         private int _openpakPlayersOnline;
 
         /// <summary>
-        /// [OpenPak] Players currently online for this title, pushed by OpenPakOnlineCounts.
+        /// [OpenPak] Players currently online for this title, pushed by OnlineCounts.
         /// </summary>
         [JsonIgnore]
         public int OpenPakPlayersOnline
@@ -91,7 +91,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         private static readonly IBrush PandoNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xA8, 0x55, 0xF7));
 
         [JsonIgnore]
-        public bool ShowActiveNetworkBadge => !OpenPakGames.IsSystemProgram(IdString);
+        public bool ShowActiveNetworkBadge => !OnlineGames.IsSystemProgram(IdString);
 
         [JsonIgnore]
         public string ActiveNetworkName => Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName;
@@ -116,14 +116,14 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         [JsonIgnore]
         public bool HasOpenPakSupport => Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak
             ? (IsOpenPakCompatible || _serviceListing != null)
-            : (Ryujinx.Ava.Common.OpenPakOnlineCounts.IsExternalSupported(IdString) || Ryujinx.Ava.Common.OpenPakOnlineCounts.IsExternalSupported(IdBaseString));
+            : (Ryujinx.Ava.Common.OnlineCounts.IsExternalSupported(IdString) || Ryujinx.Ava.Common.OnlineCounts.IsExternalSupported(IdBaseString));
 
         /// <summary>Every non-system game shows a player-count box once the active network catalogue state is known.</summary>
         [JsonIgnore]
-        public bool ShowOpenPakPlayersCount => !OpenPakGames.IsSystemProgram(IdString) &&
+        public bool ShowOpenPakPlayersCount => !OnlineGames.IsSystemProgram(IdString) &&
             (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak
                 ? (HasOpenPakSupport || IsServiceCatalogLoaded)
-                : (HasOpenPakSupport || Ryujinx.Ava.Common.OpenPakOnlineCounts.ExternalCatalogLoaded));
+                : (HasOpenPakSupport || Ryujinx.Ava.Common.OnlineCounts.ExternalCatalogLoaded));
 
         [JsonIgnore]
         public IBrush OpenPakPlayersBrush => HasOpenPakSupport ? OpenPakOnlineBrush : OpenPakUnsupportedBrush;
@@ -136,16 +136,16 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         public string OpenPakPlayersText => HasOpenPakSupport
             ? LocaleManager.Instance.UpdateAndGetDynamicValue(
                 _openpakPlayersOnline == 1
-                    ? LocaleKeys.Dialog_OpenPak_PlayerOnlineFormat
-                    : LocaleKeys.Dialog_OpenPak_PlayersOnlineFormat,
+                    ? LocaleKeys.Dialog_OpenJinx_PlayerOnlineFormat
+                    : LocaleKeys.Dialog_OpenJinx_PlayersOnlineFormat,
                 _openpakPlayersOnline)
-            : LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NoOnlineSupportYet];
+            : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NoOnlineSupportYet];
 
         /// <summary>[OpenPak] Compact text for cover badges: number when supported, message otherwise.</summary>
         [JsonIgnore]
         public string OpenPakPlayersBoxText => HasOpenPakSupport
             ? _openpakPlayersOnline.ToString()
-            : LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NoOnlineSupportYet];
+            : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NoOnlineSupportYet];
 
         internal void NotifyOpenPakPlayerBadge()
         {
@@ -162,23 +162,23 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         }
 
         // [OpenPak] Friends currently playing THIS game, shown as overlapping round avatars on the
-        // right of the game row (Discord-style). Pushed by OpenPakFriendActivity, capped at 5.
-        private readonly ObservableCollection<OpenPakFriendModel> _friendsInGame = [];
+        // right of the game row (Discord-style). Pushed by FriendActivity, capped at 5.
+        private readonly ObservableCollection<OnlineFriendModel> _friendsInGame = [];
 
         [JsonIgnore]
-        public ObservableCollection<OpenPakFriendModel> FriendsInGame => _friendsInGame;
+        public ObservableCollection<OnlineFriendModel> FriendsInGame => _friendsInGame;
 
         [JsonIgnore]
         public bool HasFriendsInGame => _friendsInGame.Count > 0;
 
         /// <summary>[OpenPak] Replace the friends-in-this-game set (UI thread) and refresh the row.
         /// The ObservableCollection notifies the avatars itself; HasFriendsInGame needs a manual raise.</summary>
-        public void SetFriendsInGame(List<OpenPakFriendModel> friends)
+        public void SetFriendsInGame(List<OnlineFriendModel> friends)
         {
             _friendsInGame.Clear();
             if (friends != null)
             {
-                foreach (OpenPakFriendModel f in friends)
+                foreach (OnlineFriendModel f in friends)
                 {
                     _friendsInGame.Add(f);
                 }
@@ -188,10 +188,10 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         }
 
         // tooltip of the player-count badge, so it never truncates beyond the 5 avatar cap.
-        private readonly ObservableCollection<OpenPakFriendModel> _allFriendsInGame = [];
+        private readonly ObservableCollection<OnlineFriendModel> _allFriendsInGame = [];
 
         [JsonIgnore]
-        public ObservableCollection<OpenPakFriendModel> AllFriendsInGame => _allFriendsInGame;
+        public ObservableCollection<OnlineFriendModel> AllFriendsInGame => _allFriendsInGame;
 
         [JsonIgnore]
         public bool HasAllFriendsInGame => _allFriendsInGame.Count > 0;
@@ -199,15 +199,15 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         [JsonIgnore]
         public string FriendsPlayingCountText =>
             LocaleManager.Instance.UpdateAndGetDynamicValue(
-                LocaleKeys.Dialog_OpenPak_FriendsPlayingFormat, _allFriendsInGame.Count);
+                LocaleKeys.Dialog_OpenJinx_FriendsPlayingFormat, _allFriendsInGame.Count);
 
         /// <summary>[OpenPak] Replace the uncapped friends set (UI thread) and refresh the tooltip.</summary>
-        public void SetAllFriendsInGame(List<OpenPakFriendModel> friends)
+        public void SetAllFriendsInGame(List<OnlineFriendModel> friends)
         {
             _allFriendsInGame.Clear();
             if (friends != null)
             {
-                foreach (OpenPakFriendModel f in friends)
+                foreach (OnlineFriendModel f in friends)
                 {
                     _allFriendsInGame.Add(f);
                 }
@@ -576,11 +576,11 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         // The shared shader caches are made with these versions: they are not offered to another one.
         [JsonIgnore]
         public bool IsOpenPakShaderCacheVersion =>
-            IsOpenPakCompatible && (Ryujinx.Common.OpenPakGameVersion.IsExactly(Version, OpenPakCompatibleVersion)
+            IsOpenPakCompatible && (Ryujinx.Common.OnlineGameVersion.IsExactly(Version, OpenPakCompatibleVersion)
                 || IsCtgpdxVariant || !Ryujinx.Common.ReleaseInformation.IsValid);
 
         private bool IsUnverifiedCtgpdx => IdBaseString == Mk8dxBaseId
-            && Ryujinx.Common.OpenPakGameVersion.IsExactly(Version, CtgpdxVersion) && !IsCtgpdxVariant;
+            && Ryujinx.Common.OnlineGameVersion.IsExactly(Version, CtgpdxVersion) && !IsCtgpdxVariant;
 
         // Splatoon 2 uses schedule byaml; Scarlet and Violet use event BCAT and Legends: Z-A
         // and Sword/Shield use it for OpenPak's Mystery Gifts. Switch Sports refuses online without its
@@ -600,9 +600,9 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         [JsonIgnore]
         public string OpenPakTooltip =>
             IsCtgpdxVariant
-                ? LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_TooltipCtgpdx]
+                ? LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_TooltipCtgpdx]
                 : LocaleManager.Instance.UpdateAndGetDynamicValue(
-                    LocaleKeys.Dialog_OpenPak_TooltipVersionFormat, OpenPakCompatibleVersion);
+                    LocaleKeys.Dialog_OpenJinx_TooltipVersionFormat, OpenPakCompatibleVersion);
 
         // Dormant: the public OpenPak catalogue does not return version requirements.
         // Keep the version badge and its template so it can be enabled if that API gains versions.

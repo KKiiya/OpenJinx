@@ -48,7 +48,7 @@ using Ryujinx.HLE.HOS.Services.Nfc.AmiiboDecryption;
 using Ryujinx.HLE.HOS.Services.Olsc;
 using Ryujinx.HLE.UI;
 using Ryujinx.Input.HLE;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online.Olsc;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;
@@ -292,30 +292,30 @@ namespace Ryujinx.Ava.UI.ViewModels
             });
 
             // [OpenPak, HOME Menu work] The language chosen in the HOME Menu is the one of the emulator.
-            Ryujinx.Common.Configuration.OpenPakSystemSettings.LanguageChanged += language => Dispatcher.UIThread.Post(() =>
+            Ryujinx.Common.Configuration.OpenJinxSystemSettings.LanguageChanged += language => Dispatcher.UIThread.Post(() =>
             {
                 ConfigurationState.Instance.System.Language.Value = (Ryujinx.Ava.Systems.Configuration.System.Language)language;
                 ConfigurationState.Instance.ToFileFormat().SaveConfig(Program.ConfigurationPath);
             });
 
             // [OpenPak, HOME Menu work] The emulator's settings in the HOME Menu's settings.
-            Ryujinx.Ava.Common.OpenPakHomeMenuSettings.Register();
+            Ryujinx.Ava.Common.HomeMenuSettings.Register();
 
             // [OpenPak, HOME Menu work] Region, date and time, time zone: the HOME Menu's are the emulator's.
-            Ryujinx.Common.Configuration.OpenPakSystemSettings.RegionChanged += region => Dispatcher.UIThread.Post(() =>
+            Ryujinx.Common.Configuration.OpenJinxSystemSettings.RegionChanged += region => Dispatcher.UIThread.Post(() =>
             {
                 ConfigurationState.Instance.System.Region.Value = (Ryujinx.Ava.Systems.Configuration.System.Region)region;
                 ConfigurationState.Instance.ToFileFormat().SaveConfig(Program.ConfigurationPath);
             });
 
-            Ryujinx.Common.Configuration.OpenPakSystemSettings.TimeOffsetChanged += offset => Dispatcher.UIThread.Post(() =>
+            Ryujinx.Common.Configuration.OpenJinxSystemSettings.TimeOffsetChanged += offset => Dispatcher.UIThread.Post(() =>
             {
                 ConfigurationState.Instance.System.SystemTimeOffset.Value = offset;
                 ConfigurationState.Instance.System.MatchSystemTime.Value = false;
                 ConfigurationState.Instance.ToFileFormat().SaveConfig(Program.ConfigurationPath);
             });
 
-            Ryujinx.Common.Configuration.OpenPakSystemSettings.AutomaticTimeChanged += enabled => Dispatcher.UIThread.Post(() =>
+            Ryujinx.Common.Configuration.OpenJinxSystemSettings.AutomaticTimeChanged += enabled => Dispatcher.UIThread.Post(() =>
             {
                 ConfigurationState.Instance.System.MatchSystemTime.Value = enabled;
 
@@ -327,7 +327,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 ConfigurationState.Instance.ToFileFormat().SaveConfig(Program.ConfigurationPath);
             });
 
-            Ryujinx.Common.Configuration.OpenPakSystemSettings.TimeZoneChanged += location => Dispatcher.UIThread.Post(() =>
+            Ryujinx.Common.Configuration.OpenJinxSystemSettings.TimeZoneChanged += location => Dispatcher.UIThread.Post(() =>
             {
                 ConfigurationState.Instance.System.TimeZone.Value = location;
                 ConfigurationState.Instance.ToFileFormat().SaveConfig(Program.ConfigurationPath);
@@ -428,14 +428,14 @@ namespace Ryujinx.Ava.UI.ViewModels
 
             // [OpenPak] Start polling the live "N players online" counts now the library exists;
             // the badge next to each supported game reads them.
-            Ryujinx.Ava.Common.OpenPakOnlineCounts.Start(applicationLibrary);
+            Ryujinx.Ava.Common.OnlineCounts.Start(applicationLibrary);
 
             // Additional remote display metadata for titles absent from the built-in table.
-            Ryujinx.Ava.Common.OpenPakServiceCatalog.Start(applicationLibrary, () => !IsGameRunning && WindowState != WindowState.Minimized);
+            Ryujinx.Ava.Common.OnlineServiceCatalog.Start(applicationLibrary, () => !IsGameRunning && WindowState != WindowState.Minimized);
 
             // [OpenPak] And the Discord-style avatars of friends currently playing each game,
             // shown as overlapping round pictures on the right of the game row.
-            Ryujinx.Ava.Common.OpenPakFriendActivity.Start(applicationLibrary);
+            Ryujinx.Ava.Common.FriendActivity.Start(applicationLibrary);
 
             // [OpenPak] Friend requests (and friends starting a game) now surface as in-game toasts
             // and only for events after launch. The old emulator-wide bottom-right request popup is
@@ -2149,19 +2149,19 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
-            if (application.Id != 0x0100000000001000 && !await OpenPakAccountPicker.EnsureChosen())
+            if (application.Id != 0x0100000000001000 && !await AccountPicker.EnsureChosen())
             {
                 return;
             }
 
             if (application.Id != 0x0100000000001000 &&
                 Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak &&
-                Ryujinx.Common.Configuration.OpenPakAccount.IsLinked &&
-                !OpenPakServerOverride.IsCustomServer)
+                Ryujinx.Common.Configuration.OnlineAccount.IsLinked &&
+                !OnlineServerOverride.IsCustomServer)
             {
                 try
                 {
-                    await Task.WhenAny(Ryujinx.Ava.Common.OpenPakApi.GetProfileSyncAsync(), Task.Delay(3000));
+                    await Task.WhenAny(Ryujinx.Ava.Common.OnlineApi.GetProfileSyncAsync(), Task.Delay(3000));
                 }
                 catch
                 {
@@ -2178,11 +2178,11 @@ namespace Ryujinx.Ava.UI.ViewModels
                 if (modsIgnores.Count > 0)
                 {
                     await ContentDialogHelper.CreateInfoDialog(
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ModsBlockedTitle],
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ModsBlockedTitle],
                         LocaleManager.GetFormatted(
-                            LocaleKeys.Dialog_OpenPak_ModsBlockedMessage,
+                            LocaleKeys.Dialog_OpenJinx_ModsBlockedMessage,
                             string.Join("\n", modsIgnores.Select(m => "• " + m))
-                                + "\n\n" + LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ModsBlockedWhere]),
+                                + "\n\n" + LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ModsBlockedWhere]),
                         LocaleManager.Instance[LocaleKeys.InputDialogOk],
                         string.Empty,
                         "OpenPak");
@@ -2200,62 +2200,62 @@ namespace Ryujinx.Ava.UI.ViewModels
             // no service catalog entry can exist for them, so no online check applies.
             bool systemTitle = application.Id is >= 0x0100000000000000 and <= 0x0100000000001FFF;
             Logger.Notice.Print(LogClass.Application, $"[home-menu] LoadApplication reached the online gate, id={application.Id:x16} system={systemTitle} network={Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName}");
-            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak && !application.IsOpenPakCompatible && !OpenPakServerOverride.IsCustomServer && !systemTitle)
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak && !application.IsOpenPakCompatible && !OnlineServerOverride.IsCustomServer && !systemTitle)
             {
-                serviceLaunch = await Ryujinx.Ava.Common.OpenPakServiceCatalog.EvaluateLaunchAsync(application);
+                serviceLaunch = await Ryujinx.Ava.Common.OnlineServiceCatalog.EvaluateLaunchAsync(application);
             }
             bool openPakOnlineTitle = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak && !systemTitle && (application.IsOpenPakCompatible || serviceLaunch.Managed);
-            if (openPakOnlineTitle && OpenPakNetworkWarning.Enabled && !OpenPakNetworkSettingsMatch())
+            if (openPakOnlineTitle && OnlineNetworkWarning.Enabled && !OpenPakNetworkSettingsMatch())
             {
                 UserResult networkChoice = await ContentDialogHelper.CreateDeniableConfirmationDialog(
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NetworkSettingsWarningTitle],
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NetworkSettingsWarningBody],
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineLaunchAnyway],
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NetworkSettingsWarningDontAsk],
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineCancel],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NetworkSettingsWarningTitle],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NetworkSettingsWarningBody],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineLaunchAnyway],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NetworkSettingsWarningDontAsk],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineCancel],
                     "OpenPak");
 
                 if (networkChoice == UserResult.No)
                 {
-                    OpenPakNetworkWarning.Enabled = false;
+                    OnlineNetworkWarning.Enabled = false;
                 }
                 else if (networkChoice != UserResult.Yes)
                 {
                     return;
                 }
             }
-            if ((application.IsOpenPakCompatible || serviceLaunch.Managed) && !OpenPakServerOverride.IsCustomServer)
+            if ((application.IsOpenPakCompatible || serviceLaunch.Managed) && !OnlineServerOverride.IsCustomServer)
             {
                 // it first or a stale "blocked" from a previous launch (or a since-created guest)
                 // would wrongly keep online off.
-                Ryujinx.Common.Configuration.OpenPakAccount.OnlineBlocked = false;
+                Ryujinx.Common.Configuration.OnlineAccount.OnlineBlocked = false;
 
                 // First online launch: await one poll so we don't FAIL CLOSED against an
                 // up-and-running server just because we hadn't asked it yet.
-                if (!Ryujinx.Ava.Common.OpenPakBeta.HasPolled)
+                if (!Ryujinx.Ava.Common.OnlineGate.HasPolled)
                 {
-                    await Ryujinx.Ava.Common.OpenPakBeta.RefreshAsync();
+                    await Ryujinx.Ava.Common.OnlineGate.RefreshAsync();
                 }
 
-                Ryujinx.Ava.Common.OpenPakBeta.BlockReason remote = Ryujinx.Ava.Common.OpenPakBeta.Evaluate();
+                Ryujinx.Ava.Common.OnlineGate.BlockReason remote = Ryujinx.Ava.Common.OnlineGate.Evaluate();
                 bool versionBad = application.IsOpenPakCompatible
                     ? !application.IsOpenPakVersionOk : serviceLaunch.VersionMismatch;
                 bool requirementsBad = !application.IsOpenPakCompatible && !serviceLaunch.OnlineAllowed;
 
                 Ryujinx.Ava.Common.ServiceLaunchPolicy.UpdateOnlineBlock(
-                    remote != Ryujinx.Ava.Common.OpenPakBeta.BlockReason.None, versionBad, serviceLaunch);
+                    remote != Ryujinx.Ava.Common.OnlineGate.BlockReason.None, versionBad, serviceLaunch);
 
                 // Refresh the remote config for the NEXT launch (a flipped kill-switch applies then).
-                _ = Ryujinx.Ava.Common.OpenPakBeta.RefreshAsync();
+                _ = Ryujinx.Ava.Common.OnlineGate.RefreshAsync();
 
-                if (remote != Ryujinx.Ava.Common.OpenPakBeta.BlockReason.None)
+                if (remote != Ryujinx.Ava.Common.OnlineGate.BlockReason.None)
                 {
                     // Hard remote block (kill-switch / update required / servers unreachable):
                     // online can't work at all. State it plainly (Nintendo-style) and let the
                     // player continue offline.
                     await ContentDialogHelper.CreateInfoDialog(
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineUnavailableTitle],
-                        Ryujinx.Ava.Common.OpenPakBeta.Message(remote),
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineUnavailableTitle],
+                        Ryujinx.Ava.Common.OnlineGate.Message(remote),
                         LocaleManager.Instance[LocaleKeys.InputDialogOk],
                         string.Empty,
                         "OpenPak");
@@ -2267,7 +2267,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                     if (versionBad)
                     {
                         problems.Add("• " + LocaleManager.GetFormatted(
-                            LocaleKeys.Dialog_OpenPak_OnlineProblemVersion,
+                            LocaleKeys.Dialog_OpenJinx_OnlineProblemVersion,
                             application.Version, application.IsOpenPakCompatible ? application.OpenPakCompatibleVersion : serviceLaunch.RequiredVersions));
                     }
 
@@ -2276,19 +2276,19 @@ namespace Ryujinx.Ava.UI.ViewModels
                         problems.Add("• " + serviceLaunch.Message);
                     }
 
-                    if (!Ryujinx.Common.Configuration.OpenPakAccount.IsLinked)
+                    if (!Ryujinx.Common.Configuration.OnlineAccount.IsLinked)
                     {
-                        problems.Add("• " + LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineProblemNoProfile]);
+                        problems.Add("• " + LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineProblemNoProfile]);
                     }
 
                     if (problems.Count > 0)
                     {
                         UserResult onlineChoice = await ContentDialogHelper.CreateConfirmationDialog(
-                            LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineWontWorkTitle],
-                            LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineWontWorkBody] +
+                            LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineWontWorkTitle],
+                            LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineWontWorkBody] +
                             "\n\n" + string.Join("\n\n", problems),
-                            LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineLaunchAnyway],
-                            LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineCancel],
+                            LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineLaunchAnyway],
+                            LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineCancel],
                             "OpenPak");
 
                         // Cancel -> abort so the user can create a profile / install the right
@@ -2307,39 +2307,39 @@ namespace Ryujinx.Ava.UI.ViewModels
             // schedule existed locally and never re-checked, so players kept an outdated rotation and
             // hit "communication errors" against players on the current one. Now we compare the local
             // schedule's hash to the server's and force a silent refresh when they differ.
-            if (application.Id != 0 && !Ryujinx.Common.Configuration.OpenPakGames.IsSystemProgram(application.IdString))
+            if (application.Id != 0 && !Ryujinx.Common.Configuration.OnlineGames.IsSystemProgram(application.IdString))
             {
-                await Ryujinx.Ava.Common.OpenPakByamlSync.EnsureUpToDateAsync(application);
+                await Ryujinx.Ava.Common.OnlineByamlSync.EnsureUpToDateAsync(application);
             }
 
             // right version AND is linked (same gate as above), and hasn't said "don't ask
             // again". On accept, a progress dialog downloads + installs it into the title's
             // local cache folder so the game stutters far less from the first match.
-            if (application.IsOpenPakShaderCacheVersion && Ryujinx.Common.Configuration.OpenPakAccount.IsLinked
-                && !Ryujinx.Ava.Common.OpenPakCacheSync.IsSkipped(application.IdString))
+            if (application.IsOpenPakShaderCacheVersion && Ryujinx.Common.Configuration.OnlineAccount.IsLinked
+                && !Ryujinx.Ava.Common.OnlineCacheSync.IsSkipped(application.IdString))
             {
-                long shaderSize = await Ryujinx.Ava.Common.OpenPakCacheSync.ShaderAvailableAsync(application);
+                long shaderSize = await Ryujinx.Ava.Common.OnlineCacheSync.ShaderAvailableAsync(application);
                 if (shaderSize > 0)
                 {
                     string sizeStr = $"{shaderSize / (1024.0 * 1024.0):0.#} Mo";
-                    string installPath = Ryujinx.Ava.Common.OpenPakCacheSync.ShaderInstallPath(application);
+                    string installPath = Ryujinx.Ava.Common.OnlineCacheSync.ShaderInstallPath(application);
 
                     UserResult choice = await ContentDialogHelper.CreateDeniableConfirmationDialog(
-                        LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenPak_ShaderCacheAvailableFormat, application.Name, sizeStr),
-                        LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenPak_ShaderCacheDescription, installPath),
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ByamlDownloadButtonYes],
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ByamlDownloadButtonNo],
-                        LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ByamlDownloadButtonDontAsk],
+                        LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenJinx_ShaderCacheAvailableFormat, application.Name, sizeStr),
+                        LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenJinx_ShaderCacheDescription, installPath),
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ByamlDownloadButtonYes],
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ByamlDownloadButtonNo],
+                        LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ByamlDownloadButtonDontAsk],
                         "OpenPak");
 
                     if (choice == UserResult.Yes)
                     {
-                        string installed = await Ryujinx.Ava.Common.OpenPakCacheSync.DownloadAndInstallShaderAsync(application);
+                        string installed = await Ryujinx.Ava.Common.OnlineCacheSync.DownloadAndInstallShaderAsync(application);
                         if (installed != null)
                         {
                             await ContentDialogHelper.CreateInfoDialog(
-                                LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ShaderCacheInstalledTitle],
-                                LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenPak_ShaderCacheInstalledMessage, installed),
+                                LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ShaderCacheInstalledTitle],
+                                LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenJinx_ShaderCacheInstalledMessage, installed),
                                 LocaleManager.Instance[LocaleKeys.InputDialogOk],
                                 string.Empty,
                                 "OpenPak");
@@ -2347,7 +2347,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                     }
                     else if (choice == UserResult.Cancel) // "Don't ask again"
                     {
-                        Ryujinx.Ava.Common.OpenPakCacheSync.MarkSkipped(application.IdString);
+                        Ryujinx.Ava.Common.OnlineCacheSync.MarkSkipped(application.IdString);
                     }
                 }
             }
@@ -2386,7 +2386,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 AppHost.DisposeContext();
                 AppHost = null;
 
-                await Ryujinx.Ava.Common.OpenPakHistorySync.PushAsync("load-cancel");
+                await Ryujinx.Ava.Common.HistorySync.PushAsync("load-cancel");
                 return;
             }
             finally
@@ -2480,7 +2480,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             // AppHost.Dispose already wrote this session's play time to the title's metadata, so the
             // push includes it. Fire-and-forget: the UI returns to the game list either way. The
             // window-close path (Alt+F4) is handled separately in MainWindow.OnClosing, which awaits it.
-            _ = Ryujinx.Ava.Common.OpenPakHistorySync.PushAsync("game-exit");
+            _ = Ryujinx.Ava.Common.HistorySync.PushAsync("game-exit");
 
             Dispatcher.UIThread.InvokeAsync(async () =>
             {
@@ -2518,9 +2518,9 @@ namespace Ryujinx.Ava.UI.ViewModels
         /// </summary>
         public async void OpenOpenPakFriends()
         {
-            if (await OpenPakAccountPicker.EnsureChosen())
+            if (await AccountPicker.EnsureChosen())
             {
-                OpenPakFriendsWindow.Open();
+                FriendsWindow.Open();
             }
         }
 
@@ -3107,8 +3107,8 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
-            if (!Ryujinx.Common.Configuration.OpenPakAccount.IsLinked ||
-                Ryujinx.Common.Configuration.OpenPakServerOverride.IsCustomServer)
+            if (!Ryujinx.Common.Configuration.OnlineAccount.IsLinked ||
+                Ryujinx.Common.Configuration.OnlineServerOverride.IsCustomServer)
             {
                 await ContentDialogHelper.CreateInfoDialog(
                     title,
@@ -3117,7 +3117,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
-            string uid = Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId;
+            string uid = Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId;
             if (string.IsNullOrEmpty(uid))
             {
                 uid = viewModel.AccountManager?.LastOpenedUser?.UserId.ToString() ?? string.Empty;
@@ -3128,7 +3128,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 UserResult choice = await ContentDialogHelper.CreateConfirmationDialog(
                     title,
                     $"Replace the local save of {app.Name} with the latest cloud save from your OpenPak account?",
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_CloudSaveDownloadBtn],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_CloudSaveDownloadBtn],
                     LocaleManager.Instance[LocaleKeys.Cancel],
                     title);
                 if (choice != UserResult.Yes)
@@ -3262,7 +3262,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 UserResult choice = await ContentDialogHelper.CreateConfirmationDialog(
                     title,
                     $"Replace the local save of {app.Name} with the latest cloud save from your Rustendo account?",
-                    LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_CloudSaveDownloadBtn],
+                    LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_CloudSaveDownloadBtn],
                     LocaleManager.Instance[LocaleKeys.Cancel],
                     title);
                 if (choice != UserResult.Yes)
@@ -3409,15 +3409,15 @@ namespace Ryujinx.Ava.UI.ViewModels
                 async viewModel =>
                 {
                     ApplicationData app = viewModel.SelectedApplication;
-                    bool ok = await Ryujinx.Ava.Common.OpenPakByamlSync.DownloadAndInstallAsync(app);
+                    bool ok = await Ryujinx.Ava.Common.OnlineByamlSync.DownloadAndInstallAsync(app);
                     await ContentDialogHelper.CreateInfoDialog(
                         LocaleManager.Instance[ok
-                            ? LocaleKeys.Dialog_OpenPak_ByamlScheduleInstalledTitle
-                            : LocaleKeys.Dialog_OpenPak_ByamlScheduleDownloadFailedTitle],
+                            ? LocaleKeys.Dialog_OpenJinx_ByamlScheduleInstalledTitle
+                            : LocaleKeys.Dialog_OpenJinx_ByamlScheduleDownloadFailedTitle],
                         ok
                             ? LocaleManager.Instance.UpdateAndGetDynamicValue(
-                                LocaleKeys.Dialog_OpenPak_ByamlScheduleReinstalledFormat, app.Name)
-                            : LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ByamlScheduleDownloadFailedMessage],
+                                LocaleKeys.Dialog_OpenJinx_ByamlScheduleReinstalledFormat, app.Name)
+                            : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ByamlScheduleDownloadFailedMessage],
                         LocaleManager.Instance[LocaleKeys.InputDialogOk], string.Empty, "OpenPak");
                 });
 

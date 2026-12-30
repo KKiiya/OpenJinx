@@ -341,9 +341,9 @@ namespace Ryujinx.HLE.HOS.Themes
             }
 
             _menuPack = _packs[entry];
-            _menuParts = OpenPakThemes.PartsOf(_menuPack);
+            _menuParts = CustomThemes.PartsOf(_menuPack);
 
-            HashSet<string> off = _menuPack == OpenPakThemes.Chosen ? OpenPakThemes.ExcludedTargets : [];
+            HashSet<string> off = _menuPack == CustomThemes.Chosen ? CustomThemes.ExcludedTargets : [];
 
             _menuOn = _menuParts.Select(p => !off.Contains(p.Target)).ToArray();
             _confirm = -1;
@@ -386,12 +386,12 @@ namespace Ryujinx.HLE.HOS.Themes
 
                 if (_menuOn.Any(on => on))
                 {
-                    OpenPakThemes.SetChoice(pack, off);
+                    CustomThemes.SetChoice(pack, off);
                     Logger.Info?.Print(LogClass.ServiceSet, $"[theme] HOME Menu theme: {pack} (pages left out: {string.Join(", ", off)}), the HOME Menu starts again");
                 }
                 else
                 {
-                    OpenPakThemes.Chosen = null;
+                    CustomThemes.Chosen = null;
                     Logger.Info?.Print(LogClass.ServiceSet, "[theme] HOME Menu theme: no page kept, the system's, the HOME Menu starts again");
                 }
 
@@ -431,13 +431,13 @@ namespace Ryujinx.HLE.HOS.Themes
                 bool all = part == DeleteAllRow || _menuOn.All(on => !on);
                 List<string> files = _menuParts.Where((p, i) => all || !_menuOn[i]).Select(p => p.File).ToList();
                 string pack = _menuPack;
-                bool inUse = pack == OpenPakThemes.Current;
+                bool inUse = pack == CustomThemes.Current;
 
-                OpenPakThemes.Delete(pack, files);
+                CustomThemes.Delete(pack, files);
 
                 Logger.Info?.Print(LogClass.ServiceSet, $"[theme] {pack}: {files.Count} page(s) deleted");
 
-                _menuParts = OpenPakThemes.PartsOf(pack);
+                _menuParts = CustomThemes.PartsOf(pack);
 
                 if (all || _menuParts.Count == 0)
                 {
@@ -445,7 +445,7 @@ namespace Ryujinx.HLE.HOS.Themes
 
                     if (inUse)
                     {
-                        OpenPakThemes.Chosen = null;
+                        CustomThemes.Chosen = null;
                         HomeMenuStatus.RequestPower(true);
 
                         return;
@@ -497,7 +497,7 @@ namespace Ryujinx.HLE.HOS.Themes
         internal static void Apply(KProcess process, ulong baseAddress)
         {
             // [OpenPak] the HOME Menu as the console has it: no themes page, no added section
-            if (Ryujinx.Common.Configuration.OpenPakHomeMenuVanilla.Enabled)
+            if (Ryujinx.Common.Configuration.HomeMenuVanilla.Enabled)
             {
                 return;
             }
@@ -553,7 +553,7 @@ namespace Ryujinx.HLE.HOS.Themes
             }
 
             // [OpenPak, HOME Menu work] The virtual game cards page's welcome, seen already.
-            process.CpuMemory.Write(baseAddress + Cave + CodeSize + VgcWelcomeSeenAt, (byte)(OpenPakVirtualCards.WelcomeSeen ? 1 : 0));
+            process.CpuMemory.Write(baseAddress + Cave + CodeSize + VgcWelcomeSeenAt, (byte)(VirtualCards.WelcomeSeen ? 1 : 0));
 
             // The page's own code, changed to know the added entries (Qlaunch/build.py).
             byte[] patches = Ryujinx.Common.EmbeddedResources.Read("Ryujinx.HLE/HOS/Themes/Qlaunch/theme_page.patches");
@@ -642,12 +642,12 @@ namespace Ryujinx.HLE.HOS.Themes
 
             string theme = picked < 0 ? null : _packs[picked];
 
-            if (theme == OpenPakThemes.Current)
+            if (theme == CustomThemes.Current)
             {
                 return false;
             }
 
-            OpenPakThemes.Chosen = theme;
+            CustomThemes.Chosen = theme;
 
             Logger.Info?.Print(LogClass.ServiceSet, $"[theme] HOME Menu theme: {theme ?? "the system's"}, the HOME Menu starts again");
 
@@ -762,7 +762,7 @@ namespace Ryujinx.HLE.HOS.Themes
         // The data page: what the code reads (see theme_page.s).
         private static void WriteData(byte[] data)
         {
-            List<string> packs = OpenPakThemes.Packs();
+            List<string> packs = CustomThemes.Packs();
 
             _packs = packs;
 
@@ -783,7 +783,7 @@ namespace Ryujinx.HLE.HOS.Themes
             int count = Math.Min(packs.Count, MaxEntries);
 
             BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(0), count);
-            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(4), packs.IndexOf(OpenPakThemes.Current ?? "") is int chosen and < MaxEntries ? chosen : -1);
+            BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(4), packs.IndexOf(CustomThemes.Current ?? "") is int chosen and < MaxEntries ? chosen : -1);
             BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(0x30), -2); // nothing picked yet
             BinaryPrimitives.WriteInt32LittleEndian(data.AsSpan(0x3E4), EntriesToMake(count));
             Encoding.ASCII.GetBytes(RefreshSignal).CopyTo(data.AsSpan(0x3F0));
@@ -797,7 +797,7 @@ namespace Ryujinx.HLE.HOS.Themes
 
                 name.AsSpan(0, Math.Min(name.Length, 0xFE)).CopyTo(data.AsSpan(0x400 + 0x100 * i));
 
-                byte[] picture = OpenPakThemes.Picture(packs[i]);
+                byte[] picture = CustomThemes.Picture(packs[i]);
 
                 _pictures[i] ??= new byte[PictureSize];
 
@@ -878,7 +878,7 @@ namespace Ryujinx.HLE.HOS.Themes
 
                     if (i < _menuParts.Count)
                     {
-                        byte[] thumb = OpenPakThemes.PartThumbnail(_menuParts[i].File);
+                        byte[] thumb = CustomThemes.PartThumbnail(_menuParts[i].File);
 
                         if (thumb != null && thumb.Length <= PictureSize)
                         {

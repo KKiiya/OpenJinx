@@ -73,7 +73,7 @@ namespace Ryujinx.Ava.UI.ViewModels
         private static void LoadOpenPakCatalogTitles()
         {
             HashSet<string> titles = new(StringComparer.OrdinalIgnoreCase);
-            foreach (KeyValuePair<string, Ryujinx.Ava.Common.ServiceListing> listing in Ryujinx.Ava.Common.OpenPakServiceCatalog.SnapshotListings())
+            foreach (KeyValuePair<string, Ryujinx.Ava.Common.ServiceListing> listing in Ryujinx.Ava.Common.OnlineServiceCatalog.SnapshotListings())
             {
                 if (listing.Value?.Enabled == true)
                     titles.Add(listing.Key);

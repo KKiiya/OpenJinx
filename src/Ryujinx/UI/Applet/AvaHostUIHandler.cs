@@ -245,20 +245,20 @@ namespace Ryujinx.Ava.UI.Applet
             {
                 string openpakMessage = null;
 
-                Ryujinx.Ava.Common.OpenPakBeta.BlockReason remote = Ryujinx.Ava.Common.OpenPakBeta.Evaluate();
-                if (remote != Ryujinx.Ava.Common.OpenPakBeta.BlockReason.None)
+                Ryujinx.Ava.Common.OnlineGate.BlockReason remote = Ryujinx.Ava.Common.OnlineGate.Evaluate();
+                if (remote != Ryujinx.Ava.Common.OnlineGate.BlockReason.None)
                 {
                     // Remote kill-switch / forced update / servers unreachable.
-                    openpakMessage = Ryujinx.Ava.Common.OpenPakBeta.Message(remote);
+                    openpakMessage = Ryujinx.Ava.Common.OnlineGate.Message(remote);
                 }
-                else if (Ryujinx.Common.Configuration.OpenPakAccount.OnlineBlocked)
+                else if (Ryujinx.Common.Configuration.OnlineAccount.OnlineBlocked)
                 {
                     // This title is on a version the server doesn't support.
-                    openpakMessage = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineVersionIncompatibleBody];
+                    openpakMessage = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineVersionIncompatibleBody];
                 }
-                else if (!Ryujinx.Common.Configuration.OpenPakAccount.IsLinked)
+                else if (!Ryujinx.Common.Configuration.OnlineAccount.IsLinked)
                 {
-                    openpakMessage = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineProblemNoProfile];
+                    openpakMessage = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineProblemNoProfile];
                 }
                 else
                 {
@@ -267,26 +267,26 @@ namespace Ryujinx.Ava.UI.Applet
                     // "servers unreachable" for every gate told players a maintenance lie: an
                     // unverified email or an unlinked Discord looked like our outage, and the
                     // player had no way to know what to fix.
-                    (Ryujinx.Ava.Common.OpenPakApi.OnlineRefusalState state, string reason) =
-                        Ryujinx.Ava.Common.OpenPakApi.GetOnlineRefusalAsync().GetAwaiter().GetResult();
+                    (Ryujinx.Ava.Common.OnlineApi.OnlineRefusalState state, string reason) =
+                        Ryujinx.Ava.Common.OnlineApi.GetOnlineRefusalAsync().GetAwaiter().GetResult();
 
                     switch (state)
                     {
-                        case Ryujinx.Ava.Common.OpenPakApi.OnlineRefusalState.Blocked:
+                        case Ryujinx.Ava.Common.OnlineApi.OnlineRefusalState.Blocked:
                             openpakMessage = LocaleManager.Instance[reason switch
                             {
-                                "unverified"       => LocaleKeys.Dialog_OpenPak_OnlineRefusedUnverified,
-                                "discord_unlinked" => LocaleKeys.Dialog_OpenPak_OnlineRefusedDiscordUnlinked,
-                                "elsewhere"        => LocaleKeys.Dialog_OpenPak_OnlineRefusedElsewhere,
-                                "disabled"         => LocaleKeys.Dialog_OpenPak_OnlineRefusedDisabled,
+                                "unverified"       => LocaleKeys.Dialog_OpenJinx_OnlineRefusedUnverified,
+                                "discord_unlinked" => LocaleKeys.Dialog_OpenJinx_OnlineRefusedDiscordUnlinked,
+                                "elsewhere"        => LocaleKeys.Dialog_OpenJinx_OnlineRefusedElsewhere,
+                                "disabled"         => LocaleKeys.Dialog_OpenJinx_OnlineRefusedDisabled,
                                 // A gate we have no wording for yet: still own it as our refusal
                                 // rather than dressing it up as an outage.
-                                _                  => LocaleKeys.Dialog_OpenPak_OnlineRefusedUnknown,
+                                _                  => LocaleKeys.Dialog_OpenJinx_OnlineRefusedUnknown,
                             }];
                             break;
 
-                        case Ryujinx.Ava.Common.OpenPakApi.OnlineRefusalState.Unreachable:
-                            openpakMessage = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineServersUnreachable];
+                        case Ryujinx.Ava.Common.OnlineApi.OnlineRefusalState.Unreachable:
+                            openpakMessage = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineServersUnreachable];
                             break;
 
                         // NotBlocked: nothing on our side is refusing this account, so this is a
@@ -297,7 +297,7 @@ namespace Ryujinx.Ava.UI.Applet
 
                 if (openpakMessage != null)
                 {
-                    title = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OnlineUnavailableTitle];
+                    title = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OnlineUnavailableTitle];
                     message = "\n" + openpakMessage;
                 }
             }

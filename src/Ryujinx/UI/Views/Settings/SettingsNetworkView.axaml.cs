@@ -18,10 +18,10 @@ namespace Ryujinx.Ava.UI.Views.Settings
             _random = new Random();
             InitializeComponent();
 
-            ServerOverrideToggle.IsChecked = OpenPakServerOverride.Enabled;
-            ServerIpBox.Text = OpenPakServerOverride.ServerIpText;
-            NatIpBox.Text = OpenPakServerOverride.NatIpText;
-            OverrideFields.IsEnabled = OpenPakServerOverride.Enabled;
+            ServerOverrideToggle.IsChecked = OnlineServerOverride.Enabled;
+            ServerIpBox.Text = OnlineServerOverride.ServerIpText;
+            NatIpBox.Text = OnlineServerOverride.NatIpText;
+            OverrideFields.IsEnabled = OnlineServerOverride.Enabled;
             ServerOverrideToggle.IsCheckedChanged += (_, _) =>
                 OverrideFields.IsEnabled = ServerOverrideToggle.IsChecked == true;
             SaveOverrideButton.Click += (_, _) => SaveOverride();
@@ -54,27 +54,27 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             if (actif && !IPAddress.TryParse(serveur, out _))
             {
-                ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OverrideBadIp], false);
+                ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OverrideBadIp], false);
 
                 return;
             }
 
             if (actif && !IPAddress.TryParse(nat, out _))
             {
-                ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OverrideNatRequired], false);
+                ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OverrideNatRequired], false);
 
                 return;
             }
 
             if (actif && nat == serveur)
             {
-                ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OverrideSameIp], false);
+                ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OverrideSameIp], false);
 
                 return;
             }
 
-            OpenPakServerOverride.Save(actif, serveur, nat);
-            ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_OverrideSaved], true);
+            OnlineServerOverride.Save(actif, serveur, nat);
+            ShowOverrideStatus(LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_OverrideSaved], true);
         }
 
         private void ShowOverrideStatus(string texte, bool ok)

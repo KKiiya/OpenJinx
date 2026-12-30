@@ -874,8 +874,8 @@ namespace Ryujinx.Common.Network
                 return null;
             }
 
-            if (programId == 0 && !string.IsNullOrEmpty(OpenPakFriends.CurrentTitleId) &&
-                ulong.TryParse(OpenPakFriends.CurrentTitleId, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong activeTid))
+            if (programId == 0 && !string.IsNullOrEmpty(OnlineFriends.CurrentTitleId) &&
+                ulong.TryParse(OnlineFriends.CurrentTitleId, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong activeTid))
             {
                 programId = activeTid;
             }

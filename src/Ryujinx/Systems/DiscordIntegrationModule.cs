@@ -70,11 +70,11 @@ namespace Ryujinx.Ava.Systems
             HorizonStatic.PlayReport += HandlePlayReport;
             PlayReports.Initialize();
 
-            OpenPakDiscordPresence.Changed += OnPresenceChanged;
+            DiscordPresence.Changed += OnPresenceChanged;
 
-            OpenPakCourseWatcher.Changed += OnPresenceChanged;
+            CourseWatcher.Changed += OnPresenceChanged;
             Ryujinx.HLE.HOS.HomeMenuStatus.Changed += OnPresenceChanged;
-            OpenPakActivity.Changed += OnPresenceChanged;
+            OnlineActivity.Changed += OnPresenceChanged;
         }
 
         /// <summary>[OpenPak] The HOME Menu is not a game: it gets its own wording.</summary>
@@ -91,7 +91,7 @@ namespace Ryujinx.Ava.Systems
             string game when game.StartsWith("Application:", StringComparison.Ordinal) => "Playing " + game["Application:".Length..],
             "Homebrew:hbmenu" => "Browsing the homebrew menu",
             string homebrew when homebrew.StartsWith("Homebrew:", StringComparison.Ordinal) => "Running " + homebrew["Homebrew:".Length..] + " (homebrew)",
-            "MyPage" => OpenPakActivity.Detail switch
+            "MyPage" => OnlineActivity.Detail switch
             {
                 string friend when friend.StartsWith("Friend:", StringComparison.Ordinal) => "Looking at " + friend["Friend:".Length..] + "'s page",
                 "FriendList" => "Browsing the friend list",
@@ -101,8 +101,8 @@ namespace Ryujinx.Ava.Systems
             "Settings" => "In System Settings",
             "Starter" => "Setting up the console",
             "Error" => "Reading an error message",
-            "" when OpenPakActivity.Detail == "NewsArticle" => "Reading OpenPak News",
-            "" when OpenPakActivity.Detail == "News" => "Browsing OpenPak News",
+            "" when OnlineActivity.Detail == "NewsArticle" => "Reading OpenPak News",
+            "" when OnlineActivity.Detail == "News" => "Browsing OpenPak News",
             "PhotoViewer" => "Browsing the album",
             "Controller" => "Setting up controllers",
             "SoftwareKeyboard" => "Typing",
@@ -158,12 +158,12 @@ namespace Ryujinx.Ava.Systems
                 return ApplicationId;
             }
 
-            if (OpenPakServerOverride.IsCustomServer)
+            if (OnlineServerOverride.IsCustomServer)
             {
                 return ApplicationId;
             }
 
-            return OpenPakIcons.IsCompatible(titleId) ? OpenPakApplicationId : ApplicationId;
+            return OpenJinxIcons.IsCompatible(titleId) ? OpenPakApplicationId : ApplicationId;
         }
 
         /// <summary>
@@ -182,7 +182,7 @@ namespace Ryujinx.Ava.Systems
                 pipe: -1,
                 logger: new DiscordRPC.Logging.NullLogger(),
                 autoEvents: true,
-                client: new OpenPakNamedPipeClient());
+                client: new OpenJinxNamedPipeClient());
 
             _discordClient.OnPresenceUpdate += (_, e) =>
             {
@@ -217,22 +217,22 @@ namespace Ryujinx.Ava.Systems
                     OpenClient(GetAppIdFor(_currentTitleId));
                 }
 
-                if (OpenPakIcons.IsCompatible(_currentTitleId))
+                if (OpenJinxIcons.IsCompatible(_currentTitleId))
                 {
-                    OpenPakDiscordPresence.Start();
+                    DiscordPresence.Start();
                 }
                 else
                 {
-                    OpenPakDiscordPresence.Stop();
+                    DiscordPresence.Stop();
                 }
 
                 if (IsMarioKart(_currentTitleId))
                 {
-                    OpenPakCourseWatcher.Start();
+                    CourseWatcher.Start();
                 }
                 else
                 {
-                    OpenPakCourseWatcher.Stop();
+                    CourseWatcher.Stop();
                 }
 
                 SwitchToPlayingState(
@@ -243,8 +243,8 @@ namespace Ryujinx.Ava.Systems
             else
             {
                 _currentTitleId = "";
-                OpenPakDiscordPresence.Stop();
-                OpenPakCourseWatcher.Stop();
+                DiscordPresence.Stop();
+                CourseWatcher.Stop();
 
                 if (_discordClient is not null)
                 {
@@ -263,10 +263,10 @@ namespace Ryujinx.Ava.Systems
             string tid = procRes.ProgramIdText;
 
             bool onOpenPak = !string.IsNullOrEmpty(OpenPakApplicationId) && _clientAppId == OpenPakApplicationId;
-            string largeImage = onOpenPak ? OpenPakIcons.GameUrl(tid) : "";
+            string largeImage = onOpenPak ? OpenJinxIcons.GameUrl(tid) : "";
             if (string.IsNullOrEmpty(largeImage))
             {
-                largeImage = onOpenPak ? OpenPakIcons.NetworkUrl() : TitleIDs.GetDiscordGameAsset(tid);
+                largeImage = onOpenPak ? OpenJinxIcons.NetworkUrl() : TitleIDs.GetDiscordGameAsset(tid);
             }
 
             RichPresence presence = new()
@@ -275,7 +275,7 @@ namespace Ryujinx.Ava.Systems
                 {
                     LargeImageKey = largeImage,
                     LargeImageText = TruncateToByteLength($"{appMeta.Title} (v{procRes.DisplayVersion})"),
-                    SmallImageKey = onOpenPak ? OpenPakIcons.NetworkUrl() : "ryujinx",
+                    SmallImageKey = onOpenPak ? OpenJinxIcons.NetworkUrl() : "ryujinx",
                     SmallImageText = TruncateToByteLength(
                         onOpenPak ? $"OpenPak · {_description}" : _description),
                 },
@@ -289,12 +289,12 @@ namespace Ryujinx.Ava.Systems
                 presence.Assets.LargeImageText = "Nintendo Switch HOME Menu";
 
                 // On the menu, the big picture is the player's own (their OpenPak profile picture).
-                if (onOpenPak && OpenPakAccount.Pid != 0)
+                if (onOpenPak && OnlineAccount.Pid != 0)
                 {
-                    presence.Assets.LargeImageKey = OpenPakIcons.NetworkUrl();
+                    presence.Assets.LargeImageKey = OpenJinxIcons.NetworkUrl();
                     presence.Assets.LargeImageText = TruncateToByteLength(
-                        string.IsNullOrEmpty(OpenPakAccount.Username) ? "Nintendo Switch HOME Menu" : OpenPakAccount.Username);
-                    presence.Assets.SmallImageKey = OpenPakIcons.GameUrl(tid) is { Length: > 0 } menu ? menu : OpenPakIcons.NetworkUrl();
+                        string.IsNullOrEmpty(OnlineAccount.Username) ? "Nintendo Switch HOME Menu" : OnlineAccount.Username);
+                    presence.Assets.SmallImageKey = OpenJinxIcons.GameUrl(tid) is { Length: > 0 } menu ? menu : OpenJinxIcons.NetworkUrl();
                     presence.Assets.SmallImageText = "HOME Menu";
                 }
             }
@@ -319,7 +319,7 @@ namespace Ryujinx.Ava.Systems
         /// </summary>
         private static void ApplyOpenPakPresence(RichPresence presence)
         {
-            OpenPakDiscordPresence.LobbyState lobby = OpenPakDiscordPresence.Current;
+            DiscordPresence.LobbyState lobby = DiscordPresence.Current;
 
             string lobbyState = "";
 
@@ -344,7 +344,7 @@ namespace Ryujinx.Ava.Systems
                 presence.Party = null;
             }
 
-            string course = OpenPakMk8Courses.GetDisplayName(OpenPakCourseWatcher.Current);
+            string course = Mk8Courses.GetDisplayName(CourseWatcher.Current);
 
             string stateLine = string.Join(" · ",
                 new[] { lobbyState, course, _gameState }.Where(m => !string.IsNullOrEmpty(m)));

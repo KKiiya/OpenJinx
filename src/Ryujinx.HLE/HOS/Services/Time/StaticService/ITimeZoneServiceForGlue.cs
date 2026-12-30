@@ -46,7 +46,7 @@ namespace Ryujinx.HLE.HOS.Services.Time.StaticService
             // [OpenPak, HOME Menu work] The time zone chosen in the HOME Menu: the emulator's.
             if (result == ResultCode.Success)
             {
-                Ryujinx.Common.Configuration.OpenPakSystemSettings.SetTimeZone(locationName);
+                Ryujinx.Common.Configuration.OpenJinxSystemSettings.SetTimeZone(locationName);
             }
 
             return result;

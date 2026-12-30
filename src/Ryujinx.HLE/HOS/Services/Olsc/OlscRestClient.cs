@@ -1,6 +1,6 @@
 using Ryujinx.Common.Logging;
-using Ryujinx.OpenPak;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,14 +22,14 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
 
         public ulong NetworkServiceAccountId
         {
-            get { return OpenPakSession.NetworkServiceAccountId(_uid); }
+            get { return OnlineSession.NetworkServiceAccountId(_uid); }
         }
 
         public string DeviceToken()
         {
             if (string.IsNullOrEmpty(_deviceToken))
             {
-                _deviceToken = OpenPakSession.DauthToken(OlscDauthClientId, string.Empty);
+                _deviceToken = OnlineSession.DauthToken(OlscDauthClientId, string.Empty);
             }
 
             return _deviceToken;
@@ -54,7 +54,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
                 allHeaders.AddRange(headers);
             }
 
-            OpenPakResponse response = OpenPakSession.SendAsUser(
+            OnlineResponse response = OnlineSession.SendAsUser(
                 _uid, method, host, path, contentType, body, allHeaders);
             return new OlscHttpResponse
             {
@@ -75,7 +75,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             int slash = url.IndexOf('/', scheme.Length);
             string host = slash < 0 ? url[scheme.Length..] : url[scheme.Length..slash];
             string path = slash < 0 ? "/" : url[slash..];
-            OpenPakResponse response = OpenPakHttp.Send(
+            OnlineResponse response = OnlineHttp.Send(
                 method,
                 host,
                 path,
@@ -94,7 +94,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
     {
         public static List<ArchiveInfo> FetchArchives(string uid, byte datatype)
         {
-            if (string.IsNullOrEmpty(uid) || !OpenPakSession.Enabled || !OpenPakSession.HasDeviceAccount(uid))
+            if (string.IsNullOrEmpty(uid) || !OnlineSession.Enabled || !OnlineSession.HasDeviceAccount(uid))
             {
                 return null;
             }
@@ -124,7 +124,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
 
         public static BackupList ListDeviceBackups(string uid, ulong applicationId, long capacity)
         {
-            if (!OpenPakSession.Enabled || !OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid))
+            if (!OnlineSession.Enabled || !OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid))
             {
                 return new BackupList { Error = TransferError.Http };
             }

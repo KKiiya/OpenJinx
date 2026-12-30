@@ -2,8 +2,8 @@ using Ryujinx.Common;
 using Ryujinx.Common.Logging;
 using Ryujinx.HLE.HOS.Kernel.Memory;
 using Ryujinx.HLE.HOS.Services.Account.Acc;
-using Ryujinx.OpenPak;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -86,8 +86,8 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             string uid = UidOf(userId);
             MakeObject(context, new IOlscAsyncResult(context, _ =>
             {
-                bool ok = OpenPakSession.Enabled && OpenPakSession.Ensure(uid) &&
-                    OpenPakSession.HasDeviceAccount(uid) && OpenPakSession.Linked(uid);
+                bool ok = OnlineSession.Enabled && OnlineSession.Ensure(uid) &&
+                    OnlineSession.HasDeviceAccount(uid) && OnlineSession.Linked(uid);
                 return Task.FromResult(ok ? ResultCode.Success : OlscRuntime.Code(10));
             }));
 
@@ -111,7 +111,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
 
             string uid = UidOf(userId);
             byte setting = 0;
-            if (OpenPakSession.Linked(uid))
+            if (OnlineSession.Linked(uid))
             {
                 BackupSetting record = _queue.Settings().Backup(uid, _applicationId);
                 if (record != null)
@@ -141,7 +141,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             }
 
             string uid = UidOf(userId);
-            if (OpenPakSession.Linked(uid))
+            if (OnlineSession.Linked(uid))
             {
                 _queue.Settings().SetBackup(uid, _applicationId, enabled);
                 _queue.MakeDue(uid);
@@ -184,7 +184,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             }
 
             string uid = UidOf(userId);
-            if (!OpenPakSession.Linked(uid))
+            if (!OnlineSession.Linked(uid))
             {
                 return ResultCode.Success;
             }
@@ -214,7 +214,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             }
 
             string uid = UidOf(userId);
-            if (OpenPakSession.Linked(uid))
+            if (OnlineSession.Linked(uid))
             {
                 _queue.Settings().RemoveBackup(uid, _applicationId);
             }
@@ -238,7 +238,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             }
 
             string uid = UidOf(userId);
-            if (!OpenPakSession.Linked(uid))
+            if (!OnlineSession.Linked(uid))
             {
                 return OlscRuntime.CodeDesc(OlscResultDescription.SaveDataBackupInfoCacheNoLinkedAccount);
             }
@@ -280,7 +280,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             string uid = UidOf(userId);
             MakeObject(context, new IOlscAsyncResult(context, _ =>
             {
-                if (!OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid))
+                if (!OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid))
                 {
                     return Task.FromResult(OlscRuntime.Code(10));
                 }
@@ -342,7 +342,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             long capacity = memorySize / 0x438;
             MakeObject(context, new IAsyncListDownloadableSaveDataBackupInfo(context, token =>
             {
-                if (!OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid) || !OpenPakSession.HasDeviceAccount(uid))
+                if (!OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid) || !OnlineSession.HasDeviceAccount(uid))
                 {
                     return Task.FromResult<(ResultCode, byte[])>( (OlscRuntime.Code(10), []) );
                 }
@@ -419,7 +419,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             TransferState state = new();
             MakeObject(context, new IAsyncTransferSaveDataBackup(context, token =>
             {
-                if (!OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid) || !OpenPakSession.HasDeviceAccount(uid))
+                if (!OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid) || !OnlineSession.HasDeviceAccount(uid))
                 {
                     return Task.FromResult(OlscRuntime.Code(10));
                 }

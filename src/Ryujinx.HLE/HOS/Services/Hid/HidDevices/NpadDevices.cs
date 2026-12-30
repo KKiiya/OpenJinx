@@ -479,7 +479,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
             NpadCommonState newState = new()
             {
                 // [OpenPak, HOME Menu work] Through the button mapping chosen in the HOME Menu.
-                Buttons = OpenPakButtonConfig.Apply((int)state.PlayerId, (NpadButton)state.Buttons),
+                Buttons = CustomButtonConfig.Apply((int)state.PlayerId, (NpadButton)state.Buttons),
                 AnalogStickL = new AnalogStickState
                 {
                     X = state.LStick.Dx,

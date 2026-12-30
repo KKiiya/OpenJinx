@@ -4,7 +4,7 @@ using Ryujinx.HLE.HOS.Ipc;
 using Ryujinx.HLE.HOS.Kernel.Threading;
 using Ryujinx.HLE.HOS.Services.Account.Acc;
 using Ryujinx.Horizon.Common;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;

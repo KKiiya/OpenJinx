@@ -7,7 +7,7 @@ using LibHac.FsSystem;
 using LibHac.Ncm;
 using Ryujinx.Common.Logging;
 using Ryujinx.HLE.FileSystem;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;

@@ -13,7 +13,7 @@ using Ryujinx.HLE.Exceptions;
 using Ryujinx.HLE.FileSystem;
 using Ryujinx.HLE.HOS.Applets.Browser;
 using Ryujinx.HLE.HOS.Services.Ssl.Types;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -125,7 +125,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl
                 _virtualFileSystem = device.FileSystem;
                 _fsIntegrityCheckLevel = device.System.FsIntegrityCheckLevel;
 
-                byte[] openPakCa = OpenPakNetwork.CaDer;
+                byte[] openPakCa = OnlineBootNetwork.CaDer;
                 if (openPakCa != null && openPakCa.Length > 0)
                 {
                     _certificates[CaCertificateId.OpenPak] = new CertStoreEntry

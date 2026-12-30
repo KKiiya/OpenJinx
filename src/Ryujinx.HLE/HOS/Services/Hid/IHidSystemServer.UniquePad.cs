@@ -246,7 +246,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         // IsDefaultButtonConfigFull(buffer<HidcfgButtonConfigFull, 0x15>) -> bool
         public ResultCode IsDefaultButtonConfigFull(ServiceCtx context)
         {
-            context.ResponseData.Write(ReadIn(context, OpenPakButtonConfig.FullSize).AsSpan().SequenceEqual(OpenPakButtonConfig.Default()));
+            context.ResponseData.Write(ReadIn(context, CustomButtonConfig.FullSize).AsSpan().SequenceEqual(CustomButtonConfig.Default()));
 
             return ResultCode.Success;
         }
@@ -255,7 +255,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         // IsButtonConfigStorageFullEmpty(s32 index) -> bool
         public ResultCode IsButtonConfigStorageFullEmpty(ServiceCtx context)
         {
-            context.ResponseData.Write(OpenPakButtonConfig.GetStorage(context.RequestData.ReadInt32()).Config == null);
+            context.ResponseData.Write(CustomButtonConfig.GetStorage(context.RequestData.ReadInt32()).Config == null);
 
             return ResultCode.Success;
         }
@@ -264,7 +264,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         // DeleteButtonConfigStorageFull(s32 index)
         public ResultCode DeleteButtonConfigStorageFull(ServiceCtx context)
         {
-            OpenPakButtonConfig.SetStorage(context.RequestData.ReadInt32(), null, null);
+            CustomButtonConfig.SetStorage(context.RequestData.ReadInt32(), null, null);
 
             return ResultCode.Success;
         }
@@ -275,7 +275,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         {
             int player = PlayerOf(context.RequestData.ReadUInt64());
 
-            context.ResponseData.Write(player >= 0 && OpenPakButtonConfig.IsCustom(player));
+            context.ResponseData.Write(player >= 0 && CustomButtonConfig.IsCustom(player));
 
             return ResultCode.Success;
         }
@@ -284,7 +284,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         // IsAnyCustomButtonConfigEnabled() -> bool
         public ResultCode IsAnyCustomButtonConfigEnabled(ServiceCtx context)
         {
-            context.ResponseData.Write(OpenPakButtonConfig.AnyCustom());
+            context.ResponseData.Write(CustomButtonConfig.AnyCustom());
 
             return ResultCode.Success;
         }
@@ -294,7 +294,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         public ResultCode SetAllCustomButtonConfigEnabled(ServiceCtx context)
         {
             context.RequestData.ReadUInt64();
-            OpenPakButtonConfig.SetEnabled(context.RequestData.ReadBoolean());
+            CustomButtonConfig.SetEnabled(context.RequestData.ReadBoolean());
 
             return ResultCode.Success;
         }
@@ -307,7 +307,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
 
             if (player >= 0)
             {
-                OpenPakButtonConfig.Set(player, null);
+                CustomButtonConfig.Set(player, null);
             }
 
             return ResultCode.Success;
@@ -317,7 +317,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         // SetAllDefaultButtonConfig()
         public ResultCode SetAllDefaultButtonConfig(ServiceCtx context)
         {
-            OpenPakButtonConfig.ResetAll();
+            CustomButtonConfig.ResetAll();
 
             return ResultCode.Success;
         }
@@ -330,7 +330,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
 
             if (player >= 0)
             {
-                OpenPakButtonConfig.Set(player, ReadIn(context, OpenPakButtonConfig.FullSize));
+                CustomButtonConfig.Set(player, ReadIn(context, CustomButtonConfig.FullSize));
             }
 
             return ResultCode.Success;
@@ -342,7 +342,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         {
             int player = PlayerOf(context.RequestData.ReadUInt64());
 
-            WriteOut(context, player >= 0 ? OpenPakButtonConfig.Get(player) : OpenPakButtonConfig.Default());
+            WriteOut(context, player >= 0 ? CustomButtonConfig.Get(player) : CustomButtonConfig.Default());
 
             return ResultCode.Success;
         }
@@ -351,9 +351,9 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         // GetButtonConfigStorageFull(s32 index) -> (buffer<HidcfgButtonConfigFull, 0x16>, buffer<HidcfgStorageName, 0x1a>)
         public ResultCode GetButtonConfigStorageFull(ServiceCtx context)
         {
-            (byte[] config, string name) = OpenPakButtonConfig.GetStorage(context.RequestData.ReadInt32());
+            (byte[] config, string name) = CustomButtonConfig.GetStorage(context.RequestData.ReadInt32());
 
-            WriteOut(context, config ?? OpenPakButtonConfig.Default());
+            WriteOut(context, config ?? CustomButtonConfig.Default());
 
             if (context.Request.RecvListBuff.Count > 0)
             {
@@ -382,7 +382,7 @@ namespace Ryujinx.HLE.HOS.Services.Hid
                 name = System.Text.Encoding.UTF8.GetString(text).TrimEnd(' ');
             }
 
-            OpenPakButtonConfig.SetStorage(index, ReadIn(context, OpenPakButtonConfig.FullSize), name);
+            CustomButtonConfig.SetStorage(index, ReadIn(context, CustomButtonConfig.FullSize), name);
 
             return ResultCode.Success;
         }

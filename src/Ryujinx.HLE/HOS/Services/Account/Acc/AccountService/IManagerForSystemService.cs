@@ -1,7 +1,7 @@
 using Ryujinx.Common.Configuration;
 using Ryujinx.HLE.HOS.Kernel.Threading;
 using Ryujinx.HLE.HOS.Services.Account.Acc.AsyncContext;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Text;
 using System.Threading.Tasks;
@@ -85,26 +85,26 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             context.Memory.Write(context.Request.ReceiveBuff[0].Position, new byte[0x800]);
 
             string uid = _userId.ToString();
-            string nickname = OpenPakSession.Nickname(uid);
+            string nickname = OnlineSession.Nickname(uid);
             if (string.IsNullOrEmpty(nickname))
             {
-                nickname = OpenPakAccount.Username;
+                nickname = OnlineAccount.Username;
             }
 
-            string screenName = OpenPakWebAccount.DisplayName;
+            string screenName = OnlineWebAccount.DisplayName;
             if (string.IsNullOrEmpty(screenName))
             {
                 screenName = nickname;
             }
 
-            string email = OpenPakWebAccount.Email;
-            string birthday = OpenPakSession.Birthday(uid);
+            string email = OnlineWebAccount.Email;
+            string birthday = OnlineSession.Birthday(uid);
             if (!IsUsableBirthday(birthday))
             {
                 birthday = "2000-01-01";
             }
 
-            string country = OpenPakCountry.Normalize(OpenPakSession.Country(uid));
+            string country = OnlineCountry.Normalize(OnlineSession.Country(uid));
 
             byte[] user = new byte[NasUserBaseSize];
             WriteField(user, 0x1, 0x80, screenName);
@@ -120,10 +120,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             context.Response.PtrBuff.Clear();
             context.Response.PtrBuff.Add(new Ryujinx.HLE.HOS.Ipc.IpcPtrBuffDesc(baseAddress, 0, NasUserBaseSize));
 
-            ulong accountId = OpenPakSession.NintendoAccountId(uid);
+            ulong accountId = OnlineSession.NintendoAccountId(uid);
             if (accountId == 0)
             {
-                accountId = OpenPakAccount.Pid;
+                accountId = OnlineAccount.Pid;
             }
 
             context.ResponseData.Write(accountId);
@@ -277,8 +277,8 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         private bool IsOpenPakUser()
         {
-            return OpenPakAccount.IsLinked && !OpenPakAccount.OnlineBlocked &&
-                string.Equals(_userId.ToString(), OpenPakAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase);
+            return OnlineAccount.IsLinked && !OnlineAccount.OnlineBlocked &&
+                string.Equals(_userId.ToString(), OnlineAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase);
         }
 
         [CommandCmif(200)]

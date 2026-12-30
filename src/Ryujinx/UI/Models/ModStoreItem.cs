@@ -39,7 +39,7 @@ namespace Ryujinx.Ava.UI.Models
             get
             {
                 string cat = string.IsNullOrWhiteSpace(Category) ? "" : Category;
-                string by = string.IsNullOrWhiteSpace(Author) ? "" : LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenPak_ModStoreByAuthorFormat, Author);
+                string by = string.IsNullOrWhiteSpace(Author) ? "" : LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenJinx_ModStoreByAuthorFormat, Author);
                 string sep = cat.Length > 0 && by.Length > 0 ? "  ·  " : "";
                 return cat + sep + by;
             }

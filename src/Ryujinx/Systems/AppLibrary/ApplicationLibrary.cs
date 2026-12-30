@@ -802,7 +802,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
                         {
                             foreach (ApplicationData application in applications)
                             {
-                                OpenPakServiceCatalog.ApplyKnown(application);
+                                OnlineServiceCatalog.ApplyKnown(application);
                                 it.AddOrUpdate(application);
                                 LoadDlcForApplication(application);
                                 if (LoadTitleUpdatesForApplication(application))
@@ -1616,7 +1616,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
                 return;
 
             ApplicationData newApplication = newApplications.First(it => it.IdBase == appIdBase);
-            OpenPakServiceCatalog.ApplyKnown(newApplication);
+            OnlineServiceCatalog.ApplyKnown(newApplication);
             _applications.AddOrUpdate(newApplication);
         }
     }

@@ -6,7 +6,7 @@ using System;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 
 namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 {
@@ -106,18 +106,18 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         // The OpenPak sign-in in the browser of the computer.
         private async Task<ResultCode> SignIn(AccountManager accounts)
         {
-            string previousLinkedUid = OpenPakAccount.ProfileUserId;
+            string previousLinkedUid = OnlineAccount.ProfileUserId;
             bool activeBound = !string.IsNullOrEmpty(previousLinkedUid) &&
                 accounts.GetAllUsers().Any(profile => string.Equals(profile.UserId.ToString(), previousLinkedUid, StringComparison.OrdinalIgnoreCase));
 
-            if (!OpenPakWebAccount.HasAccount || activeBound)
+            if (!OnlineWebAccount.HasAccount || activeBound)
             {
-                if (OpenPakAccountLink.SignIn == null)
+                if (OnlineAccountLink.SignIn == null)
                 {
                     return ResultCode.InternetRequestDenied;
                 }
 
-                (bool ok, string error) = await OpenPakAccountLink.SignIn();
+                (bool ok, string error) = await OnlineAccountLink.SignIn();
                 Logger.Info?.Print(LogClass.ServiceAcc, $"[acc] user import: OpenPak sign-in {(ok ? "done" : "failed: " + error)}");
                 if (!ok)
                 {
@@ -126,7 +126,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 }
             }
 
-            _signedIn = OpenPakWebAccount.HasAccount;
+            _signedIn = OnlineWebAccount.HasAccount;
             if (!_signedIn)
             {
                 RollbackUnlinked(previousLinkedUid);
@@ -137,7 +137,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             {
                 if (!string.IsNullOrEmpty(previousLinkedUid))
                 {
-                    OpenPakAccount.RollbackSignIn(previousLinkedUid);
+                    OnlineAccount.RollbackSignIn(previousLinkedUid);
                 }
 
                 return (ResultCode)((AlreadyLinkedDescription << 9) | 124);
@@ -149,9 +149,9 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         private static void RollbackUnlinked(string previousLinkedUid)
         {
             if (!string.IsNullOrEmpty(previousLinkedUid) &&
-                !string.Equals(OpenPakAccount.ProfileUserId, previousLinkedUid, StringComparison.OrdinalIgnoreCase))
+                !string.Equals(OnlineAccount.ProfileUserId, previousLinkedUid, StringComparison.OrdinalIgnoreCase))
             {
-                OpenPakAccount.RollbackSignIn(previousLinkedUid);
+                OnlineAccount.RollbackSignIn(previousLinkedUid);
             }
         }
 
@@ -160,9 +160,9 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         {
             foreach (UserProfile profile in accounts.GetAllUsers())
             {
-                if (string.Equals(profile.UserId.ToString(), OpenPakAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(profile.UserId.ToString(), OnlineAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
                 {
-                    OpenPakAccountLink.AlreadyRegistered = true;
+                    OnlineAccountLink.AlreadyRegistered = true;
 
                     Logger.Info?.Print(LogClass.ServiceAcc, $"[acc] user import: the OpenPak account already has the user {profile.UserId} (2124-0291)");
 
@@ -193,7 +193,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         // GetAccountId() -> nn::account::NetworkServiceAccountId
         public ResultCode GetAccountId(ServiceCtx context)
         {
-            context.ResponseData.Write(OpenPakAccount.Pid);
+            context.ResponseData.Write(OnlineAccount.Pid);
 
             return ResultCode.Success;
         }
@@ -202,7 +202,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         // GetLinkedNintendoAccountId() -> nn::account::NintendoAccountId
         public ResultCode GetLinkedNintendoAccountId(ServiceCtx context)
         {
-            context.ResponseData.Write(OpenPakAccount.Pid);
+            context.ResponseData.Write(OnlineAccount.Pid);
 
             return ResultCode.Success;
         }
@@ -213,7 +213,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         {
             byte[] nickname = new byte[0x21];
 
-            string nick = OpenPakWebAccount.DisplayName;
+            string nick = OnlineWebAccount.DisplayName;
             Encoding.UTF8.GetBytes(nick ?? "").AsSpan(0, Math.Min(Encoding.UTF8.GetByteCount(nick ?? ""), 0x20)).CopyTo(nickname);
             context.ResponseData.Write(nickname);
 
@@ -236,7 +236,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         private static ResultCode WriteImage(ServiceCtx context)
         {
-            byte[] image = OpenPakAccountLink.Picture?.Invoke() ?? [];
+            byte[] image = OnlineAccountLink.Picture?.Invoke() ?? [];
             ulong room = context.Request.ReceiveBuff.Count > 0 ? context.Request.ReceiveBuff[0].Size : 0;
 
             if ((ulong)image.Length > room)
@@ -306,10 +306,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
             foreach (UserProfile profile in accounts.GetAllUsers())
             {
-                if (string.Equals(profile.UserId.ToString(), OpenPakAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(profile.UserId.ToString(), OnlineAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
                 {
                     _created = profile.UserId;
-                    OpenPakAccountLink.AlreadyRegistered = true;
+                    OnlineAccountLink.AlreadyRegistered = true;
 
                     Logger.Info?.Print(LogClass.ServiceAcc, $"[acc] user import: the account already has the user {profile.UserId}");
 
@@ -322,20 +322,20 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             }
 
             UserId userId = new(Guid.NewGuid().ToString("N"));
-            byte[] image = OpenPakAccountLink.Picture?.Invoke() ?? [];
+            byte[] image = OnlineAccountLink.Picture?.Invoke() ?? [];
 
-            string displayName = OpenPakWebAccount.DisplayName;
+            string displayName = OnlineWebAccount.DisplayName;
             accounts.AddUser(string.IsNullOrEmpty(displayName) ? "OpenPak" : displayName, image, userId);
-            string linkError = OpenPakWebAccount.LinkCurrentUserAsync(userId.ToString()).GetAwaiter().GetResult();
+            string linkError = OnlineWebAccount.LinkCurrentUserAsync(userId.ToString()).GetAwaiter().GetResult();
             if (!string.IsNullOrEmpty(linkError))
             {
                 Logger.Warning?.Print(LogClass.ServiceAcc, $"[acc] user import: federation failed: {linkError}");
                 return ResultCode.InternetRequestDenied;
             }
 
-            OpenPakAccount.SetProfileUserId(userId.ToString());
-            OpenPakAccountLink.SignedIn = true;
-            OpenPakAccountLink.AlreadyRegistered = false;
+            OnlineAccount.SetProfileUserId(userId.ToString());
+            OnlineAccountLink.SignedIn = true;
+            OnlineAccountLink.AlreadyRegistered = false;
             _created = userId;
 
             Logger.Info?.Print(LogClass.ServiceAcc, "[acc] user import: user made and linked to the OpenPak account");

@@ -11,7 +11,7 @@ using LibHac.Tools.FsSystem;
 using LibHac.Tools.FsSystem.NcaUtils;
 using Ryujinx.Common.Logging;
 using Ryujinx.HLE.FileSystem;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online.Olsc;
 using System;
 using System.IO;
 using System.Security.Cryptography;

@@ -19,7 +19,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         [JsonIgnore]
         public string ServicePlayersText => _servicePlayers.HasValue
             ? LocaleManager.Instance.UpdateAndGetDynamicValue(
-                _servicePlayers == 1 ? LocaleKeys.Dialog_OpenPak_PlayerOnlineFormat : LocaleKeys.Dialog_OpenPak_PlayersOnlineFormat,
+                _servicePlayers == 1 ? LocaleKeys.Dialog_OpenJinx_PlayerOnlineFormat : LocaleKeys.Dialog_OpenJinx_PlayersOnlineFormat,
                 _servicePlayers.Value)
             : "";
 

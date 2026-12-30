@@ -138,7 +138,7 @@ namespace Ryujinx.Ava.UI.Views.User
                 // we PUSH FIRST (the name push doubles as the online probe) and only apply locally if
                 if (_profile.IsOpenPakLinked)
                 {
-                    (bool ok, string err) = await OpenPakApi.SetUsernameAsync(ViewModel.Name);
+                    (bool ok, string err) = await OnlineApi.SetUsernameAsync(ViewModel.Name);
                     if (!ok)
                     {
                         string msg = !string.IsNullOrEmpty(err)
@@ -151,7 +151,7 @@ namespace Ryujinx.Ava.UI.Views.User
                     // Online (the name push went through): push the new picture too (best-effort).
                     if (ViewModel.Image is { Length: > 0 })
                     {
-                        _ = OpenPakApi.SetProfileImageAsync(ViewModel.Image);
+                        _ = OnlineApi.SetProfileImageAsync(ViewModel.Image);
                     }
                 }
 

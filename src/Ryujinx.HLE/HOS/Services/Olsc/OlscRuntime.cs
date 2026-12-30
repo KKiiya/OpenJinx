@@ -7,7 +7,7 @@ using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
 using Ryujinx.HLE.FileSystem;
 using Ryujinx.HLE.Loaders.Processes.Extensions;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Collections.Generic;
 using System.IO;

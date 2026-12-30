@@ -69,12 +69,12 @@
     <MenuItem
         Command="{Binding DownloadCloudSave}"
         CommandParameter="{Binding}"
-        Header="{ext:Locale Dialog_OpenPak_ContextMenuCloudSaveDownload}"
+        Header="{ext:Locale Dialog_OpenJinx_ContextMenuCloudSaveDownload}"
         Icon="{ext:Icon fa-solid fa-cloud-arrow-down}" />
     <MenuItem
         Command="{Binding UploadCloudSave}"
         CommandParameter="{Binding}"
-        Header="{ext:Locale Dialog_OpenPak_ContextMenuCloudSaveUpload}"
+        Header="{ext:Locale Dialog_OpenJinx_ContextMenuCloudSaveUpload}"
         Icon="{ext:Icon fa-solid fa-cloud-arrow-up}" />
     <Separator />
     <MenuItem
@@ -177,11 +177,11 @@
         IsVisible="{Binding SelectedApplication.RequiresOpenPakByaml, FallbackValue=False}"
         Command="{Binding DownloadOpenPakByaml}"
         CommandParameter="{Binding}"
-        Header="{ext:Locale Dialog_OpenPak_ContextMenuDownloadByaml}"
+        Header="{ext:Locale Dialog_OpenJinx_ContextMenuDownloadByaml}"
         Icon="{ext:Icon fa-solid fa-cloud-arrow-down}" />
     <MenuItem
         Command="{Binding OpenModStore}"
         CommandParameter="{Binding}"
-        Header="{ext:Locale Dialog_OpenPak_ContextMenuModStore}"
+        Header="{ext:Locale Dialog_OpenJinx_ContextMenuModStore}"
         Icon="{ext:Icon fa-solid fa-store}" />
 </MenuFlyout>

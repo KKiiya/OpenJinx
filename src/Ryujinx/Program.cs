@@ -23,7 +23,7 @@ using Ryujinx.Graphics.RenderDocApi;
 using Ryujinx.Graphics.Vulkan.MoltenVK;
 using Ryujinx.Headless;
 using Ryujinx.SDL3.Common;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -333,14 +333,14 @@ namespace Ryujinx.Ava
             LoggerModule.Initialize();
 
             // Connect to the OpenPak network profile and pin its CA before any guest service starts.
-            OpenPakBoot.Run();
+            OnlineBoot.Run();
 
             // Initialize Discord integration.
             DiscordIntegrationModule.Initialize();
 
-            Ryujinx.Common.Configuration.OpenPakFriends.InitializePresence();
+            Ryujinx.Common.Configuration.OnlineFriends.InitializePresence();
 
-            Ryujinx.Ava.Systems.OpenPakRichPresence.Initialize();
+            Ryujinx.Ava.Systems.OnlineRichPresence.Initialize();
 
             // Initialize SDL3 driver
             SDL3Driver.MainThreadDispatcher = action => Dispatcher.UIThread.InvokeAsync(action, DispatcherPriority.Input);

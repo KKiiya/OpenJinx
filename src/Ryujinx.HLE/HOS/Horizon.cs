@@ -214,7 +214,7 @@ namespace Ryujinx.HLE.HOS
 
             // [OpenPak, HOME Menu work] The default avatar of OpenPak, same drawing and same
             // tint per PID as the apps and the site (measures of profile_images/10151.jpg).
-            Ryujinx.Common.Configuration.OpenPakImages.Silhouette ??= static (pid, side) =>
+            Ryujinx.Common.Configuration.OnlineImages.Silhouette ??= static (pid, side) =>
             {
                 double shift = pid == 0 ? 0 : (unchecked((uint)pid * 2654435761u) % 360) / 360.0;
 
@@ -243,7 +243,7 @@ namespace Ryujinx.HLE.HOS
             };
 
             // [OpenPak, HOME Menu work] Pictures from OpenPak, in the form the console software reads.
-            Ryujinx.Common.Configuration.OpenPakImages.SquareJpeg ??= static (image, side) =>
+            Ryujinx.Common.Configuration.OnlineImages.SquareJpeg ??= static (image, side) =>
             {
                 using SkiaSharp.SKBitmap source = SkiaSharp.SKBitmap.Decode(image);
 

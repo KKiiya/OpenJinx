@@ -2,8 +2,8 @@ using LibHac;
 using LibHac.Fs;
 using Ryujinx.Common.Logging;
 using Ryujinx.HLE.FileSystem;
-using Ryujinx.OpenPak;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -233,14 +233,14 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
         private static bool IsEligible(string uid, out OlscManualSyncOutcome refusal)
         {
             refusal = null;
-            if (!OpenPakSession.Enabled || !OpenPakNetwork.Enabled)
+            if (!OnlineSession.Enabled || !OnlineBootNetwork.Enabled)
             {
                 refusal = new OlscManualSyncOutcome { Result = OlscManualSyncResult.Unavailable };
                 return false;
             }
 
-            if (string.IsNullOrEmpty(uid) || !OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid) ||
-                !OpenPakSession.HasDeviceAccount(uid))
+            if (string.IsNullOrEmpty(uid) || !OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid) ||
+                !OnlineSession.HasDeviceAccount(uid))
             {
                 refusal = new OlscManualSyncOutcome { Result = OlscManualSyncResult.NotLinked };
                 return false;

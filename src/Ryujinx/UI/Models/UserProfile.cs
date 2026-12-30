@@ -34,9 +34,9 @@ namespace Ryujinx.Ava.UI.Models
             get
             {
                 string uid = UserId.ToString();
-                if (Ryujinx.Common.Configuration.OpenPakAccount.All.Any(a =>
+                if (Ryujinx.Common.Configuration.OnlineAccount.All.Any(a =>
                     string.Equals(a.ProfileUserId, uid, System.StringComparison.OrdinalIgnoreCase)) ||
-                    string.Equals(Ryujinx.Common.Configuration.OpenPakAccount.ProfileUserId, uid, System.StringComparison.OrdinalIgnoreCase))
+                    string.Equals(Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId, uid, System.StringComparison.OrdinalIgnoreCase))
                 {
                     return "OpenPak";
                 }

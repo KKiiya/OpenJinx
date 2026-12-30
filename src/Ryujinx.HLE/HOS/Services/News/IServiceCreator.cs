@@ -12,7 +12,7 @@ namespace Ryujinx.HLE.HOS.Services.News
             // The news of OpenPak, fetched once in the background, in the console's language.
             string language = Ryujinx.HLE.HOS.SystemState.SystemStateMgr.LanguageCodes[(int)context.Device.System.State.DesiredSystemLanguage];
 
-            OpenPakNews.Start(language);
+            OnlineNews.Start(language);
         }
 
         // The HOME Menu calls these by position and keeps each returned interface: every one
@@ -153,7 +153,7 @@ namespace Ryujinx.HLE.HOS.Services.News
 
             System.Threading.Tasks.Task.Run(() =>
             {
-                byte[] data = url.Length > 0 && memory != null ? OpenPakNews.Download(url) : null;
+                byte[] data = url.Length > 0 && memory != null ? OnlineNews.Download(url) : null;
 
                 if (data != null && (ulong)data.Length <= memory.Size)
                 {
@@ -217,7 +217,7 @@ namespace Ryujinx.HLE.HOS.Services.News
 
         private ResultCode OpenArticle(string newsId)
         {
-            string file = OpenPakNews.ArticlePath(newsId);
+            string file = OnlineNews.ArticlePath(newsId);
 
             _data = newsId.Length > 0 && System.IO.File.Exists(file) ? System.IO.File.ReadAllBytes(file) : System.Array.Empty<byte>();
 

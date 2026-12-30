@@ -2,7 +2,7 @@ using Ryujinx.Common.Logging;
 using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Applets.Browser;
 using Ryujinx.HLE.HOS.Services.Sockets.Nsd;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -48,7 +48,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
         {
             get
             {
-                string server = OpenPakNetwork.ConsoleServer();
+                string server = OnlineBootNetwork.ConsoleServer();
                 return IPAddress.TryParse(server, out IPAddress address) ? address : null;
             }
         }
@@ -168,7 +168,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
 
                 foreach (string hostname in entry[1..])
                 {
-                    _mitmHostEntries[OpenPakConfig.NormaliseHost(hostname)] = address;
+                    _mitmHostEntries[OnlineConfig.NormaliseHost(hostname)] = address;
                 }
             }
         }
@@ -185,7 +185,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
 
         public static bool IsExternalRedirectedHost(string host)
         {
-            return TryResolveExternalNetwork(OpenPakConfig.NormaliseHost(host), out _);
+            return TryResolveExternalNetwork(OnlineConfig.NormaliseHost(host), out _);
         }
 
         private static bool TryResolveExternalNetwork(string host, out IPAddress address)
@@ -226,7 +226,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
 
         public bool IsHostMitmd(string host)
         {
-            string name = OpenPakConfig.NormaliseHost(host);
+            string name = OnlineConfig.NormaliseHost(host);
             if (_mitmHostEntries.ContainsKey(name))
             {
                 return true;
@@ -245,7 +245,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
                 return TryResolveExternalNetwork(name, out _);
             }
 
-            return OpenPakNetwork.RedirectFor(name) != null;
+            return OnlineBootNetwork.RedirectFor(name) != null;
         }
 
         private bool TryResolveHostsFile(string host, out IPAddress address)
@@ -286,7 +286,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
 
         public IPHostEntry ResolveAddress(string host)
         {
-            string name = OpenPakConfig.NormaliseHost(host);
+            string name = OnlineConfig.NormaliseHost(host);
 
             if (IPAddress.TryParse(name, out IPAddress literal))
             {
@@ -323,13 +323,13 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy
                 return Dns.GetHostEntry(name);
             }
 
-            OpenPakGuestName decision = OpenPakNetwork.ResolveGuestName(name);
-            if (decision.Kind == OpenPakGuestNameKind.Redirect && IPAddress.TryParse(decision.Address, out IPAddress redirected))
+            OnlineGuestName decision = OnlineBootNetwork.ResolveGuestName(name);
+            if (decision.Kind == OnlineGuestNameKind.Redirect && IPAddress.TryParse(decision.Address, out IPAddress redirected))
             {
                 return HostEntryFor(name, redirected);
             }
 
-            if (decision.Kind == OpenPakGuestNameKind.Blocked || IsBuiltInBlocked(name))
+            if (decision.Kind == OnlineGuestNameKind.Blocked || IsBuiltInBlocked(name))
             {
                 throw new SocketException((int)SocketError.HostNotFound);
             }

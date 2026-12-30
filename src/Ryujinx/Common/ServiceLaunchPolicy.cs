@@ -10,12 +10,12 @@ namespace Ryujinx.Ava.Common
     {
         public static void ResetOnlineBlock()
         {
-            Ryujinx.Common.Configuration.OpenPakAccount.OnlineBlocked = false;
+            Ryujinx.Common.Configuration.OnlineAccount.OnlineBlocked = false;
         }
 
         public static void UpdateOnlineBlock(bool serviceBlocked, bool versionMismatch, ServiceLaunchDecision decision)
         {
-            Ryujinx.Common.Configuration.OpenPakAccount.OnlineBlocked =
+            Ryujinx.Common.Configuration.OnlineAccount.OnlineBlocked =
                 serviceBlocked || versionMismatch || (decision.Managed && !decision.OnlineAllowed);
         }
 

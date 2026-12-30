@@ -118,7 +118,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
             try
             {
-                using var stream = AssetLoader.Open(new Uri("resm:Ryujinx.Assets.UIImages.Logo_Discord_OpenPak.png?assembly=Ryujinx"));
+                using var stream = AssetLoader.Open(new Uri("resm:Ryujinx.Assets.UIImages.Logo_Discord_OpenJinx.png?assembly=Ryujinx"));
                 Image discordImage = new()
                 {
                     Source = new Bitmap(stream),
@@ -195,7 +195,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
         private void WebsiteButton_OnClick(object? sender, RoutedEventArgs e)
         {
             ClearBottomFocus();
-            try { Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.OpenPakApi.SiteUrl()); }
+            try { Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.OnlineApi.SiteUrl()); }
             catch (Exception) { /* ignore */ }
         }
 
@@ -215,13 +215,13 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private async void NewsButton_OnClick(object? sender, RoutedEventArgs e)
         {
-            // [OpenPak] LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_NxCarouselWhatNew] news panel.
+            // [OpenPak] LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxCarouselWhatNew] news panel.
             ClearBottomFocus();
             try
             {
-                if (!await Ryujinx.Ava.Common.OpenPakPatchNotes.ShowAsync())
+                if (!await Ryujinx.Ava.Common.PatchNotes.ShowAsync())
                 {
-                    Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.OpenPakPatchNotes.ReleasePage);
+                    Ryujinx.Common.Helper.OpenHelper.OpenUrl(Ryujinx.Ava.Common.PatchNotes.ReleasePage);
                 }
             }
             catch (Exception) { /* ignore */ }
@@ -468,8 +468,8 @@ namespace Ryujinx.Ava.UI.Views.Misc
                 LocaleManager.Instance[LocaleKeys.GameListContextMenuManageTitleUpdates],
                 LocaleManager.Instance[LocaleKeys.GameListContextMenuManageDlc],
                 LocaleManager.Instance[LocaleKeys.GameListContextMenuManageMod],
-                LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ContextMenuCloudSaveDownload],
-                LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ContextMenuCloudSaveUpload],
+                LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ContextMenuCloudSaveDownload],
+                LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ContextMenuCloudSaveUpload],
             };
 
             var panel = new StackPanel
@@ -884,12 +884,12 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             // [OpenPak] Profile photo for the circular profile button. Loaded async so the
             // UI never blocks on the network. Falls back to a blank avatar on failure.
-            if (!OpenPakAccount.IsLinked)
+            if (!OnlineAccount.IsLinked)
                 return;
 
             try
             {
-                var profile = await Ryujinx.Ava.Common.OpenPakApi.GetProfileSyncAsync();
+                var profile = await Ryujinx.Ava.Common.OnlineApi.GetProfileSyncAsync();
                 if (profile.image != null && profile.image.Length > 0 && ProfileAvatarImage != null)
                 {
                     using var mem = new MemoryStream(profile.image);
@@ -919,7 +919,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             _connectionLastCheck = DateTime.UtcNow;
 
             bool hasInternet = System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable();
-            bool linked = OpenPakAccount.IsLinked && !OpenPakServerOverride.IsCustomServer;
+            bool linked = OnlineAccount.IsLinked && !OnlineServerOverride.IsCustomServer;
 
             await Dispatcher.UIThread.InvokeAsync(() => UpdateConnectionDots(hasInternet, linked));
         }

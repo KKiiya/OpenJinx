@@ -7,7 +7,7 @@ using Ryujinx.HLE.FileSystem;
 using Ryujinx.HLE.HOS.Services.Account.Acc;
 using Ryujinx.HLE.HOS.Services.Am.AppletAE;
 using Ryujinx.HLE.HOS.Services.Caps.Types;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -396,7 +396,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
             try
             {
                 string token = ResolveWebAppletToken();
-                OpenPakResponse page = IsExitRequested() ? new OpenPakResponse() : OpenPakHttp.Get(upstreamHost, upstreamPathAndQuery);
+                OnlineResponse page = IsExitRequested() ? new OnlineResponse() : OnlineHttp.Get(upstreamHost, upstreamPathAndQuery);
 
                 if (IsExitRequested())
                 {
@@ -489,7 +489,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
         {
             if (string.IsNullOrEmpty(uid) || uid == "00000000000000000000000000000000")
             {
-                uid = OpenPakAccount.ProfileUserId;
+                uid = OnlineAccount.ProfileUserId;
             }
 
             if (string.IsNullOrEmpty(uid))
@@ -497,14 +497,14 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                 return string.Empty;
             }
 
-            string token = OpenPakSession.IdToken(uid);
+            string token = OnlineSession.IdToken(uid);
 
-            if (string.IsNullOrEmpty(token) && OpenPakNetwork.Enabled)
+            if (string.IsNullOrEmpty(token) && OnlineBootNetwork.Enabled)
             {
                 try
                 {
-                    OpenPakSession.Ensure(uid);
-                    token = OpenPakSession.IdToken(uid);
+                    OnlineSession.Ensure(uid);
+                    token = OnlineSession.IdToken(uid);
                 }
                 catch
                 {
@@ -683,14 +683,14 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
 
             try
             {
-                string uid = OpenPakAccount.ProfileUserId;
+                string uid = OnlineAccount.ProfileUserId;
                 if (string.IsNullOrEmpty(uid))
                 {
                     uid = system?.AccountManager?.LastOpenedUser?.UserId.ToString();
                 }
 
                 string token = ResolveWebAppletToken(uid);
-                OpenPakResponse page = OpenPakHttp.Get(UpstreamHost, UpstreamPath);
+                OnlineResponse page = OnlineHttp.Get(UpstreamHost, UpstreamPath);
 
                 if (page.Status != 200 || page.BodyBytes.Length == 0)
                 {
@@ -726,7 +726,7 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                 // Like the console: what was chosen in the shop is downloaded once the shop has closed.
                 foreach ((string taskId, string titleId) in server.ShopDownloads)
                 {
-                    OpenPakShopDownloads.Start(taskId, titleId, token, system.Device.FileSystem.KeySet);
+                    OnlineShopDownloads.Start(taskId, titleId, token, system.Device.FileSystem.KeySet);
                 }
             }
             catch (Exception ex)

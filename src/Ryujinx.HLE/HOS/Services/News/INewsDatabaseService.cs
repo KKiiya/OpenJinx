@@ -36,7 +36,7 @@ namespace Ryujinx.HLE.HOS.Services.News
         public ResultCode Count(ServiceCtx context)
         {
             string where = Text(context, 0);
-            int count = OpenPakNews.Count(where);
+            int count = OnlineNews.Count(where);
 
             Logger.Notice.Print(LogClass.Service, $"[news] Count where \"{where}\" -> {count}");
 
@@ -51,7 +51,7 @@ namespace Ryujinx.HLE.HOS.Services.News
         {
             string key = Text(context, 0);
             string where = Text(context, 1);
-            int count = OpenPakNews.Count(where);
+            int count = OnlineNews.Count(where);
 
             Logger.Notice.Print(LogClass.Service, $"[news] CountWithKey \"{key}\" where \"{where}\" -> {count}");
 
@@ -70,7 +70,7 @@ namespace Ryujinx.HLE.HOS.Services.News
 
             Logger.Notice.Print(LogClass.Service, $"[news] Update {key} = {value} where \"{where}\"");
 
-            OpenPakNews.Update(key, value, false, where);
+            OnlineNews.Update(key, value, false, where);
 
             return ResultCode.Success;
         }
@@ -85,7 +85,7 @@ namespace Ryujinx.HLE.HOS.Services.News
 
             Logger.Notice.Print(LogClass.Service, $"[news] Update {key} += {value} where \"{where}\"");
 
-            OpenPakNews.Update(key, value, true, where);
+            OnlineNews.Update(key, value, true, where);
 
             return ResultCode.Success;
         }
@@ -99,9 +99,9 @@ namespace Ryujinx.HLE.HOS.Services.News
             string order = Text(context, 1);
 
             ulong position = context.Request.ReceiveBuff[0].Position;
-            int capacity = (int)(context.Request.ReceiveBuff[0].Size / OpenPakNews.RecordSize);
+            int capacity = (int)(context.Request.ReceiveBuff[0].Size / OnlineNews.RecordSize);
 
-            byte[] records = OpenPakNews.List(where, order, offset, capacity, out int count);
+            byte[] records = OnlineNews.List(where, order, offset, capacity, out int count);
 
             if (records.Length > 0)
             {

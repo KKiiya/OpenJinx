@@ -1,7 +1,7 @@
 using Ryujinx.Common.Logging;
 using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy;
 using Ryujinx.HLE.HOS.Services.Ssl.Types;
@@ -225,7 +225,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
             string origHost = hostName;
             hostName = RetrieveHostName(hostName);
             string expectedHost = !string.IsNullOrEmpty(hostName)
-                ? OpenPakConfig.NormaliseHost(hostName)
+                ? OnlineConfig.NormaliseHost(hostName)
                 : (Socket.RemoteEndPoint is IPEndPoint endpoint ? endpoint.Address.ToString() : string.Empty);
 
             // [OpenPak] ALPN policy. DEFAULT = http/1.1 ONLY: NEX (MK8/Splatoon 2) is PRUDP over
@@ -272,10 +272,10 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                 CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
                 ApplicationProtocols = appProtocols,
             };
-            bool pinnedHost = OnlineNetworkManager.IsOpenPak && OpenPakNetwork.IsPinnedCaTrustedFor(expectedHost);
+            bool pinnedHost = OnlineNetworkManager.IsOpenPak && OnlineBootNetwork.IsPinnedCaTrustedFor(expectedHost);
             if (pinnedHost)
             {
-                var clientCertificate = OpenPakHttp.LoadClientCertificate(OpenPakSession.ServerKey);
+                var clientCertificate = OnlineHttp.LoadClientCertificate(OnlineSession.ServerKey);
                 if (clientCertificate != null)
                 {
                     sslOptions.ClientCertificates = [clientCertificate];
@@ -316,7 +316,7 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                                 new System.Security.Cryptography.X509Certificates.X509Certificate2(certificate);
 
                             bool accepted = OnlineNetworkManager.IsOpenPak
-                                ? OpenPakHttp.VerifyServerCertificate(expectedHost, cert2, chain, errors)
+                                ? OnlineHttp.VerifyServerCertificate(expectedHost, cert2, chain, errors)
                                 : VerifyExternalNetworkCertificate(expectedHost, cert2, chain, errors);
                             if (!accepted)
                             {

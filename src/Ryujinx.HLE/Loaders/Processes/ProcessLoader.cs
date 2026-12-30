@@ -44,7 +44,7 @@ namespace Ryujinx.HLE.Loaders.Processes
 
         private static void SetCurrentApplication(string titleId, ulong presenceGroupId)
         {
-            OpenPakFriends.CurrentPresenceGroupId = presenceGroupId;
+            OnlineFriends.CurrentPresenceGroupId = presenceGroupId;
             TitleIDs.CurrentApplication.Value = titleId;
         }
 

@@ -24,12 +24,12 @@ namespace Ryujinx.Ava.UI.Views.Dialog
             {
                 PrimaryButtonText = string.Empty,
                 SecondaryButtonText = string.Empty,
-                CloseButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenPak_ModStoreClose],
+                CloseButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_ModStoreClose],
                 Content = new ModStoreView
                 {
                     ViewModel = new ModStoreViewModel(titleId, titleName),
                 },
-                Title = LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenPak_ModStoreTitleFormat, titleName),
+                Title = LocaleManager.GetFormatted(LocaleKeys.Dialog_OpenJinx_ModStoreTitleFormat, titleName),
             };
 
             contentDialog.Resources["ContentDialogMaxWidth"] = 980.0;

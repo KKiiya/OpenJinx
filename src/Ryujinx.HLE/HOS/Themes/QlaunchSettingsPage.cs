@@ -77,7 +77,7 @@ namespace Ryujinx.HLE.HOS.Themes
         /// <summary>The entries of the section: the page's own two, then the added ones.</summary>
         public static void Write(byte[] data, int entriesToMake, string refreshSignal, ulong dataAddress)
         {
-            IReadOnlyList<OpenPakEmulatorSetting> settings = OpenPakEmulatorSettings.List;
+            IReadOnlyList<OpenJinxEmulatorSetting> settings = OpenJinxEmulatorSettings.List;
             int added = Math.Max(0, Math.Min(settings.Count - 2, entriesToMake));
             string language = QlaunchThemePage.LanguageKey;
 
@@ -96,7 +96,7 @@ namespace Ryujinx.HLE.HOS.Themes
 
             for (int i = 0; i < count; i++)
             {
-                OpenPakEmulatorSetting setting = settings[i];
+                OpenJinxEmulatorSetting setting = settings[i];
                 int current = Math.Clamp(setting.Get(), 0, setting.Values.Length - 1);
 
                 // the entry: its name, its value on the right
@@ -138,7 +138,7 @@ namespace Ryujinx.HLE.HOS.Themes
         private static List<int> RestartRows()
         {
             List<int> rows = [];
-            IReadOnlyList<OpenPakEmulatorSetting> settings = OpenPakEmulatorSettings.List;
+            IReadOnlyList<OpenJinxEmulatorSetting> settings = OpenJinxEmulatorSettings.List;
 
             for (int i = 0; i < settings.Count; i++)
             {
@@ -157,7 +157,7 @@ namespace Ryujinx.HLE.HOS.Themes
         /// <summary>The bodies of the restart dialog: (label, text) for each set of settings.</summary>
         public static IEnumerable<(string Label, string Text)> RestartBodies(string language)
         {
-            IReadOnlyList<OpenPakEmulatorSetting> settings = OpenPakEmulatorSettings.List;
+            IReadOnlyList<OpenJinxEmulatorSetting> settings = OpenJinxEmulatorSettings.List;
             List<int> rows = RestartRows();
 
             for (int mask = 1; mask < (1 << rows.Count); mask++)
@@ -223,7 +223,7 @@ namespace Ryujinx.HLE.HOS.Themes
                 return false;
             }
 
-            IReadOnlyList<OpenPakEmulatorSetting> settings = OpenPakEmulatorSettings.List;
+            IReadOnlyList<OpenJinxEmulatorSetting> settings = OpenJinxEmulatorSettings.List;
 
             foreach ((int row, int value) in _changed)
             {
@@ -239,7 +239,7 @@ namespace Ryujinx.HLE.HOS.Themes
         /// <summary>An entry picked: its box opened (by the added code, the choice in use ticked).</summary>
         public static void Open(KProcess process, ulong dataAddress, int row)
         {
-            IReadOnlyList<OpenPakEmulatorSetting> settings = OpenPakEmulatorSettings.List;
+            IReadOnlyList<OpenJinxEmulatorSetting> settings = OpenJinxEmulatorSettings.List;
 
             if (row < 0 || row >= settings.Count || row >= 16)
             {
@@ -255,7 +255,7 @@ namespace Ryujinx.HLE.HOS.Themes
         /// <summary>A choice made in a box: the setting takes it. Its row (-1: none).</summary>
         public static int TakeResult(KProcess process, ulong dataAddress)
         {
-            IReadOnlyList<OpenPakEmulatorSetting> settings = OpenPakEmulatorSettings.List;
+            IReadOnlyList<OpenJinxEmulatorSetting> settings = OpenJinxEmulatorSettings.List;
             int choice = process.CpuMemory.Read<int>(dataAddress + ResultChoice);
             int row = process.CpuMemory.Read<int>(dataAddress + ResultSetting);
 
@@ -264,7 +264,7 @@ namespace Ryujinx.HLE.HOS.Themes
                 return -1;
             }
 
-            OpenPakEmulatorSetting changed = settings[row];
+            OpenJinxEmulatorSetting changed = settings[row];
 
             // read when the emulation starts: the value it had is kept, to give it back
             if (changed.Restart)

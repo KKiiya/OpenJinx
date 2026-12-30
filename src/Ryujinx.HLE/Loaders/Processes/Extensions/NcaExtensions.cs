@@ -87,10 +87,10 @@ namespace Ryujinx.HLE.Loaders.Processes.Extensions
 
                 romFs = device.Configuration.VirtualFileSystem.ModLoader.ApplyRomFsMods(processResult.ProgramId, romFs);
 
-                romFs = OpenPakTitleScreen.Apply(processResult.ProgramId, romFs);
+                romFs = OpenJinxTitleScreen.Apply(processResult.ProgramId, romFs);
 
                 // [OpenPak, HOME Menu work] The texts of the system name OpenPak.
-                romFs = OpenPakBranding.Apply(processResult.ProgramId, romFs, originalRomFs);
+                romFs = OpenJinxBranding.Apply(processResult.ProgramId, romFs, originalRomFs);
 
                 device.Configuration.VirtualFileSystem.SetRomFs(processResult.ProcessId, romFs.AsStream(FileAccess.Read));
             }

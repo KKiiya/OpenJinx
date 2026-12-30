@@ -151,7 +151,7 @@ namespace Ryujinx.HLE.HOS.Services.Ns
 
                 // [OpenPak] a game card of the library that is not loaded to the console: in the
                 // virtual game cards page only
-                if (!Ryujinx.HLE.HOS.OpenPakVirtualCards.Shown(title))
+                if (!Ryujinx.HLE.HOS.VirtualCards.Shown(title))
                 {
                     continue;
                 }

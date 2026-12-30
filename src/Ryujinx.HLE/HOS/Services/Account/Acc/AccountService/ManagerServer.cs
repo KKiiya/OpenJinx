@@ -5,7 +5,7 @@ using Ryujinx.Common.Logging;
 using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Kernel.Threading;
 using Ryujinx.HLE.HOS.Services.Account.Acc.AsyncContext;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using System;
 using System.Collections.Generic;
 using System.Security.Claims;
@@ -40,12 +40,12 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         {
             get
             {
-                if (!OpenPakNetwork.Enabled || !OpenPakAccount.IsLinked || OpenPakAccount.OnlineBlocked)
+                if (!OnlineBootNetwork.Enabled || !OnlineAccount.IsLinked || OnlineAccount.OnlineBlocked)
                 {
                     return false;
                 }
 
-                string bound = OpenPakAccount.ProfileUserId;
+                string bound = OnlineAccount.ProfileUserId;
                 return string.IsNullOrEmpty(bound) || string.Equals(_userId.ToString(), bound, StringComparison.OrdinalIgnoreCase);
             }
         }
@@ -58,9 +58,9 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 return external != null && external.Pid != 0 ? (long)external.Pid : 0xcafe;
             }
 
-            if (OpenPakNetwork.Enabled && IsBoundOpenPakProfile)
+            if (OnlineBootNetwork.Enabled && IsBoundOpenPakProfile)
             {
-                ulong id = OpenPakSession.NetworkServiceAccountId(Uid);
+                ulong id = OnlineSession.NetworkServiceAccountId(Uid);
                 if (id != 0)
                 {
                     return (long)id;
@@ -151,7 +151,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             if (programId != 0)
             {
                 string version = context.Device.Processes.ActiveApplication?.DisplayVersion ?? string.Empty;
-                OpenPakSession.SetApplication(programId.ToString("x16"), version);
+                OnlineSession.SetApplication(programId.ToString("x16"), version);
             }
         }
 
@@ -186,14 +186,14 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 return;
             }
 
-            if (!OpenPakNetwork.Enabled || !IsBoundOpenPakProfile)
+            if (!OnlineBootNetwork.Enabled || !IsBoundOpenPakProfile)
             {
                 await Task.CompletedTask;
                 return;
             }
 
             string uid = Uid;
-            bool ok = await OpenPakSession.EnsureAsync(uid);
+            bool ok = await OnlineSession.EnsureAsync(uid);
             if (!ok)
             {
                 Logger.Warning?.Print(LogClass.ServiceAcc, "[OpenJinx] account: sign-in did not complete; the title receives the offline answer");
@@ -226,8 +226,8 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             }
             else
             {
-                token = OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty;
-                fallback = string.IsNullOrEmpty(token) && (!OpenPakNetwork.Enabled || !OpenPakAccount.IsLinked || OpenPakAccount.OnlineBlocked);
+                token = OnlineBootNetwork.Enabled && IsBoundOpenPakProfile ? OnlineSession.IdToken(uid) : string.Empty;
+                fallback = string.IsNullOrEmpty(token) && (!OnlineBootNetwork.Enabled || !OnlineAccount.IsLinked || OnlineAccount.OnlineBlocked);
             }
             if (fallback)
             {
@@ -296,7 +296,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
             string sourceToken = !OnlineNetworkManager.IsOpenPak
                 ? (ExternalNetworkClient.IsActiveNetworkSignedIn ? ExternalNetworkClient.GetActiveIdToken(programId) ?? string.Empty : string.Empty)
-                : (OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.IdToken(uid) : string.Empty);
+                : (OnlineBootNetwork.Enabled && IsBoundOpenPakProfile ? OnlineSession.IdToken(uid) : string.Empty);
             if (!string.IsNullOrEmpty(sourceToken))
             {
                 if (_cachedTokenData == null || _cachedSourceToken != sourceToken ||
@@ -344,8 +344,8 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             }
 
             string uid = Uid;
-            string country = OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.Country(uid) : string.Empty;
-            string birthday = OpenPakNetwork.Enabled && IsBoundOpenPakProfile ? OpenPakSession.Birthday(uid) : string.Empty;
+            string country = OnlineBootNetwork.Enabled && IsBoundOpenPakProfile ? OnlineSession.Country(uid) : string.Empty;
+            string birthday = OnlineBootNetwork.Enabled && IsBoundOpenPakProfile ? OnlineSession.Birthday(uid) : string.Empty;
             context.Memory.Write(context.OutputPointerBufferAddress, CachedAccountInfo.Create(country, birthday));
             if (context.Request.ReceiveBuff.Count > 0)
             {

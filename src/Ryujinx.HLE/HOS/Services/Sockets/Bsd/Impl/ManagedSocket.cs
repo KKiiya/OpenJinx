@@ -1,5 +1,5 @@
 ﻿using Ryujinx.Common.Configuration;
-using Ryujinx.OpenPak;
+using Ryujinx.Online;
 using Ryujinx.HLE.HOS.Services.Sockets.Sfdnsres.Proxy;
 using Ryujinx.Common.Logging;
 using Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy;
@@ -148,9 +148,9 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
 
             // [OpenPak] If the guest just closed a udp socket on this port, take that one back
             // instead of binding a new one: rebinding the same port gets a NEW NAT mapping, and
-            // the peer is about to probe the OLD one. See OpenPakUdpPortKeeper.
+            // the peer is about to probe the OLD one. See UdpPortKeeper.
             if (SocketType == SocketType.Dgram
-                && OpenPakUdpPortKeeper.TryAdopt(localEndPoint, out ISocketImpl parked))
+                && UdpPortKeeper.TryAdopt(localEndPoint, out ISocketImpl parked))
             {
                 Socket.Dispose();
                 Socket = parked;
@@ -185,7 +185,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
         private static bool TryRewriteIpRedirect(IPEndPoint endpoint, bool tcp, out IPEndPoint rewritten)
         {
             rewritten = endpoint;
-            if (endpoint == null || !OpenPakNetwork.Enabled)
+            if (endpoint == null || !OnlineBootNetwork.Enabled)
             {
                 return false;
             }
@@ -196,7 +196,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
                 return false;
             }
 
-            OpenPakIpRedirect rule = OpenPakCeiling.IpRedirectFor(address.GetAddressBytes(), endpoint.Port, tcp, OpenPakConfig.PlatformName);
+            OnlineIpRedirect rule = OnlineCeiling.IpRedirectFor(address.GetAddressBytes(), endpoint.Port, tcp, OnlineConfig.PlatformName);
             if (rule == null)
             {
                 return false;
@@ -338,7 +338,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
             // port 12345 bound and stop another instance from starting Y-Comm.
             bool isSwShLocalListener = (_programId == SwordTitleId || _programId == ShieldTitleId)
                 && LocalEndPoint?.Port == SwShLocalListenerPort;
-            if (!isSwShLocalListener && OpenPakUdpPortKeeper.TryPark(Socket))
+            if (!isSwShLocalListener && UdpPortKeeper.TryPark(Socket))
             {
                 // Drop our reference: the keeper owns it now, and may well hand it to another
                 // ManagedSocket. Two live objects sharing one socket is exactly the kind of bug

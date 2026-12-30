@@ -50,7 +50,7 @@ namespace Ryujinx.HLE.HOS.Services.Settings
             if (region is >= 0 and <= 6)
             {
                 context.Device.System.State.SetRegion((Ryujinx.HLE.HOS.SystemState.RegionCode)region);
-                Ryujinx.Common.Configuration.OpenPakSystemSettings.SetRegion(region);
+                Ryujinx.Common.Configuration.OpenJinxSystemSettings.SetRegion(region);
             }
 
             return ResultCode.Success;
@@ -71,7 +71,7 @@ namespace Ryujinx.HLE.HOS.Services.Settings
             }
 
             context.Device.System.State.SetLanguage((Ryujinx.HLE.HOS.SystemState.SystemLanguage)index);
-            Ryujinx.Common.Configuration.OpenPakSystemSettings.SetLanguage(index);
+            Ryujinx.Common.Configuration.OpenJinxSystemSettings.SetLanguage(index);
 
             Ryujinx.Common.Logging.Logger.Info?.Print(Ryujinx.Common.Logging.LogClass.ServiceSet, $"[home] system language: {code}");
 
@@ -208,7 +208,7 @@ namespace Ryujinx.HLE.HOS.Services.Settings
                     // a theme chosen in the themes page is made for Basic Black (the page offers
                     // Basic White and Basic Black only as "no theme"): an older choice of Basic
                     // White would leave its text dark on a dark background
-                    if (Ryujinx.HLE.HOS.Themes.OpenPakThemes.Chosen != null && !Ryujinx.HLE.HOS.Themes.OpenPakThemes.InstalledWins)
+                    if (Ryujinx.HLE.HOS.Themes.CustomThemes.Chosen != null && !Ryujinx.HLE.HOS.Themes.CustomThemes.InstalledWins)
                     {
                         context.Device.System.State.ThemeColor = ColorSet.BasicBlack;
                     }
@@ -216,7 +216,7 @@ namespace Ryujinx.HLE.HOS.Services.Settings
                     {
                         context.Device.System.State.ThemeColor = (ColorSet)id;
                     }
-                    else if (Ryujinx.HLE.HOS.Themes.OpenPakThemes.Chosen != null ||
+                    else if (Ryujinx.HLE.HOS.Themes.CustomThemes.Chosen != null ||
                              System.IO.Directory.Exists(System.IO.Path.Combine(baseDir, "sdcard", "atmosphere", "contents", "0100000000001000", "romfs", "lyt")))
                     {
                         context.Device.System.State.ThemeColor = ColorSet.BasicBlack;
@@ -252,7 +252,7 @@ namespace Ryujinx.HLE.HOS.Services.Settings
 
             // [OpenPak, HOME Menu themes] An installed theme picked on the themes page: made for
             // Basic Black.
-            if (Ryujinx.HLE.HOS.Themes.QlaunchThemePage.TakePick() && Ryujinx.HLE.HOS.Themes.OpenPakThemes.Chosen != null)
+            if (Ryujinx.HLE.HOS.Themes.QlaunchThemePage.TakePick() && Ryujinx.HLE.HOS.Themes.CustomThemes.Chosen != null)
             {
                 colorSetId = (int)ColorSet.BasicBlack;
                 context.Device.System.State.ThemeColor = ColorSet.BasicBlack;

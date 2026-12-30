@@ -208,7 +208,7 @@
                     <MenuItem
                         Name="MiiEditorMenuItem" Header="{ext:Locale MenuBar_Actions_MiiEditorButton}" Icon="{ext:Icon fa-solid fa-face-grin-wide}" />
                     <MenuItem Name="XCITrimmerMenuItem" Header="{ext:Locale MenuBar_Actions_XCITrimmerButton}" Icon="{ext:Icon fa-solid fa-scissors}" />
-                    <MenuItem Name="HomeMenuMenuItem" Header="{ext:Locale Dialog_OpenPak_HomeMenuName}" Icon="{ext:Icon fa-solid fa-house}" />
+                    <MenuItem Name="HomeMenuMenuItem" Header="{ext:Locale Dialog_OpenJinx_HomeMenuName}" Icon="{ext:Icon fa-solid fa-house}" />
                 </MenuItem>
                 <Separator />
             </MenuItem>
@@ -227,24 +227,24 @@
                 <Separator />
                 <MenuItem
                     Name="OpenPakLoginMenuItem"
-                    Header="{ext:Locale Dialog_OpenPak_OpenPakAccountMenuHeader}"
+                    Header="{ext:Locale Dialog_OpenJinx_OpenPakAccountMenuHeader}"
                     Icon="{ext:Icon fa-solid fa-user-astronaut}" />
                 <MenuItem
-                    Name="OpenPakHomeMenuSettingsMenuItem"
+                    Name="HomeMenuSettingsMenuItem"
                     Header="qLaunch"
                     Icon="{ext:Icon fa-solid fa-house}" />
                 <MenuItem
                     Name="OpenPakFriendsMenuItem"
-                    Header="{ext:Locale Dialog_OpenPak_MenuBarFriends}"
+                    Header="{ext:Locale Dialog_OpenJinx_MenuBarFriends}"
                     InputGesture="Ctrl+F"
                     Icon="{ext:Icon fa-solid fa-user-group}" />
                 <MenuItem
                     Name="OpenPakLobbyMenuItem"
-                    Header="{ext:Locale Dialog_OpenPak_MenuBarLobby}"
+                    Header="{ext:Locale Dialog_OpenJinx_MenuBarLobby}"
                     Icon="{ext:Icon fa-solid fa-users-viewfinder}" />
                 <MenuItem
                     Name="OpenPakRecentMenuItem"
-                    Header="{ext:Locale Dialog_OpenPak_MenuBarRecent}"
+                    Header="{ext:Locale Dialog_OpenJinx_MenuBarRecent}"
                     Icon="{ext:Icon fa-solid fa-clock-rotate-left}" />
                 <MenuItem
                     Name="OpenPakDiagnosticMenuItem"
@@ -254,7 +254,7 @@
                 <MenuItem Header="Refresh service information" Command="{Binding RefreshServiceInformationCommand}" Icon="{ext:Icon fa-solid fa-arrows-rotate}" />
                 <MenuItem
                     Name="OpenPakReportMenuItem"
-                    Header="{ext:Locale Dialog_OpenPak_MenuBarReport}"
+                    Header="{ext:Locale Dialog_OpenJinx_MenuBarReport}"
                     Icon="{ext:Icon fa-solid fa-bug}" />
             </MenuItem>
             <MenuItem VerticalAlignment="Center" Header="{ext:Locale MenuBarView}">
@@ -323,17 +323,17 @@
                     <Separator />
                     <MenuItem
                         Name="OpenPakWikiMenuItem"
-                        Header="{ext:Locale Dialog_OpenPak_HelpOpenPakWiki}"
+                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenPakWiki}"
                         Icon="{ext:Icon fa-solid fa-book}"
                         CommandParameter="https://wiki.openpak.org/" />
                     <MenuItem
                         Name="OpenPakWebsiteMenuItem"
-                        Header="{ext:Locale Dialog_OpenPak_HelpOpenPakWebsite}"
+                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenPakWebsite}"
                         Icon="{ext:Icon fa-solid fa-globe}"
                         CommandParameter="https://openpak.org/" />
                     <MenuItem
                         Name="OpenPakDiscordMenuItem"
-                        Header="{ext:Locale Dialog_OpenPak_HelpOpenPakDiscord}"
+                        Header="{ext:Locale Dialog_OpenJinx_HelpOpenPakDiscord}"
                         Icon="{ext:Icon fa-brands fa-discord}"
                         CommandParameter="https://discord.gg/XPfeCMwnzQ" />
                 </MenuItem>

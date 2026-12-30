@@ -52,7 +52,7 @@ namespace Ryujinx.Ava.UI.ViewModels
         // Mod ids the signed-in OpenPak account has favorited (synced across PCs).
         private readonly HashSet<long> _favoriteIds = new();
 
-        private static string NxBase() => Ryujinx.Ava.Common.OpenPakApi.BaseUrl();
+        private static string NxBase() => Ryujinx.Ava.Common.OnlineApi.BaseUrl();
 
         public ObservableCollection<ModStoreItem> Mods { get; } = [];
         public ObservableCollection<ModCategory> Categories { get; } = [];
@@ -88,13 +88,13 @@ namespace Ryujinx.Ava.UI.ViewModels
         private async Task InitAsync()
         {
             Loading = true;
-            Status = L(LocaleKeys.Dialog_OpenPak_ModStoreResolvingGame);
+            Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreResolvingGame);
             try
             {
                 _gameId = await ResolveGameIdAsync(_titleName);
                 if (_gameId <= 0)
                 {
-                    Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreGameNotFoundFormat, _titleName);
+                    Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreGameNotFoundFormat, _titleName);
                     return;
                 }
 
@@ -105,7 +105,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             catch (Exception ex)
             {
                 Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod store init failed: {ex.Message}");
-                Status = L(LocaleKeys.Dialog_OpenPak_ModStoreLoadError);
+                Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreLoadError);
             }
             finally
             {
@@ -154,11 +154,11 @@ namespace Ryujinx.Ava.UI.ViewModels
         private async Task LoadCategoriesAsync()
         {
             Categories.Clear();
-            Categories.Add(new ModCategory { Id = 0, Name = L(LocaleKeys.Dialog_OpenPak_ModStoreCategoryAll), Selected = _categoryId == 0 });
-            Categories.Add(new ModCategory { Id = CatInstalled, Name = L(LocaleKeys.Dialog_OpenPak_ModStoreInstalled), Count = InstalledCount(), Selected = _categoryId == CatInstalled });
-            if (!string.IsNullOrEmpty(OpenPakAccount.NexToken))
+            Categories.Add(new ModCategory { Id = 0, Name = L(LocaleKeys.Dialog_OpenJinx_ModStoreCategoryAll), Selected = _categoryId == 0 });
+            Categories.Add(new ModCategory { Id = CatInstalled, Name = L(LocaleKeys.Dialog_OpenJinx_ModStoreInstalled), Count = InstalledCount(), Selected = _categoryId == CatInstalled });
+            if (!string.IsNullOrEmpty(OnlineAccount.NexToken))
             {
-                Categories.Add(new ModCategory { Id = CatFavorites, Name = L(LocaleKeys.Dialog_OpenPak_ModStoreFavorites), Count = _favoriteIds.Count, Selected = _categoryId == CatFavorites });
+                Categories.Add(new ModCategory { Id = CatFavorites, Name = L(LocaleKeys.Dialog_OpenJinx_ModStoreFavorites), Count = _favoriteIds.Count, Selected = _categoryId == CatFavorites });
             }
 
             using JsonDocument doc = await GetJsonAsync($"{ApiBase}/Mod/Categories?_idGameRow={_gameId}&_sSort=a_to_z&_nPage=1");
@@ -202,7 +202,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             _page = 1;
             Mods.Clear();
             Loading = true;
-            Status = L(LocaleKeys.Dialog_OpenPak_ModStoreLoading);
+            Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreLoading);
 
             try
             {
@@ -244,7 +244,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             catch (Exception ex)
             {
                 Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod store load failed: {ex.Message}");
-                Status = L(LocaleKeys.Dialog_OpenPak_ModStoreLoadError);
+                Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreLoadError);
             }
             finally
             {
@@ -381,15 +381,15 @@ namespace Ryujinx.Ava.UI.ViewModels
         {
             if (Mods.Count > 0)
             {
-                Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreModsAvailableFormat, Mods.Count);
+                Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreModsAvailableFormat, Mods.Count);
                 return;
             }
 
             // Only the default "All" browse hides mods via the cosmetic filter; installed / a
             // specific category / favorites simply have nothing to show.
             Status = (_categoryId == 0 && CosmeticOnly)
-                ? L(LocaleKeys.Dialog_OpenPak_ModStoreNoCosmetic)
-                : L(LocaleKeys.Dialog_OpenPak_ModStoreNoMods);
+                ? L(LocaleKeys.Dialog_OpenJinx_ModStoreNoCosmetic)
+                : L(LocaleKeys.Dialog_OpenJinx_ModStoreNoMods);
         }
 
         private static ModStoreItem BuildItem(JsonElement r, string cat)
@@ -997,7 +997,7 @@ namespace Ryujinx.Ava.UI.ViewModels
         private async Task LoadFavoriteIdsAsync()
         {
             _favoriteIds.Clear();
-            string token = OpenPakAccount.NexToken;
+            string token = OnlineAccount.NexToken;
             if (string.IsNullOrEmpty(token))
             {
                 return;
@@ -1018,10 +1018,10 @@ namespace Ryujinx.Ava.UI.ViewModels
         private async Task LoadFavoritesAsync(CancellationToken ct)
         {
             CanLoadMore = false;
-            string token = OpenPakAccount.NexToken;
+            string token = OnlineAccount.NexToken;
             if (string.IsNullOrEmpty(token))
             {
-                Status = L(LocaleKeys.Dialog_OpenPak_ModStoreFavoritesLoginRequired);
+                Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreFavoritesLoginRequired);
                 return;
             }
 
@@ -1059,8 +1059,8 @@ namespace Ryujinx.Ava.UI.ViewModels
                 }
 
                 Status = Mods.Count == 0
-                    ? L(LocaleKeys.Dialog_OpenPak_ModStoreNoMods)
-                    : LF(LocaleKeys.Dialog_OpenPak_ModStoreModsAvailableFormat, Mods.Count);
+                    ? L(LocaleKeys.Dialog_OpenJinx_ModStoreNoMods)
+                    : LF(LocaleKeys.Dialog_OpenJinx_ModStoreModsAvailableFormat, Mods.Count);
             }
             catch (OperationCanceledException)
             {
@@ -1068,7 +1068,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
             catch
             {
-                Status = L(LocaleKeys.Dialog_OpenPak_ModStoreLoadError);
+                Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreLoadError);
             }
         }
 
@@ -1080,10 +1080,10 @@ namespace Ryujinx.Ava.UI.ViewModels
                 return;
             }
 
-            string token = OpenPakAccount.NexToken;
+            string token = OnlineAccount.NexToken;
             if (string.IsNullOrEmpty(token))
             {
-                Status = L(LocaleKeys.Dialog_OpenPak_ModStoreFavoritesLoginRequired);
+                Status = L(LocaleKeys.Dialog_OpenJinx_ModStoreFavoritesLoginRequired);
                 return;
             }
 
@@ -1144,7 +1144,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
 
             item.Busy = true;
-            Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreDownloadingFormat, item.Name);
+            Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreDownloadingFormat, item.Name);
             string tmpArchive = Path.Combine(Path.GetTempPath(), $"nxgb_{item.ModId}.zip");
             string tmpDir = Path.Combine(Path.GetTempPath(), $"nxgb_{item.ModId}_x");
 
@@ -1153,7 +1153,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 (string url, string fileName) = await ResolveDownloadAsync(item.ModId);
                 if (url == null)
                 {
-                    Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreNoSafeFileFormat, item.Name);
+                    Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreNoSafeFileFormat, item.Name);
                     return;
                 }
 
@@ -1173,7 +1173,7 @@ namespace Ryujinx.Ava.UI.ViewModels
                 }
                 catch (Exception zex)
                 {
-                    Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreUnsupportedFormat, item.Name, Path.GetExtension(fileName));
+                    Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreUnsupportedFormat, item.Name, Path.GetExtension(fileName));
                     Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod extract failed: {zex.Message}");
                     return;
                 }
@@ -1193,19 +1193,19 @@ namespace Ryujinx.Ava.UI.ViewModels
 
                 if (!InstallNormalized(tmpDir, target))
                 {
-                    Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreBadStructureFormat, item.Name);
+                    Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreBadStructureFormat, item.Name);
                     return;
                 }
 
                 WriteInstalledMeta(target, item);
                 item.Installed = true;
                 item.UpdateAvailable = false;
-                Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreInstalledFormat, item.Name);
+                Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreInstalledFormat, item.Name);
                 Logger.Info?.Print(LogClass.Application, $"[OpenJinx] GameBanana mod installed: {target}");
             }
             catch (Exception ex)
             {
-                Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreDownloadFailedFormat, item.Name);
+                Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreDownloadFailedFormat, item.Name);
                 Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] mod download failed: {ex.Message}");
             }
             finally
@@ -1224,7 +1224,7 @@ namespace Ryujinx.Ava.UI.ViewModels
             }
 
             item.Busy = true;
-            Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreDeletingFormat, item.Name);
+            Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreDeletingFormat, item.Name);
 
             try
             {
@@ -1239,13 +1239,13 @@ namespace Ryujinx.Ava.UI.ViewModels
 
                 item.Installed = InstalledDirFor(item.ModId) != null;
                 Status = item.Installed
-                    ? LF(LocaleKeys.Dialog_OpenPak_ModStoreDeleteFailedFormat, item.Name)
-                    : LF(LocaleKeys.Dialog_OpenPak_ModStoreDeletedSuccessFormat, item.Name);
+                    ? LF(LocaleKeys.Dialog_OpenJinx_ModStoreDeleteFailedFormat, item.Name)
+                    : LF(LocaleKeys.Dialog_OpenJinx_ModStoreDeletedSuccessFormat, item.Name);
                 Logger.Info?.Print(LogClass.Application, $"[OpenJinx] GameBanana mod removed: {item.Name} (gb{item.ModId})");
             }
             catch (Exception ex)
             {
-                Status = LF(LocaleKeys.Dialog_OpenPak_ModStoreDeleteErrorFormat, item.Name, ex.Message);
+                Status = LF(LocaleKeys.Dialog_OpenJinx_ModStoreDeleteErrorFormat, item.Name, ex.Message);
             }
             finally
             {

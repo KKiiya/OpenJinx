@@ -470,7 +470,7 @@ namespace Ryujinx.HLE.Loaders.Processes
 
                 if (programId == 0x010000000000100C)
                 {
-                    HOS.OpenPakControllerPictures.AllowRailEffect(process, nsoBase[index]);
+                    HOS.ControllerPictures.AllowRailEffect(process, nsoBase[index]);
                 }
 
                 if (themePageAt[index])

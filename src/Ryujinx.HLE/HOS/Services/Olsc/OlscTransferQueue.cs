@@ -1,8 +1,8 @@
 using LibHac;
 using LibHac.Fs;
 using Ryujinx.Common.Logging;
-using Ryujinx.OpenPak;
-using Ryujinx.OpenPak.Olsc;
+using Ryujinx.Online;
+using Ryujinx.Online.Olsc;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -186,9 +186,9 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             }
 
             string uid = device.System.AccountManager.LastOpenedUser?.UserId.ToString() ?? string.Empty;
-            if (string.IsNullOrEmpty(uid) || !OpenPakSession.Enabled ||
-                !OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid) ||
-                !OpenPakSession.HasDeviceAccount(uid))
+            if (string.IsNullOrEmpty(uid) || !OnlineSession.Enabled ||
+                !OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid) ||
+                !OnlineSession.HasDeviceAccount(uid))
             {
                 return false;
             }
@@ -628,7 +628,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
                 return OlscRuntime.Code(2001);
             }
 
-            if (!OpenPakSession.Enabled || !OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid))
+            if (!OnlineSession.Enabled || !OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid))
             {
                 return OlscRuntime.Code(10);
             }
@@ -714,7 +714,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
 
         public BackupList DeviceBackups(string uid, ulong applicationId, long capacity)
         {
-            if (!OpenPakSession.Enabled || !OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid))
+            if (!OnlineSession.Enabled || !OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid))
             {
                 return new BackupList { Error = TransferError.Http };
             }
@@ -730,7 +730,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             TransferProgress progress = null)
         {
             id = 0;
-            if (!OpenPakSession.Enabled || !OpenPakSession.Ensure(uid) || !OpenPakSession.Linked(uid))
+            if (!OnlineSession.Enabled || !OnlineSession.Ensure(uid) || !OnlineSession.Linked(uid))
             {
                 return OlscRuntime.Code(10);
             }
@@ -1005,7 +1005,7 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
             }
 
             long now = NowMs();
-            if (!OpenPakSession.Enabled)
+            if (!OnlineSession.Enabled)
             {
                 lock (_lock)
                 {

@@ -48,7 +48,7 @@
             <settings:SettingsLoggingView Name="LoggingPage" />
             <settings:SettingsDebugView Name="DebugPage" />
             <settings:SettingsHacksView Name="HacksPage" />
-            <settings:SettingsOpenPakView Name="OpenPakPage" />
+            <settings:SettingsOnlineView Name="OpenPakPage" />
         </Grid>
         <ui:FANavigationView
             Grid.Row="2"
