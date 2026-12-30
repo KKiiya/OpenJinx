@@ -7,5 +7,6 @@ namespace Ryujinx.Common.Network
     public static class OpenJinxNetworkSecrets
     {
         public const string RustendoClientId = "";
+        public const string PandoClientId = "";
     }
 }

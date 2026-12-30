@@ -52,6 +52,7 @@ namespace Ryujinx.Common.Network
         public static bool IsOpenPak => ActiveNetwork == OnlineNetworkKind.OpenPak;
         public static bool IsRustendo => ActiveNetwork == OnlineNetworkKind.Rustendo;
         public static bool IsPando => ActiveNetwork == OnlineNetworkKind.Pando;
+        public static bool IsGameRunning => TitleIDs.CurrentApplication.Value.HasValue;
 
         public static string ActiveDisplayName => DisplayName(ActiveNetwork);
 
@@ -78,6 +79,20 @@ namespace Ryujinx.Common.Network
             OnlineNetworkKind.Pando => "#A855F7",
             _ => "#94A3B8",
         };
+
+        /// <summary>
+        /// Per-network BCAT seed directory name under <see cref="AppDataManager.BaseDirPath"/> so
+        /// delivery-cache schedules/events from one network never bleed into another.
+        /// Keeps "bcat-seed" for OpenPak for full backward compatibility.
+        /// </summary>
+        public static string BcatSeedFolderName(OnlineNetworkKind kind) => kind switch
+        {
+            OnlineNetworkKind.Rustendo => "bcat-seed-rustendo",
+            OnlineNetworkKind.Pando => "bcat-seed-pando",
+            _ => "bcat-seed",
+        };
+
+        public static string ActiveBcatSeedFolderName => BcatSeedFolderName(ActiveNetwork);
 
         public static string GetServerUrl(OnlineNetworkKind kind)
         {
@@ -118,6 +133,12 @@ namespace Ryujinx.Common.Network
             bool changed;
             lock (_lock)
             {
+                if (_active != kind && IsGameRunning)
+                {
+                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Blocked switching online network to {DisplayName(kind)} while a game is running.");
+                    return;
+                }
+
                 changed = _active != kind;
                 _active = kind;
                 SaveLocked();

@@ -36,6 +36,7 @@ namespace Ryujinx.OpenPak
     {
         public ulong Id { get; set; }
         public string Nickname { get; set; } = string.Empty;
+        public string FriendCode { get; set; } = string.Empty;
         public string ThumbnailUrl { get; set; } = string.Empty;
         public int State { get; set; }
         public long UpdatedAt { get; set; }
@@ -60,6 +61,7 @@ namespace Ryujinx.OpenPak
         public int State { get; set; }
         public ulong OtherId { get; set; }
         public string Nickname { get; set; } = string.Empty;
+        public string FriendCode { get; set; } = string.Empty;
         public string ThumbnailUrl { get; set; } = string.Empty;
         public long CreatedAt { get; set; }
         public bool Read { get; set; }
@@ -70,6 +72,7 @@ namespace Ryujinx.OpenPak
     {
         public ulong Id { get; set; }
         public string Nickname { get; set; } = string.Empty;
+        public string FriendCode { get; set; } = string.Empty;
         public string ThumbnailUrl { get; set; } = string.Empty;
         public List<OpenPakPlayLog> PlayLog { get; set; } = [];
     }
@@ -92,6 +95,7 @@ namespace Ryujinx.OpenPak
     {
         public ulong Id { get; set; }
         public string Nickname { get; set; } = string.Empty;
+        public string FriendCode { get; set; } = string.Empty;
         public string ThumbnailUrl { get; set; } = string.Empty;
         public long CreatedAt { get; set; }
         public int Reason { get; set; }
@@ -1783,6 +1787,11 @@ namespace Ryujinx.OpenPak
             {
                 Id = id,
                 Nickname = nickname,
+                FriendCode = Text(Child(Child(friend, "links"), "friendCode"), "id")
+                    ?? Text(friend, "friendCode")
+                    ?? Text(friend, "friend_code")
+                    ?? Text(item, "friendCode")
+                    ?? string.Empty,
                 ThumbnailUrl = thumbnail,
                 UpdatedAt = Integer(presence, "updatedAt") ?? 0,
                 ApplicationId = Hex(appInfo, "appInfo:appId", out ulong appId) ? appId : 0,
@@ -1882,6 +1891,10 @@ namespace Ryujinx.OpenPak
                 Channel = ChannelOf(channel),
                 OtherId = otherId,
                 Nickname = nickname,
+                FriendCode = Text(Child(Child(other, "links"), "friendCode"), "id")
+                    ?? Text(other, "friendCode")
+                    ?? Text(other, "friend_code")
+                    ?? string.Empty,
                 ThumbnailUrl = thumbnail,
                 CreatedAt = Math.Max(Integer(item, "createdAt") ?? 0, 0),
                 Read = inbox && Flag(Child(extras, "receiver"), "read") == true,
