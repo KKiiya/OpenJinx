@@ -102,6 +102,7 @@ namespace Ryujinx.Ava.UI.Windows
             PixelArtCheck.IsCheckedChanged += (_, _) => ReprocessPreview();
             Smm2BackgroundCombo.SelectionChanged += (_, _) => ReprocessPreview();
             Smm2LayeredCheck.IsCheckedChanged += (_, _) => ReprocessPreview();
+            SpeedCombo.SelectionChanged += (_, _) => UpdateStatsText();
             ShowOriginalCheck.IsCheckedChanged += (_, _) => UpdateDisplayedPreview();
 
             StartButton.Click += OnStartClick;
@@ -346,26 +347,36 @@ namespace Ryujinx.Ava.UI.Windows
 
                 EmptyPreviewText.IsVisible = false;
                 UpdateDisplayedPreview();
-
-                double secPerStroke = SpeedCombo.SelectedIndex switch
-                {
-                    0 => 0.085,
-                    2 => 0.24,
-                    _ => 0.145,
-                };
-                int estSeconds = (int)Math.Round(result.TotalStrokes * secPerStroke);
-                string eta = estSeconds >= 60 ? $"{estSeconds / 60}m {estSeconds % 60}s" : $"{estSeconds}s";
-                string colorInfo = result.Preset == PrinterGamePreset.Smm2
-                    ? $" · {result.Tasks.Count} color(s)"
-                    : string.Empty;
-
-                StatsText.Text = $"{result.Width}×{result.Height} · {result.InkPixelCount:N0} pixels · {result.TotalStrokes:N0} strokes{colorInfo} · est. ~{eta}";
+                UpdateStatsText();
                 UpdateButtonStates(PostPrinterService.IsRunning, PostPrinterService.IsPaused);
             }
             catch (Exception ex)
             {
                 StatusText.Text = $"Preview error: {ex.Message}";
             }
+        }
+
+        private void UpdateStatsText()
+        {
+            PrinterProcessedResult result = _currentResult;
+            if (result == null)
+            {
+                return;
+            }
+
+            double secPerStroke = SpeedCombo.SelectedIndex switch
+            {
+                0 => 0.085,
+                2 => 0.24,
+                _ => 0.145,
+            };
+            int estSeconds = (int)Math.Round(result.TotalStrokes * secPerStroke);
+            string eta = estSeconds >= 60 ? $"{estSeconds / 60}m {estSeconds % 60}s" : $"{estSeconds}s";
+            string colorInfo = result.Preset == PrinterGamePreset.Smm2
+                ? $" · {result.Tasks.Count} color(s)"
+                : string.Empty;
+
+            StatsText.Text = $"{result.Width}×{result.Height} · {result.InkPixelCount:N0} pixels · {result.TotalStrokes:N0} strokes{colorInfo} · est. ~{eta}";
         }
 
         private void UpdateDisplayedPreview()
