@@ -116,6 +116,11 @@ namespace Ryujinx.Online
         {
             get
             {
+                if (!Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+                {
+                    return false;
+                }
+
                 lock (S.Mutex)
                 {
                     return !string.IsNullOrEmpty(S.ServerHost);
@@ -1597,6 +1602,11 @@ namespace Ryujinx.Online
                     {
                         nextBeat = nextBeat.AddSeconds(10) < DateTime.UtcNow ? DateTime.UtcNow.AddSeconds(10) : nextBeat.AddSeconds(10);
                     }
+                }
+
+                if (!Enabled)
+                {
+                    continue;
                 }
 
                 try
