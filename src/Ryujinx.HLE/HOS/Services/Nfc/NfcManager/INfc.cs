@@ -6,6 +6,7 @@ namespace Ryujinx.HLE.HOS.Services.Nfc.NfcManager
     {
         private readonly NfcPermissionLevel _permissionLevel;
         private State _state;
+        private StubEvent _availabilityChangeEvent;
 
         public INfc(NfcPermissionLevel permissionLevel)
         {
@@ -58,6 +59,15 @@ namespace Ryujinx.HLE.HOS.Services.Nfc.NfcManager
             Logger.Stub?.PrintStub(LogClass.ServiceNfc, new { _permissionLevel });
 
             return ResultCode.Success;
+        }
+
+        [CommandCmif(407)] // 4.0.0+
+        // GetAvailabilityChangeEventHandle() -> handle<copy>
+        public ResultCode GetAvailabilityChangeEventHandle(ServiceCtx context)
+        {
+            _availabilityChangeEvent ??= new StubEvent(context);
+
+            return _availabilityChangeEvent.ReplyWithHandle(context);
         }
     }
 }

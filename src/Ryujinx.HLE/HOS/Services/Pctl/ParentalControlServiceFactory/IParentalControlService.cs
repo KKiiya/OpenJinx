@@ -226,6 +226,20 @@ namespace Ryujinx.HLE.HOS.Services.Pctl.ParentalControlServiceFactory
             return ResultCode.Success;
         }
 
+        [CommandCmif(1460)] // 23.0.0+
+        // GetPlayTimerRemainingTimeDisplayInfo2(u8) -> bytes<0x18>
+        public ResultCode GetPlayTimerRemainingTimeDisplayInfo2(ServiceCtx context)
+        {
+            _ = context.RequestData.ReadByte();
+
+            byte[] info = new byte[0x18];
+            info[0] = 7;
+
+            context.ResponseData.Write(info);
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(145601)]
         // GetPlayTimerSettings() -> nn::pctl::PlayTimerSettings
         public ResultCode GetPlayTimerSettings(ServiceCtx context)

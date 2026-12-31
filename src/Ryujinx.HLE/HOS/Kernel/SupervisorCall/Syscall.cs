@@ -19,6 +19,7 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
     class Syscall : ISyscallApi
     {
         private readonly KernelContext _context;
+        private int _invalidWaitLogCount;
 
         public Syscall(KernelContext context)
         {
@@ -2012,6 +2013,9 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
                 case InfoType.IsApplication:
                 case InfoType.FreeThreadCount:
                 case InfoType.AliasRegionExtraSize:
+                case InfoType.AddressSpaceSize:
+                case InfoType.ShadowStackRegionAddress:
+                case InfoType.ShadowStackRegionSize:
                     {
                         if (subId != 0)
                         {
@@ -2116,6 +2120,15 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
 
                             case InfoType.AliasRegionExtraSize:
                                 value = process.MemoryManager.AliasRegionExtraSize;
+                                break;
+
+                            case InfoType.AddressSpaceSize:
+                                value = process.MemoryManager.AddrSpaceEnd - process.MemoryManager.AddrSpaceStart;
+                                break;
+
+                            case InfoType.ShadowStackRegionAddress:
+                            case InfoType.ShadowStackRegionSize:
+                                value = 0;
                                 break;
                         }
 
@@ -2268,6 +2281,17 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
                         break;
                     }
 
+                case InfoType.TransferMemoryHint:
+                    {
+                        if (subId != 0)
+                        {
+                            return KernelResult.InvalidCombination;
+                        }
+
+                        value = 0;
+                        break;
+                    }
+
                 case InfoType.MesosphereCurrentProcess:
                     {
                         if (handle != 0)
@@ -2295,6 +2319,7 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
                     }
 
                 default:
+                    Logger.Warning?.Print(LogClass.KernelSvc, $"Unknown GetInfo id={(uint)id} (handle=0x{handle:X}, subId=0x{subId:X}).");
                     return KernelResult.InvalidEnumValue;
             }
 
@@ -2977,7 +3002,16 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
                 if (processedHandles != handles.Length)
                 {
                     // One or more handles are invalid.
-                    Logger.Warning?.Print(LogClass.KernelSvc, $"[wait] invalid handle 0x{handles[processedHandles]:X} at index {processedHandles} of {handles.Length}");
+                    int invalidCount = Interlocked.Increment(ref _invalidWaitLogCount);
+                    if (invalidCount <= 5)
+                    {
+                        Logger.Warning?.Print(LogClass.KernelSvc, $"[wait] invalid handle 0x{handles[processedHandles]:X} at index {processedHandles} of {handles.Length}");
+                        if (invalidCount == 1)
+                        {
+                            currentThread.PrintGuestStackTrace();
+                        }
+                    }
+
                     for (int index = 0; index < processedHandles; index++)
                     {
                         currentThread.WaitSyncObjects[index].DecrementReferenceCount();

@@ -910,5 +910,23 @@ namespace Ryujinx.HLE.HOS.Services.Settings
 
             return ResultCode.Success;
         }
+
+        [CommandCmif(319)] // 21.0.0+
+        // GetAccountUserSettings(nn::account::Uid) -> bytes<0x20>
+        public ResultCode GetAccountUserSettings(ServiceCtx context)
+        {
+            context.ResponseData.Write(new byte[0x20]);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(321)] // 21.0.0+
+        // GetDefaultAccountUserSettings() -> bytes<0x20>
+        public ResultCode GetDefaultAccountUserSettings(ServiceCtx context)
+        {
+            context.ResponseData.Write(new byte[0x20]);
+
+            return ResultCode.Success;
+        }
     }
 }

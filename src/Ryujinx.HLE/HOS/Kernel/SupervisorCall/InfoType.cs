@@ -31,6 +31,10 @@ namespace Ryujinx.HLE.HOS.Kernel.SupervisorCall
         IsSvcPermitted,
         IoRegionHint,
         AliasRegionExtraSize,
+        TransferMemoryHint = 34,
+        AddressSpaceSize = 36,
+        ShadowStackRegionAddress = 37,
+        ShadowStackRegionSize = 38,
 
         MesosphereCurrentProcess = 65001,
     }

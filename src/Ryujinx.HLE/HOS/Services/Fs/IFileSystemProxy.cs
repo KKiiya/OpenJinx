@@ -875,6 +875,27 @@ namespace Ryujinx.HLE.HOS.Services.Fs
             return ResultCode.Success;
         }
 
+        [CommandCmif(210)] // 23.0.0+
+        // OpenDataStorageByCurrentProcessForBatchRead() -> object<nn::fssrv::sf::IStorageForBatchRead>
+        public ResultCode OpenDataStorageByCurrentProcessForBatchRead(ServiceCtx context)
+        {
+            return OpenDataStorageByCurrentProcess(context);
+        }
+
+        [CommandCmif(211)] // 23.0.0+
+        // OpenDataStorageByProgramIdForBatchRead(u64 program_id) -> object<nn::fssrv::sf::IStorageForBatchRead>
+        public ResultCode OpenDataStorageByProgramIdForBatchRead(ServiceCtx context)
+        {
+            return OpenDataStorageByProgramId(context);
+        }
+
+        [CommandCmif(212)] // 23.0.0+
+        // OpenDataStorageWithProgramIndexForBatchRead(u8 program_index) -> object<nn::fssrv::sf::IStorageForBatchRead>
+        public ResultCode OpenDataStorageWithProgramIndexForBatchRead(ServiceCtx context)
+        {
+            return OpenDataStorageWithProgramIndex(context);
+        }
+
         [CommandCmif(202)]
         // OpenDataStorageByDataId(u8 storageId, nn::ncm::DataId dataId) -> object<nn::fssrv::sf::IStorage> dataStorage
         public ResultCode OpenDataStorageByDataId(ServiceCtx context)

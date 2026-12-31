@@ -16,8 +16,10 @@ namespace Ryujinx.Common.Configuration
     /// </summary>
     public static class HomeMenuVanilla
     {
-        /// <summary>The firmware whose HOME Menu the OpenPak additions are made for.</summary>
-        public const string SupportedFirmware = "22.5.0";
+        /// <summary>The minimum firmware whose HOME Menu the OpenJinx additions support.</summary>
+        public const string SupportedFirmware = "22.5.0+";
+
+        private static readonly Version _minSupportedFirmware = new(22, 5, 0);
 
         private static bool? _choice;
 
@@ -29,8 +31,9 @@ namespace Ryujinx.Common.Configuration
         /// </summary>
         public static string Firmware { get; set; }
 
-        /// <summary>The additions cannot run: a firmware other than the supported one is installed.</summary>
-        public static bool Forced => !string.IsNullOrEmpty(Firmware) && Firmware != SupportedFirmware;
+        /// <summary>The additions cannot run: a firmware older than the minimum supported version is installed.</summary>
+        public static bool Forced => !string.IsNullOrEmpty(Firmware) &&
+            (!Version.TryParse(Firmware, out Version ver) || ver < _minSupportedFirmware);
 
         /// <summary>The player's own choice, kept even while it is forced.</summary>
         public static bool Choice

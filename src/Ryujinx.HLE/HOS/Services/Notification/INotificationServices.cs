@@ -28,5 +28,14 @@ namespace Ryujinx.HLE.HOS.Services.Notification
 
             return ResultCode.Success;
         }
+
+        [CommandCmif(1510)] // 9.0.0+
+        // GetNotificationPresentationSetting(u32) -> bytes<0x10>
+        public ResultCode GetNotificationPresentationSetting(ServiceCtx context)
+        {
+            context.ResponseData.Write(new byte[0x10]);
+
+            return ResultCode.Success;
+        }
     }
 }

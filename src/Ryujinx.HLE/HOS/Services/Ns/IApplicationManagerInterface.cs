@@ -291,18 +291,42 @@ namespace Ryujinx.HLE.HOS.Services.Ns
             return ResultCode.Success;
         }
 
+        private StubEvent _vgcEvent4022;
+        private StubEvent _vgcEvent4088;
+
         [CommandCmif(4022)] // 20.0.0+
+        // () -> handle<copy>
+        public ResultCode GetVirtualGameCardEvent4022(ServiceCtx context)
+        {
+            _vgcEvent4022 ??= new StubEvent(context);
+
+            return _vgcEvent4022.ReplyWithHandle(context);
+        }
+
         [CommandCmif(4023)] // 20.0.0+
+        // () -> bytes<0x58>
+        public ResultCode GetVirtualGameCardInfo4023(ServiceCtx context)
+        {
+            context.ResponseData.Write(new byte[0x58]);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(4088)] // 20.0.0+
+        // () -> handle<copy>
+        public ResultCode GetVirtualGameCardEvent4088(ServiceCtx context)
+        {
+            _vgcEvent4088 ??= new StubEvent(context);
+
+            return _vgcEvent4088.ReplyWithHandle(context);
+        }
+
         [CommandCmif(4053)] // 20.0.0+
         [CommandCmif(4054)] // 20.0.0+
-        [CommandCmif(4088)] // 20.0.0+
         // Asked by the virtual game cards page, without arguments.
         public ResultCode GetVirtualGameCardValue(ServiceCtx context)
         {
-            long command = System.BitConverter.ToInt64(((System.IO.MemoryStream)context.RequestData.BaseStream).GetBuffer(), 8);
-            byte[] value = new byte[8];
-
-            context.ResponseData.Write(value);
+            context.ResponseData.Write(new byte[8]);
 
             return ResultCode.Success;
         }
@@ -363,6 +387,26 @@ namespace Ryujinx.HLE.HOS.Services.Ns
         private static string OnlineLicensePath => System.IO.Path.Combine(Ryujinx.Common.Configuration.AppDataManager.BaseDirPath, "openpak_online_license.txt");
 
         private StubEvent _onlineLicenseEvent;
+        private StubEvent _cmd3250Event;
+
+        [CommandCmif(3250)] // 23.5.0+
+        // () -> handle<copy>
+        public ResultCode GetCmd3250Event(ServiceCtx context)
+        {
+            _cmd3250Event ??= new StubEvent(context);
+            _cmd3250Event.ReplyWithHandle(context);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(3251)] // 23.5.0+
+        // () -> (u64 count, buffer<bytes<0x28>, 6>)
+        public ResultCode ListCmd3251(ServiceCtx context)
+        {
+            context.ResponseData.Write(0L);
+
+            return ResultCode.Success;
+        }
 
         private static System.Collections.Generic.HashSet<string> OnlineLicenseUsers()
         {

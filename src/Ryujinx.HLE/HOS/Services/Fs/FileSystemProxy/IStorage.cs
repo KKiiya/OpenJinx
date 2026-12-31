@@ -80,6 +80,61 @@ namespace Ryujinx.HLE.HOS.Services.Fs.FileSystemProxy
             return (ResultCode)result.Value;
         }
 
+        [CommandCmif(10)] // 23.0.0+ (IStorageForBatchRead::BatchRead)
+        // BatchRead(buffer<s64, 5> offsets) -> (buffer<u8, 0x46> buf0, ..., buffer<u8, 0x46> buf6)
+        public ResultCode BatchRead(ServiceCtx context)
+        {
+            ulong offsetsPos = 0;
+            ulong offsetsSize = 0;
+
+            if (context.Request.SendBuff.Count > 0 && context.Request.SendBuff[0].Size >= sizeof(long))
+            {
+                offsetsPos = context.Request.SendBuff[0].Position;
+                offsetsSize = context.Request.SendBuff[0].Size;
+            }
+            else if (context.Request.PtrBuff.Count > 0 && context.Request.PtrBuff[0].Size >= sizeof(long))
+            {
+                offsetsPos = context.Request.PtrBuff[0].Position;
+                offsetsSize = context.Request.PtrBuff[0].Size;
+            }
+
+            int offsetCount = (int)(offsetsSize / sizeof(long));
+            int count = System.Math.Min(offsetCount, context.Request.ReceiveBuff.Count);
+
+            for (int i = 0; i < count; i++)
+            {
+                long offset = context.Memory.Read<long>(offsetsPos + (ulong)(i * sizeof(long)));
+                ulong bufferAddress = context.Request.ReceiveBuff[i].Position;
+                ulong bufferLen = context.Request.ReceiveBuff[i].Size;
+
+                if (bufferAddress == 0 || bufferLen == 0)
+                {
+                    continue;
+                }
+
+                using WritableRegion region = context.Memory.GetWritableRegion(bufferAddress, (int)bufferLen, true);
+                Result result;
+
+                try
+                {
+                    result = _baseStorage.Get.Read(offset, new OutBuffer(region.Memory.Span), (long)bufferLen);
+                }
+                catch (HorizonResultException hre) when (hre.IsOfResultType(ResultFs.NonRealDataVerificationFailed))
+                {
+                    Logger.Error?.Print(LogClass.ServiceFs,
+                        $"Encountered corrupted data in filesystem storage (BatchRead[{i}]) @ offset 0x{offset:X8}, size 0x{bufferLen:X8}.");
+                    result = ResultFs.NonRealDataVerificationFailed;
+                }
+
+                if (result.IsFailure())
+                {
+                    return (ResultCode)result.Value;
+                }
+            }
+
+            return ResultCode.Success;
+        }
+
         protected override void Dispose(bool isDisposing)
         {
             if (isDisposing)
