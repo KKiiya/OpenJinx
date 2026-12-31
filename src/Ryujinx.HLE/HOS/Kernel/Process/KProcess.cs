@@ -155,6 +155,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
         private readonly LinkedList<KThread> _threads;
 
         public bool IsPaused { get; private set; }
+        public volatile bool Crashed;
 
         private long _totalTimeRunning;
 
@@ -1242,7 +1243,7 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
             // address space kept two of the regions the fault handler can watch until none were
             // left ("Number of allowed tracked regions exceeded" when the next applet started).
             // Freed a moment after the exit, once its threads are surely out of it.
-            if (HomeMenuStatus.Running)
+            if (HomeMenuStatus.Running || Services.Am.AppletAE.RealAppletManager.TryGet(Pid, out _))
             {
                 System.Threading.Tasks.Task.Delay(3000).ContinueWith(_ =>
                 {
@@ -1335,6 +1336,8 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
 
             if (faulting?.Owner is { } crashed && Services.Am.AppletAE.RealAppletManager.TryGet(crashed.Pid, out _))
             {
+                crashed.Crashed = true;
+
                 Logger.Error?.Print(LogClass.ServiceAm, $"[applet] program {crashed.TitleId:X16} (process {crashed.Pid}) crashed: it is closed, the HOME Menu goes on");
                 Logger.Flush();
 

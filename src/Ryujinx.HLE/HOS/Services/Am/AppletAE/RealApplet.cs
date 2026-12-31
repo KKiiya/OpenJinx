@@ -907,6 +907,16 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
 
                 while (true)
                 {
+                if (applet.Exited || IsProcessGone(system, applet.CallerPid))
+                {
+                    Logger.Warning?.Print(LogClass.ServiceAm, $"Applet {applet.AppletId}: caller process {applet.CallerPid} already exited, cancelling start.");
+
+                    applet.Exited = true;
+                    applet.OnExited?.Invoke();
+
+                    return;
+                }
+
                 ulong pid = 0;
 
                 // The memory of the program that just ended is given back a moment after it
@@ -927,6 +937,15 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
 
                     applet.Exited = true;
                     applet.OnExited?.Invoke();
+
+                    return;
+                }
+
+                if (applet.Exited || IsProcessGone(system, applet.CallerPid))
+                {
+                    Logger.Warning?.Print(LogClass.ServiceAm, $"Applet {applet.AppletId} (process {pid}): caller process {applet.CallerPid} exited while loading, closing.");
+
+                    Finish(device, applet);
 
                     return;
                 }
@@ -1153,12 +1172,26 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
             applet.Exited = true;
         }
 
+        private static bool IsProcessGone(Horizon system, ulong pid)
+        {
+            return pid != 0 &&
+                   system.KernelContext.Processes.TryGetValue(pid, out KProcess proc) &&
+                   proc.State is ProcessState.Exiting or ProcessState.Exited;
+        }
+
         private static void Finish(Switch device, RealApplet applet)
         {
             Horizon system = device.System;
             ulong pid = applet.Pid;
 
             Logger.Notice.Print(LogClass.ServiceAm, $"Applet {applet.AppletId} (process {pid}) is over.");
+
+            // Close any child applets (e.g. SoftwareKeyboard opened by LibAppletWeb) so they
+            // do not remain orphaned and steal focus after their parent exits or crashes.
+            foreach (RealApplet child in AppletsOver(pid))
+            {
+                RequestFinish(child);
+            }
 
             Vi.SystemSharedBuffer.Release(device, pid);
 
@@ -1169,8 +1202,12 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
 
             // What the applet held goes back to its pool: the pool is small, and after a few
             // applets the HOME Menu itself could not grow its heap any more (it froze).
+            // Give GPU/host threads a brief grace period to finish reading any in-flight shared
+            // framebuffer or buffers before unmapping the address space (especially after a crash).
             if (system.KernelContext.Processes.TryGetValue(pid, out KProcess over))
             {
+                Thread.Sleep(over.Crashed ? 500 : 100);
+
                 ReleaseMemory(system, over);
             }
 
@@ -1197,7 +1234,10 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                 HomeMenuStatus.Set(StatusUnder(applet));
             }
 
-            StateFor(system, applet.CallerPid).SetFocus(true);
+            if (!IsProcessGone(system, applet.CallerPid))
+            {
+                StateFor(system, applet.CallerPid).SetFocus(true);
+            }
         }
 
         // What a program that ended still holds goes back to the pool, for the next one.
