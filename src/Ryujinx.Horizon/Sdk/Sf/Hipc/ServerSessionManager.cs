@@ -311,13 +311,20 @@ namespace Ryujinx.Horizon.Sdk.Sf.Hipc
                 return result;
             }
 
-            result = Api.Reply(session.SessionHandle, outMessage);
+            if (session.IsClosed)
+            {
+                result = KernelResult.PortRemoteClosed;
+            }
+            else
+            {
+                result = Api.Reply(session.SessionHandle, outMessage);
+            }
 
             ref HandlesToClose handlesToClose = ref dispatchCtx.HandlesToClose;
 
             for (int i = 0; i < handlesToClose.Count; i++)
             {
-                HorizonStatic.Syscall.CloseHandle(handlesToClose[i]).AbortOnFailure();
+                HorizonStatic.Syscall.CloseHandle(handlesToClose[i]);
             }
 
             return result;

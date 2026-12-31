@@ -283,5 +283,48 @@ namespace Ryujinx.HLE.HOS.Services.Hid
         {
             return ResultCode.Success;
         }
+
+        private ulong _touchScreenDefaultConfigLo;
+        private ulong _touchScreenDefaultConfigHi;
+
+        [CommandCmif(1150)] // 8.0.0+
+        // SetTouchScreenMagnification(f32, f32, f32, f32, f32, f32)
+        public ResultCode SetTouchScreenMagnification(ServiceCtx context)
+        {
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(1151)] // 9.0.0+
+        // GetTouchScreenFirmwareVersion() -> bytes<0x10>
+        public ResultCode GetTouchScreenFirmwareVersion(ServiceCtx context)
+        {
+            context.ResponseData.Write(0UL);
+            context.ResponseData.Write(0UL);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(1152)] // 9.0.0+
+        // SetTouchScreenDefaultConfiguration(TouchScreenConfigurationForNx)
+        public ResultCode SetTouchScreenDefaultConfiguration(ServiceCtx context)
+        {
+            if (context.RequestData.BaseStream.Length - context.RequestData.BaseStream.Position >= 16)
+            {
+                _touchScreenDefaultConfigLo = context.RequestData.ReadUInt64();
+                _touchScreenDefaultConfigHi = context.RequestData.ReadUInt64();
+            }
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(1153)] // 9.0.0+
+        // GetTouchScreenDefaultConfiguration() -> TouchScreenConfigurationForNx
+        public ResultCode GetTouchScreenDefaultConfiguration(ServiceCtx context)
+        {
+            context.ResponseData.Write(_touchScreenDefaultConfigLo);
+            context.ResponseData.Write(_touchScreenDefaultConfigHi);
+
+            return ResultCode.Success;
+        }
     }
 }
