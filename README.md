@@ -15,7 +15,7 @@
 
 ## Overview
 
-**OpenJinx** is a fork of the open-source [Ryujinx](https://github.com/Ryubing/Ryujinx) Nintendo
+**OpenJinx** is a fork of the open-source Ryujinx Nintendo
 Switch emulator. It keeps the upstream emulation core intact while adding built-in online support
 for multiple community Switch networks:
 
