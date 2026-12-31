@@ -22,10 +22,34 @@
 **OpenJinx** is a fork of the open-source Ryujinx Nintendo Switch emulator. It keeps the upstream
 emulation core intact while adding built-in online support for multiple community Switch networks:
 
-- **[OpenPak](https://openpak.org)**
-- **[Rustendo](https://rustendo.network)**
-- **[Pando Project](https://pandoproject.net)**
-- **[LinkSol](https://linksol.doughston.dev)**
+<table align="center">
+  <tr>
+    <td align="center" width="140">
+      <a href="https://openpak.org">
+        <img src="docs/assets/networks/openpak.png" alt="OpenPak" width="56" height="56"><br>
+        <b>OpenPak</b>
+      </a>
+    </td>
+    <td align="center" width="140">
+      <a href="https://rustendo.network">
+        <img src="docs/assets/networks/rustendo.png" alt="Rustendo" width="56" height="56"><br>
+        <b>Rustendo</b>
+      </a>
+    </td>
+    <td align="center" width="140">
+      <a href="https://pandoproject.net">
+        <img src="docs/assets/networks/pando.png" alt="Pando Project" width="56" height="56"><br>
+        <b>Pando Project</b>
+      </a>
+    </td>
+    <td align="center" width="140">
+      <a href="https://linksol.doughston.dev">
+        <img src="docs/assets/networks/linksol.png" alt="LinkSol" width="56" height="56"><br>
+        <b>LinkSol</b>
+      </a>
+    </td>
+  </tr>
+</table>
 
 No manual hosts-file edits, external proxies, or SSL bypass tools are required.
 
