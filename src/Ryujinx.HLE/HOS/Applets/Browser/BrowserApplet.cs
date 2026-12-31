@@ -497,6 +497,11 @@ namespace Ryujinx.HLE.HOS.Applets.Browser
                 return string.Empty;
             }
 
+            if (!Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+            {
+                return Ryujinx.Common.Network.ExternalNetworkClient.GetActiveIdToken() ?? string.Empty;
+            }
+
             string token = OnlineSession.IdToken(uid);
 
             if (string.IsNullOrEmpty(token) && OnlineBootNetwork.Enabled)

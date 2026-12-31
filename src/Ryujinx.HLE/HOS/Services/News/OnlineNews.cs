@@ -49,19 +49,30 @@ namespace Ryujinx.HLE.HOS.Services.News
         private static readonly object _lock = new();
         private static readonly List<Row> _rows = new();
         private static readonly Random _random = new();
-        private static int _started;
+        private static int _startedNetwork = -1;
         private static string _language = "en-US";
 
-        private static string Folder => Path.Combine(AppDataManager.BaseDirPath, "openpak_news");
+        private static string Folder => Path.Combine(AppDataManager.BaseDirPath, Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork switch
+        {
+            Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => "rustendo_news",
+            Ryujinx.Common.Network.OnlineNetworkKind.Pando => "pando_news",
+            _ => "openpak_news",
+        });
 
         public static string ArticlePath(string newsId) => Path.Combine(Folder, newsId + ".msgpack");
 
-        /// <summary>Starts the first download; later calls cost nothing.</summary>
+        /// <summary>Starts the first download for the active network; later calls for the same network cost nothing.</summary>
         public static void Start(string language)
         {
-            if (Interlocked.Exchange(ref _started, 1) != 0)
+            int active = (int)Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork;
+            if (Interlocked.Exchange(ref _startedNetwork, active) == active)
             {
                 return;
+            }
+
+            lock (_lock)
+            {
+                _rows.Clear();
             }
 
             if (!string.IsNullOrEmpty(language))
@@ -78,7 +89,7 @@ namespace Ryujinx.HLE.HOS.Services.News
                 }
                 catch (Exception e)
                 {
-                    Logger.Warning?.Print(LogClass.Service, $"[news] OpenPak news unavailable: {e.Message}");
+                    Logger.Warning?.Print(LogClass.Service, $"[news] {Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName} news unavailable: {e.Message}");
                 }
                 finally
                 {
@@ -91,13 +102,19 @@ namespace Ryujinx.HLE.HOS.Services.News
 
         private static byte[] Fetch(string path)
         {
-            if (!OnlineBootNetwork.Enabled)
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
             {
-                return null;
+                if (!OnlineBootNetwork.Enabled)
+                {
+                    return null;
+                }
+
+                OnlineResponse reply = OnlineSession.Send("GET", ListHost, path, null, string.Empty, string.Empty);
+                return reply.Status == 200 ? reply.BodyBytes : null;
             }
 
-            OnlineResponse reply = OnlineSession.Send("GET", ListHost, path, null, string.Empty, string.Empty);
-            return reply.Status == 200 ? reply.BodyBytes : null;
+            OnlineResponse extReply = OnlineHttp.Send("GET", ListHost, path, console: true);
+            return extReply.Status == 200 ? extReply.BodyBytes : null;
         }
 
         private static string EscapeData(string value) => Uri.EscapeDataString(value ?? string.Empty);
@@ -382,7 +399,7 @@ namespace Ryujinx.HLE.HOS.Services.News
 
         private static void WaitFirstDownload()
         {
-            if (Volatile.Read(ref _started) != 0 && !_ready.IsSet)
+            if (Volatile.Read(ref _startedNetwork) >= 0 && !_ready.IsSet)
             {
                 _ready.Wait(5000);
             }

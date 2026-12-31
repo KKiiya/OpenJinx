@@ -45,8 +45,22 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                     return false;
                 }
 
+                string uid = _userId.ToString();
                 string bound = OnlineAccount.ProfileUserId;
-                return string.IsNullOrEmpty(bound) || string.Equals(_userId.ToString(), bound, StringComparison.OrdinalIgnoreCase);
+                if (string.IsNullOrEmpty(bound) || string.Equals(uid, bound, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
+                foreach (OnlineAccount.Stored stored in OnlineAccount.All)
+                {
+                    if (string.Equals(stored.ProfileUserId, uid, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
             }
         }
 
@@ -54,7 +68,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         {
             if (!OnlineNetworkManager.IsOpenPak)
             {
-                ExternalAccountRecord external = ExternalNetworkClient.ActiveForCurrentNetwork;
+                ExternalAccountRecord linked = ExternalNetworkClient.FindAccountByLinkedUid(Uid);
+                ExternalAccountRecord external = linked != null && linked.Network == OnlineNetworkManager.ActiveNetwork
+                    ? linked
+                    : ExternalNetworkClient.ActiveForCurrentNetwork;
                 return external != null && external.Pid != 0 ? (long)external.Pid : 0xcafe;
             }
 
@@ -64,6 +81,14 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 if (id != 0)
                 {
                     return (long)id;
+                }
+
+                foreach (OnlineAccount.Stored stored in OnlineAccount.All)
+                {
+                    if (string.Equals(stored.ProfileUserId, Uid, StringComparison.OrdinalIgnoreCase) && stored.Pid != 0)
+                    {
+                        return (long)stored.Pid;
+                    }
                 }
             }
 

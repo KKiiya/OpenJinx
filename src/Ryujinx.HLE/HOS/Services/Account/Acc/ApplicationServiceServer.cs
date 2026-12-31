@@ -21,7 +21,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
         public ResultCode GetUserCountImpl(ServiceCtx context)
         {
-            context.ResponseData.Write(context.Device.System.AccountManager.GetUserCount());
+            context.ResponseData.Write(context.Device.System.AccountManager.GetNetworkVisibleUserCount());
 
             return ResultCode.Success;
         }
@@ -35,19 +35,19 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
                 return resultCode;
             }
 
-            context.ResponseData.Write(context.Device.System.AccountManager.TryGetUser(userId, out _));
+            context.ResponseData.Write(context.Device.System.AccountManager.TryGetNetworkVisibleUser(userId, out _));
 
             return ResultCode.Success;
         }
 
         public ResultCode ListAllUsers(ServiceCtx context)
         {
-            return WriteUserList(context, context.Device.System.AccountManager.GetAllUsers());
+            return WriteUserList(context, context.Device.System.AccountManager.GetNetworkVisibleUsers());
         }
 
         public ResultCode ListOpenUsers(ServiceCtx context)
         {
-            return WriteUserList(context, context.Device.System.AccountManager.GetOpenedUsers());
+            return WriteUserList(context, context.Device.System.AccountManager.GetNetworkVisibleOpenedUsers());
         }
 
         private ResultCode WriteUserList(ServiceCtx context, IEnumerable<UserProfile> profiles)
@@ -82,7 +82,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
         public ResultCode GetLastOpenedUser(ServiceCtx context)
         {
-            context.Device.System.AccountManager.LastOpenedUser.UserId.Write(context.ResponseData);
+            context.Device.System.AccountManager.GetActiveNetworkLastOpenedUser().UserId.Write(context.ResponseData);
 
             return ResultCode.Success;
         }
@@ -122,7 +122,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
         public ResultCode TrySelectUserWithoutInteraction(ServiceCtx context)
         {
-            if (context.Device.System.AccountManager.GetUserCount() < 1)
+            if (context.Device.System.AccountManager.GetNetworkVisibleUserCount() < 1)
             {
                 // Invalid UserId.
                 UserId.Null.Write(context.ResponseData);
@@ -142,7 +142,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
             // [OpenPak, HOME Menu work] With several users, nobody is picked: the HOME Menu then asks
             // who plays (PlayerSelect) before it starts the game, like a Switch.
-            if (Ryujinx.HLE.HOS.HomeMenuStatus.Running && context.Device.System.AccountManager.GetUserCount() > 1)
+            if (Ryujinx.HLE.HOS.HomeMenuStatus.Running && context.Device.System.AccountManager.GetNetworkVisibleUserCount() > 1)
             {
                 UserId.Null.Write(context.ResponseData);
 
@@ -150,7 +150,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
             }
 
             // NOTE: As we returned an invalid UserId if there is more than one user earlier, now we can return only the first one.
-            context.Device.System.AccountManager.GetFirst().UserId.Write(context.ResponseData);
+            context.Device.System.AccountManager.GetNetworkVisibleFirst().UserId.Write(context.ResponseData);
 
             return ResultCode.Success;
         }
@@ -245,7 +245,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
         {
             // TODO: Determine how users are "qualified". We assume all users are "qualified" for now.
 
-            return WriteUserList(context, context.Device.System.AccountManager.GetAllUsers());
+            return WriteUserList(context, context.Device.System.AccountManager.GetNetworkVisibleUsers());
         }
 
         public ResultCode CheckUserId(ServiceCtx context, out UserId userId)

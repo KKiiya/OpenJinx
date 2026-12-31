@@ -252,13 +252,22 @@ namespace Ryujinx.HLE.HOS
                     return null;
                 }
 
-                if (source.Width == side && source.Height == side)
+                bool isJpeg = image.Length >= 2 && image[0] == 0xFF && image[1] == 0xD8;
+                if (isJpeg && source.Width == side && source.Height == side)
                 {
                     return image;
                 }
 
-                using SkiaSharp.SKBitmap scaled = source.Resize(new SkiaSharp.SKImageInfo(side, side), SkiaSharp.SKFilterQuality.High);
-                using SkiaSharp.SKData encoded = scaled?.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 90);
+                using SkiaSharp.SKBitmap target = new(side, side, SkiaSharp.SKColorType.Rgba8888, SkiaSharp.SKAlphaType.Opaque);
+                using (SkiaSharp.SKCanvas canvas = new(target))
+                {
+                    canvas.Clear(new SkiaSharp.SKColor(0x1E, 0x1E, 0x24));
+                    using SkiaSharp.SKImage img = SkiaSharp.SKImage.FromBitmap(source);
+                    canvas.DrawImage(img, new SkiaSharp.SKRect(0, 0, side, side), new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear));
+                }
+
+                using SkiaSharp.SKImage finalImg = SkiaSharp.SKImage.FromBitmap(target);
+                using SkiaSharp.SKData encoded = finalImg.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 90);
 
                 return encoded?.ToArray();
             };

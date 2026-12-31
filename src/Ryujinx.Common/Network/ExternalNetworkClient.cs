@@ -80,7 +80,15 @@ namespace Ryujinx.Common.Network
         long Size,
         long ModifiedUnixSeconds,
         string Info);
-    public readonly record struct ExternalFriendIdentity(ulong BaasId, string Username);
+    public readonly record struct ExternalFriendIdentity(
+        ulong BaasId,
+        string Username,
+        string AvatarUrl = "",
+        int State = 0,
+        ulong ApplicationId = 0,
+        long UpdatedAt = 0,
+        string RawAvatarUrl = "",
+        string Server = "");
     public sealed record ExternalServiceStatus(string Name, string State, List<ExternalServiceStatus> Components);
 
     /// <summary>
@@ -173,6 +181,8 @@ namespace Ryujinx.Common.Network
         private static List<ExternalFriendIdentity> _cachedFriends = [];
         private static OnlineNetworkKind _cachedFriendsKind;
         private static long _cachedFriendsExpiry;
+        private static readonly ConcurrentDictionary<ulong, byte[]> _friendImageCache = new();
+        private static readonly ConcurrentDictionary<ulong, byte> _friendImageInFlight = new();
 
         public static event Action AccountsChanged;
 
@@ -392,6 +402,8 @@ namespace Ryujinx.Common.Network
                 _cachedIdTokenExpiry = 0;
                 _cachedFriends = [];
                 _cachedFriendsExpiry = 0;
+                _friendImageCache.Clear();
+                _friendImageInFlight.Clear();
             }
         }
 
@@ -950,41 +962,233 @@ namespace Ryujinx.Common.Network
                     return _cachedFriends;
                 }
 
-                ExternalAccountRecord account = GetActiveAccount(kind);
-                if (account == null)
+                // If we already have cached friends for this network, return them immediately
+                // and refresh asynchronously so Horizon IPC calls (e.g. UpdateFriendInfo) never
+                // stall for seconds or race with emulation shutdown.
+                if (_cachedFriendsKind == kind && _cachedFriends.Count > 0)
                 {
-                    return [];
+                    _cachedFriendsExpiry = now + 30;
+                    _ = Task.Run(() => RefreshActiveFriendIdentities(kind));
+                    return _cachedFriends;
                 }
 
-                try
+                return RefreshActiveFriendIdentities(kind);
+            }
+        }
+
+        private static List<ExternalFriendIdentity> RefreshActiveFriendIdentities(OnlineNetworkKind kind)
+        {
+            ExternalAccountRecord account = GetActiveAccount(kind);
+            if (account == null)
+            {
+                return [];
+            }
+
+            try
+            {
+                string serverBase = (account.Server ?? OnlineNetworkManager.GetServerUrl(kind)).TrimEnd('/');
+                JsonNode payload = RunBlocking(ct => SendAuthenticatedJsonAsync(account, "/api/friends", null, ct));
+                List<ExternalFriendIdentity> parsed = [];
+                foreach (JsonNode item in payload?["friends"] as JsonArray ?? [])
                 {
-                    JsonNode payload = RunBlocking(ct => SendAuthenticatedJsonAsync(account, "/api/friends", null, ct));
-                    List<ExternalFriendIdentity> parsed = [];
-                    foreach (JsonNode item in payload?["friends"] as JsonArray ?? [])
+                    ulong friendPid = TryGetUlong(item?["pid"]) ?? 0;
+                    string hexId = TryGetString(item?["baas_id"]);
+                    ulong resolvedId = 0;
+                    if (!string.IsNullOrEmpty(hexId) &&
+                        ulong.TryParse(hexId, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong baasId))
                     {
-                        string hexId = TryGetString(item?["baas_id"]);
-                        if (!string.IsNullOrEmpty(hexId) &&
-                            ulong.TryParse(hexId, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong baasId))
+                        resolvedId = baasId;
+                    }
+                    else if (friendPid != 0)
+                    {
+                        resolvedId = friendPid;
+                    }
+
+                    if (resolvedId == 0)
+                    {
+                        continue;
+                    }
+
+                    string avatarUrl = ExtractAvatarUrl(item);
+                    if (string.IsNullOrEmpty(avatarUrl) && kind == OnlineNetworkKind.Pando && friendPid != 0)
+                    {
+                        avatarUrl = $"/api/avatar?pid={friendPid}";
+                    }
+
+                    string localAvatarUrl = OnlineLocalImages.ExternalAvatarUrl(
+                        kind,
+                        friendPid != 0 ? friendPid : resolvedId,
+                        serverBase,
+                        avatarUrl);
+
+                    JsonNode presence = item?["presence"];
+                    int state = (int)(TryGetUlong(presence?["status"]) ?? 0);
+                    string stateStr = TryGetString(presence?["state"]) ?? TryGetString(item?["status"]);
+                    if (state == 0 && !string.IsNullOrEmpty(stateStr))
+                    {
+                        if (stateStr.Equals("ONLINE_PLAY", StringComparison.OrdinalIgnoreCase) ||
+                            stateStr.Equals("PLAYING", StringComparison.OrdinalIgnoreCase))
                         {
-                            parsed.Add(new ExternalFriendIdentity(baasId, TryGetString(item?["username"]) ?? TryGetString(item?["name"]) ?? string.Empty));
+                            state = 2;
                         }
-                        else if (TryGetUlong(item?["pid"]) is ulong friendPid && friendPid != 0)
+                        else if (stateStr.Equals("ONLINE", StringComparison.OrdinalIgnoreCase))
                         {
-                            parsed.Add(new ExternalFriendIdentity(friendPid, TryGetString(item?["username"]) ?? TryGetString(item?["name"]) ?? string.Empty));
+                            state = 1;
                         }
                     }
 
-                    _cachedFriends = parsed;
-                    _cachedFriendsKind = kind;
-                }
-                catch (Exception ex)
-                {
-                    Logger.Warning?.Print(LogClass.Application, $"[OpenJinx][{OnlineNetworkManager.DisplayName(kind)}] Could not fetch friends: {ex.Message}");
+                    bool onlinePlay = item?["online_play"] is JsonValue ov && ov.TryGetValue(out bool op) && op;
+                    bool isOnlineFlag = (item?["online"] is JsonValue onv && onv.TryGetValue(out bool onFlag) && onFlag) ||
+                                        (item?["is_online"] is JsonValue ionv && ionv.TryGetValue(out bool ionFlag) && ionFlag);
+                    string appIdStr = TryGetString(presence?["app_id"])
+                        ?? TryGetString(presence?["title_id"])
+                        ?? TryGetString(presence?["game_id"])
+                        ?? TryGetString(item?["app_id"])
+                        ?? TryGetString(item?["playing"])
+                        ?? string.Empty;
+
+                    if (state == 0 && onlinePlay)
+                    {
+                        state = 2;
+                    }
+                    else if (state == 0 && (isOnlineFlag || !string.IsNullOrEmpty(appIdStr)))
+                    {
+                        state = 1;
+                    }
+
+                    ulong appId = 0;
+                    if (!string.IsNullOrEmpty(appIdStr))
+                    {
+                        string cleanHex = appIdStr.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? appIdStr[2..] : appIdStr;
+                        ulong.TryParse(cleanHex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out appId);
+                    }
+
+                    long updatedAt = state != 0 ? DateTimeOffset.UtcNow.ToUnixTimeSeconds() : 0;
+
+                    parsed.Add(new ExternalFriendIdentity(
+                        resolvedId,
+                        TryGetString(item?["username"]) ?? TryGetString(item?["name"]) ?? string.Empty,
+                        localAvatarUrl,
+                        state,
+                        appId,
+                        updatedAt,
+                        avatarUrl ?? string.Empty,
+                        serverBase));
                 }
 
-                _cachedFriendsExpiry = now + 30;
-                return _cachedFriends;
+                lock (_cacheLock)
+                {
+                    _cachedFriends = parsed;
+                    _cachedFriendsKind = kind;
+                    _cachedFriendsExpiry = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 30;
+                }
+
+                // Pre-warm 256x256 JPEG avatars in the background so qLaunch GetFriendProfileImage
+                // hits the cache immediately without stalling IPC.
+                foreach (ExternalFriendIdentity friend in parsed)
+                {
+                    PrewarmFriendImage(friend);
+                }
+
+                return parsed;
             }
+            catch (Exception ex)
+            {
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx][{OnlineNetworkManager.DisplayName(kind)}] Could not fetch friends: {ex.Message}");
+                lock (_cacheLock)
+                {
+                    _cachedFriendsExpiry = DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 15;
+                    return _cachedFriends;
+                }
+            }
+        }
+
+        private static void PrewarmFriendImage(ExternalFriendIdentity friend)
+        {
+            if (friend.BaasId == 0 || _friendImageCache.ContainsKey(friend.BaasId))
+            {
+                return;
+            }
+
+            if (!_friendImageInFlight.TryAdd(friend.BaasId, 1))
+            {
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await FetchAndCacheFriendImageAsync(friend);
+                }
+                finally
+                {
+                    _friendImageInFlight.TryRemove(friend.BaasId, out _);
+                }
+            });
+        }
+
+        private static async Task<byte[]> FetchAndCacheFriendImageAsync(ExternalFriendIdentity friend)
+        {
+            try
+            {
+                byte[] raw = !string.IsNullOrEmpty(friend.RawAvatarUrl)
+                    ? await DownloadAvatarByUrlAsync(friend.Server, friend.RawAvatarUrl)
+                    : null;
+
+                byte[] jpeg = raw is { Length: > 0 }
+                    ? OnlineImages.Fit(raw, 256)
+                    : null;
+
+                jpeg ??= OnlineImages.Default(friend.BaasId, 256);
+
+                if (jpeg is { Length: > 0 })
+                {
+                    _friendImageCache[friend.BaasId] = jpeg;
+                }
+
+                return jpeg;
+            }
+            catch
+            {
+                return OnlineImages.Default(friend.BaasId, 256);
+            }
+        }
+
+        public static byte[] GetFriendProfileImageCachedOrKick(ulong friendId)
+        {
+            if (friendId == 0)
+            {
+                return null;
+            }
+
+            if (_friendImageCache.TryGetValue(friendId, out byte[] cached))
+            {
+                return cached;
+            }
+
+            ExternalFriendIdentity match = default;
+            bool found = false;
+            lock (_cacheLock)
+            {
+                foreach (ExternalFriendIdentity f in _cachedFriends)
+                {
+                    if (f.BaasId == friendId)
+                    {
+                        match = f;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                return OnlineImages.Default(friendId, 256);
+            }
+
+            PrewarmFriendImage(match);
+            return OnlineImages.Default(friendId, 256);
         }
 
         public static async Task<byte[]> DownloadAvatarByUrlAsync(string server, string avatarUrl, CancellationToken cancellationToken = default)

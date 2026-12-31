@@ -47,9 +47,16 @@ namespace Ryujinx.HLE.HOS.Applets
                     {
                         (bool ok, string error) = await OnlineAccountLink.SignIn();
 
-                        _ok = ok && Ryujinx.Online.OnlineWebAccount.HasAccount;
+                        bool isOpenPak = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak;
+                        _ok = ok && (isOpenPak
+                            ? Ryujinx.Online.OnlineWebAccount.HasAccount
+                            : Ryujinx.Common.Network.ExternalNetworkClient.ActiveForCurrentNetwork != null);
 
-                        Logger.Info?.Print(LogClass.ServiceAm, $"[login] OpenPak sign-in {(_ok ? "done, " + OnlineAccount.Username : "failed: " + error)}");
+                        string signedUser = isOpenPak
+                            ? OnlineAccount.Username
+                            : Ryujinx.Common.Network.ExternalNetworkClient.GetActiveAccount(Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork)?.Username;
+
+                        Logger.Info?.Print(LogClass.ServiceAm, $"[login] {Ryujinx.Common.Network.OnlineNetworkManager.ActiveDisplayName} sign-in {(_ok ? "done, " + signedUser : "failed: " + error)}");
                     }
                 }
                 catch (Exception e)
@@ -67,7 +74,10 @@ namespace Ryujinx.HLE.HOS.Applets
                 {
                     BitConverter.TryWriteBytes(output.AsSpan(0, 4), (uint)WebExitReason.LastUrl);
 
-                    byte[] nick = Encoding.UTF8.GetBytes(OnlineAccount.Username ?? "");
+                    string user = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak
+                        ? OnlineAccount.Username
+                        : Ryujinx.Common.Network.ExternalNetworkClient.GetActiveAccount(Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork)?.Username;
+                    byte[] nick = Encoding.UTF8.GetBytes(user ?? "");
 
                     nick.AsSpan(0, Math.Min(nick.Length, 0x20)).CopyTo(output.AsSpan(0x8));
                 }

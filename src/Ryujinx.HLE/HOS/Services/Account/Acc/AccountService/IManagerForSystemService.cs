@@ -3,6 +3,7 @@ using Ryujinx.HLE.HOS.Kernel.Threading;
 using Ryujinx.HLE.HOS.Services.Account.Acc.AsyncContext;
 using Ryujinx.Online;
 using System;
+using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -85,26 +86,37 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             context.Memory.Write(context.Request.ReceiveBuff[0].Position, new byte[0x800]);
 
             string uid = _userId.ToString();
-            string nickname = OnlineSession.Nickname(uid);
+            bool isOpenPak = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak;
+            OnlineAccount.Stored openPakAcc = isOpenPak
+                ? OnlineAccount.All.FirstOrDefault(a => string.Equals(a.ProfileUserId, uid, StringComparison.OrdinalIgnoreCase))
+                : null;
+            var extAcc = isOpenPak
+                ? null
+                : (Ryujinx.Common.Network.ExternalNetworkClient.FindAccountByLinkedUid(uid) is { } linkedExt &&
+                   linkedExt.Network == Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork
+                    ? linkedExt
+                    : Ryujinx.Common.Network.ExternalNetworkClient.GetActiveAccount(Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork));
+
+            string nickname = isOpenPak ? OnlineSession.Nickname(uid) : extAcc?.Username;
             if (string.IsNullOrEmpty(nickname))
             {
-                nickname = OnlineAccount.Username;
+                nickname = isOpenPak ? (openPakAcc?.Username ?? OnlineAccount.Username) : extAcc?.Username ?? string.Empty;
             }
 
-            string screenName = OnlineWebAccount.DisplayName;
+            string screenName = isOpenPak ? (openPakAcc?.Username ?? OnlineWebAccount.DisplayName) : extAcc?.Username;
             if (string.IsNullOrEmpty(screenName))
             {
                 screenName = nickname;
             }
 
-            string email = OnlineWebAccount.Email;
-            string birthday = OnlineSession.Birthday(uid);
+            string email = isOpenPak ? OnlineWebAccount.Email : string.Empty;
+            string birthday = isOpenPak ? OnlineSession.Birthday(uid) : string.Empty;
             if (!IsUsableBirthday(birthday))
             {
                 birthday = "2000-01-01";
             }
 
-            string country = OnlineCountry.Normalize(OnlineSession.Country(uid));
+            string country = OnlineCountry.Normalize(isOpenPak ? OnlineSession.Country(uid) : "US");
 
             byte[] user = new byte[NasUserBaseSize];
             WriteField(user, 0x1, 0x80, screenName);
@@ -120,10 +132,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             context.Response.PtrBuff.Clear();
             context.Response.PtrBuff.Add(new Ryujinx.HLE.HOS.Ipc.IpcPtrBuffDesc(baseAddress, 0, NasUserBaseSize));
 
-            ulong accountId = OnlineSession.NintendoAccountId(uid);
+            ulong accountId = isOpenPak ? OnlineSession.NintendoAccountId(uid) : (extAcc?.Pid ?? 0);
             if (accountId == 0)
             {
-                accountId = OnlineAccount.Pid;
+                accountId = isOpenPak ? (openPakAcc?.Pid ?? OnlineAccount.Pid) : (extAcc?.Pid ?? 0);
             }
 
             context.ResponseData.Write(accountId);
@@ -277,8 +289,46 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
 
         private bool IsOpenPakUser()
         {
-            return OnlineAccount.IsLinked && !OnlineAccount.OnlineBlocked &&
-                string.Equals(_userId.ToString(), OnlineAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase);
+            string uid = _userId.ToString();
+            if (string.IsNullOrEmpty(uid))
+            {
+                return false;
+            }
+
+            if (!Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+            {
+                Ryujinx.Common.Network.OnlineNetworkKind active = Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork;
+                foreach (var acc in Ryujinx.Common.Network.ExternalNetworkClient.GetAccountsFor(active))
+                {
+                    if (string.Equals(acc.LinkedUid, uid, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            if (OnlineAccount.OnlineBlocked)
+            {
+                return false;
+            }
+
+            if (OnlineAccount.IsLinked &&
+                string.Equals(uid, OnlineAccount.ProfileUserId, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            foreach (OnlineAccount.Stored stored in OnlineAccount.All)
+            {
+                if (string.Equals(stored.ProfileUserId, uid, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         [CommandCmif(200)]

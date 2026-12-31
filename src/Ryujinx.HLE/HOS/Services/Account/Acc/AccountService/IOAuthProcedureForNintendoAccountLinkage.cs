@@ -17,7 +17,12 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
     /// </summary>
     class IOAuthProcedureForNintendoAccountLinkage : IpcService
     {
-        private const string RequestUrl = "https://openpak.org/login";
+        private static string RequestUrl => Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork switch
+        {
+            Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => "https://rustendo.network",
+            Ryujinx.Common.Network.OnlineNetworkKind.Pando => "https://pandoproject.net",
+            _ => "https://openpak.org/login",
+        };
         private const string CallbackUri = "nintendo://openpak.link/callback";
 
         // 2124-0291: the account signed in already has another user on this console.

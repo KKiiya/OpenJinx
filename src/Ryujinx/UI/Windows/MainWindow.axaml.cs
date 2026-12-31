@@ -748,6 +748,7 @@ namespace Ryujinx.Ava.UI.Windows
             // [OpenPak, HOME Menu work] "Link an account" on the console (user import): the
             // OpenPak sign-in in the browser, and the picture of the account.
             Ryujinx.Common.Configuration.OnlineAccountLink.SignIn = () => Ryujinx.Ava.UI.Windows.AccountDialog.ShowSignInAsync();
+            Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetworkChanged += _ => AccountManager?.EnsureActiveNetworkUserOpened();
             Ryujinx.Common.Configuration.OnlineAccountLink.Picture = () =>
             {
                 try
@@ -1188,13 +1189,17 @@ namespace Ryujinx.Ava.UI.Windows
 
         private void LaunchHomeMenuNow()
         {
+            // Make sure qLaunch boots with the active network's own profile rather than a leftover
+            // profile from another network.
+            AccountManager?.EnsureActiveNetworkUserOpened();
+
             // The menu draws through the shared frame buffers of the system applets.
             Environment.SetEnvironmentVariable("OPENPAK_SHARED_FB", "1");
 
             // The picture and name of the account onto the local profile BEFORE the menu starts:
             // the menu keeps the first picture it is given for the whole session, so a picture
             // changed on the website stayed old there (3 s at most, the menu starts anyway).
-            if (Ryujinx.Common.Configuration.OnlineAccount.IsLinked)
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak && Ryujinx.Common.Configuration.OnlineAccount.IsLinked)
             {
                 try
                 {

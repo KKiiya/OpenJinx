@@ -121,19 +121,35 @@ namespace Ryujinx.Online
                 return true;
             }
 
-            if (!HostMatchesCertificate(host, certificate))
-            {
-                Logger.Warning?.Print(LogClass.ServiceSsl, $"[SSL] certificate host mismatch for {host} (errors={errors})");
-                return false;
-            }
+            bool isOpenPak = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak;
+            X509Certificate2 externalCa = isOpenPak
+                ? null
+                : Ryujinx.Common.Network.ExternalNetworkClient.GetActiveNetworkEndpoints()?.CaCertificate;
 
-            if (errors == SslPolicyErrors.RemoteCertificateNameMismatch)
+            bool hostMatched = HostMatchesCertificate(host, certificate);
+            if (!hostMatched)
+            {
+                // External networks (Rustendo, Pando) serve redirected Nintendo hosts directly
+                // from their own IP using certificates signed by their pinned root CA, which may
+                // not list every applet/web host in their SANs. Allow those through only if the
+                // certificate chains cleanly to the active network's pinned root CA below.
+                if (isOpenPak || externalCa == null)
+                {
+                    Logger.Warning?.Print(LogClass.ServiceSsl, $"[SSL] certificate host mismatch for {host} (errors={errors}, subject={certificate.Subject}, issuer={certificate.Issuer})");
+                    return false;
+                }
+            }
+            else if (errors == SslPolicyErrors.RemoteCertificateNameMismatch)
             {
                 // The host matched our own wildcard check above; the chain is trusted.
                 return true;
             }
 
-            if (!OnlineBootNetwork.IsPinnedCaTrustedFor(host))
+            bool hasPinnedCa = isOpenPak
+                ? OnlineBootNetwork.IsPinnedCaTrustedFor(host)
+                : externalCa != null;
+
+            if (!hasPinnedCa)
             {
                 // Public hosts use the host trust store. Rebuild the chain explicitly in case
                 // the platform callback reported an avoidable chain error.
@@ -148,7 +164,8 @@ namespace Ryujinx.Online
 
             try
             {
-                using X509Certificate2 ca = X509Certificate2.CreateFromPem(OnlineBootNetwork.CaPem);
+                using X509Certificate2 openPakCa = isOpenPak ? X509Certificate2.CreateFromPem(OnlineBootNetwork.CaPem) : null;
+                X509Certificate2 ca = isOpenPak ? openPakCa : externalCa;
                 X509Chain pinned = new();
                 pinned.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
                 pinned.ChainPolicy.CustomTrustStore.Add(ca);
@@ -168,7 +185,7 @@ namespace Ryujinx.Online
                     return true;
                 }
 
-                Logger.Warning?.Print(LogClass.ServiceSsl, $"[SSL] pinned certificate rejected for {host} (errors={errors})");
+                Logger.Warning?.Print(LogClass.ServiceSsl, $"[SSL] pinned certificate rejected for {host} (errors={errors}, subject={certificate.Subject}, issuer={certificate.Issuer})");
                 return false;
             }
             catch
@@ -361,9 +378,32 @@ namespace Ryujinx.Online
 
         public static OnlineResponse Send(string method, string host, string pathAndQuery, string contentType = "", byte[] body = null, IEnumerable<KeyValuePair<string, string>> headers = null, bool console = true)
         {
-            if (console && !OnlineSession.Enabled)
+            bool isOpenPak = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak;
+            string serverHost = ConsoleHost;
+            int serverPort = ConsolePort;
+            string serverKey = ConsoleServerKey;
+
+            if (console)
             {
-                return new OnlineResponse();
+                if (isOpenPak)
+                {
+                    if (!OnlineSession.Enabled)
+                    {
+                        return new OnlineResponse();
+                    }
+                }
+                else
+                {
+                    var endpoints = Ryujinx.Common.Network.ExternalNetworkClient.GetActiveNetworkEndpoints();
+                    if (endpoints?.ServerAddress == null)
+                    {
+                        return new OnlineResponse();
+                    }
+
+                    serverHost = endpoints.ServerAddress.ToString();
+                    serverPort = 443;
+                    serverKey = Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork.ToString().ToLowerInvariant();
+                }
             }
 
             string targetHost = OnlineConfig.NormaliseHost(host);
@@ -374,7 +414,7 @@ namespace Ryujinx.Online
                 try
                 {
                     HttpClient client = console
-                        ? GetConsoleClient(targetHost, ConsoleHost, ConsolePort, ConsoleServerKey)
+                        ? GetConsoleClient(targetHost, serverHost, serverPort, serverKey)
                         : GetPublicClient("https://" + targetHost, TimeSpan.FromSeconds(15));
 
                     using HttpRequestMessage request = new(new HttpMethod(method), $"https://{targetHost}{pathAndQuery}");
@@ -392,7 +432,7 @@ namespace Ryujinx.Online
                         request.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);
                     }
 
-                    if (console && targetHost == OnlineSession.DauthHost)
+                    if (console && isOpenPak && targetHost == OnlineSession.DauthHost)
                     {
                         request.Headers.TryAddWithoutValidation("X-OpenPak-Console-Session", OnlineSession.ConsoleSession);
                     }

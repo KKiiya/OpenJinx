@@ -417,13 +417,12 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                 IPAddress.TryParse(hostName, out IPAddress parsedIp) &&
                 (parsedIp.Equals(endpoints.ServerAddress) || parsedIp.Equals(endpoints.NatAddress));
 
-            SslPolicyErrors permitted = isEndpointIp
-                ? SslPolicyErrors.RemoteCertificateChainErrors | SslPolicyErrors.RemoteCertificateNameMismatch
-                : SslPolicyErrors.RemoteCertificateChainErrors;
+            bool isRedirected = isEndpointIp || Sockets.Sfdnsres.Proxy.DnsMitmResolver.IsExternalRedirectedHost(hostName);
+            SslPolicyErrors permitted = SslPolicyErrors.RemoteCertificateChainErrors | SslPolicyErrors.RemoteCertificateNameMismatch;
 
             if ((errors & ~permitted) != 0 ||
                 endpoints?.CaCertificate == null ||
-                !(isEndpointIp || Sockets.Sfdnsres.Proxy.DnsMitmResolver.IsExternalRedirectedHost(hostName)))
+                !isRedirected)
             {
                 return false;
             }

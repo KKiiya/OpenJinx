@@ -35,7 +35,12 @@ namespace Ryujinx.HLE.HOS.Applets.Nso
 
         public ResultCode Start(AppletSession normalSession, AppletSession interactiveSession)
         {
-            string url = OnlineEndpoint.Canonical + "/login";
+            string url = Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork switch
+            {
+                Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => "https://rustendo.network",
+                Ryujinx.Common.Network.OnlineNetworkKind.Pando => "https://pandoproject.net",
+                _ => OnlineEndpoint.Canonical + "/login",
+            };
 
             Completed = false;
 

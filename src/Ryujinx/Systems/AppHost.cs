@@ -778,7 +778,10 @@ namespace Ryujinx.Ava.Systems
         public async Task LoadGuestApplication(CancellationTokenSource cts, BlitStruct<ApplicationControlProperty>? customNacpData = null)
         {
             DiscordIntegrationModule.GuestAppStartedAt = Timestamps.Now;
-            Ryujinx.Online.OnlineSession.BeginApplication();
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+            {
+                Ryujinx.Online.OnlineSession.BeginApplication();
+            }
 
             InitEmulatedSwitch();
             MainWindow.UpdateGraphicsConfig();

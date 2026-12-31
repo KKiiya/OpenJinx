@@ -287,7 +287,10 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                     }
                     else
                     {
-                        Ryujinx.Online.OnlineSession.BeginApplication();
+                        if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+                        {
+                            Ryujinx.Online.OnlineSession.BeginApplication();
+                        }
 
                         Ryujinx.HLE.HOS.Services.Olsc.OlscHost.RestoreBeforeLaunch(device, title.Id);
 

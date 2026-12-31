@@ -3,7 +3,9 @@ using LibHac.Common;
 using LibHac.Fs;
 using LibHac.Fs.Shim;
 using Ryujinx.Common;
+using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.Horizon.Sdk.Account;
 using Ryujinx.Online;
 using System;
@@ -67,6 +69,11 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
                 UserId opened = commandLineUserProfileOverride.IsNull ? _accountSaveDataManager.LastOpened : commandLineUserProfileOverride;
 
                 OpenUser(_profiles.ContainsKey(opened.ToString()) ? opened : GetFirst().UserId);
+
+                if (commandLineUserProfileOverride.IsNull)
+                {
+                    EnsureActiveNetworkUserOpened();
+                }
             }
         }
 
@@ -104,7 +111,18 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
                 _accountSaveDataManager.LastOpened = userId;
 
-                Ryujinx.Common.Configuration.OnlineAccount.ActivateForProfile(userId.ToString());
+                if (OnlineNetworkManager.IsOpenPak)
+                {
+                    OnlineAccount.ActivateForProfile(userId.ToString());
+                }
+                else
+                {
+                    ExternalAccountRecord ext = ExternalNetworkClient.FindAccountByLinkedUid(userId.ToString());
+                    if (ext != null && ext.Network == OnlineNetworkManager.ActiveNetwork)
+                    {
+                        ExternalNetworkClient.ActivateAccount(ext.Network, ext.Pid);
+                    }
+                }
             }
 
             _accountSaveDataManager.Save(_profiles);
@@ -437,6 +455,120 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
         internal UserProfile GetFirst()
         {
             return _profiles.First().Value;
+        }
+
+        public static bool TryGetProfileNetworkOwner(UserId userId, out OnlineNetworkKind owner)
+        {
+            string uid = userId.ToString();
+            if (!string.IsNullOrEmpty(uid))
+            {
+                ExternalAccountRecord ext = ExternalNetworkClient.FindAccountByLinkedUid(uid);
+                if (ext != null)
+                {
+                    owner = ext.Network;
+                    return true;
+                }
+
+                foreach (OnlineAccount.Stored stored in OnlineAccount.All)
+                {
+                    if (string.Equals(stored.ProfileUserId, uid, StringComparison.OrdinalIgnoreCase))
+                    {
+                        owner = OnlineNetworkKind.OpenPak;
+                        return true;
+                    }
+                }
+            }
+
+            owner = default;
+            return false;
+        }
+
+        public static bool IsProfileAllowedForActiveNetwork(UserId userId)
+        {
+            return !TryGetProfileNetworkOwner(userId, out OnlineNetworkKind owner) ||
+                owner == OnlineNetworkManager.ActiveNetwork;
+        }
+
+        public IEnumerable<UserProfile> GetNetworkVisibleUsers()
+        {
+            List<UserProfile> all = GetAllUsers().ToList();
+            List<UserProfile> filtered = all.Where(p => IsProfileAllowedForActiveNetwork(p.UserId)).ToList();
+
+            return filtered.Count > 0 ? filtered : all;
+        }
+
+        internal int GetNetworkVisibleUserCount()
+        {
+            return GetNetworkVisibleUsers().Count();
+        }
+
+        internal bool TryGetNetworkVisibleUser(UserId userId, out UserProfile profile)
+        {
+            if (!TryGetUser(userId, out profile))
+            {
+                return false;
+            }
+
+            if (IsProfileAllowedForActiveNetwork(userId))
+            {
+                return true;
+            }
+
+            // If no profile matches the active network at all, GetNetworkVisibleUsers falls back to all.
+            return !GetAllUsers().Any(p => IsProfileAllowedForActiveNetwork(p.UserId));
+        }
+
+        internal UserProfile GetNetworkVisibleFirst()
+        {
+            return GetNetworkVisibleUsers().FirstOrDefault() ?? GetFirst();
+        }
+
+        internal UserProfile GetActiveNetworkLastOpenedUser()
+        {
+            if (LastOpenedUser != null && IsProfileAllowedForActiveNetwork(LastOpenedUser.UserId))
+            {
+                return LastOpenedUser;
+            }
+
+            return GetNetworkVisibleFirst();
+        }
+
+        internal IEnumerable<UserProfile> GetNetworkVisibleOpenedUsers()
+        {
+            List<UserProfile> opened = GetOpenedUsers().Where(p => IsProfileAllowedForActiveNetwork(p.UserId)).ToList();
+            if (opened.Count > 0)
+            {
+                return opened;
+            }
+
+            UserProfile fallback = GetActiveNetworkLastOpenedUser();
+            return fallback != null ? [fallback] : [];
+        }
+
+        public void EnsureActiveNetworkUserOpened()
+        {
+            string preferredUid = OnlineNetworkManager.IsOpenPak
+                ? (OnlineAccount.IsLinked ? OnlineAccount.ProfileUserId : null)
+                : ExternalNetworkClient.ActiveForCurrentNetwork?.LinkedUid;
+
+            if (!string.IsNullOrEmpty(preferredUid) && _profiles.TryGetValue(preferredUid, out UserProfile preferred))
+            {
+                if (LastOpenedUser?.UserId != preferred.UserId)
+                {
+                    OpenUser(preferred.UserId);
+                }
+
+                return;
+            }
+
+            if (LastOpenedUser == null || !IsProfileAllowedForActiveNetwork(LastOpenedUser.UserId))
+            {
+                UserProfile fallback = GetNetworkVisibleFirst();
+                if (fallback != null && LastOpenedUser?.UserId != fallback.UserId)
+                {
+                    OpenUser(fallback.UserId);
+                }
+            }
         }
     }
 }

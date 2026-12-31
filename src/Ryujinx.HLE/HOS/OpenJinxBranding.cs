@@ -1007,18 +1007,25 @@ namespace Ryujinx.HLE.HOS
                 return text;
             }
 
-            text = _postalAddress.Replace(text, "OpenPak, openpak.org");
+            (string netBrand, string netUpper, string netDomain) = Ryujinx.Common.Network.OnlineNetworkManager.ActiveNetwork switch
+            {
+                Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => ("Rustendo", "RUSTENDO", "rustendo.network"),
+                Ryujinx.Common.Network.OnlineNetworkKind.Pando => ("Pando", "PANDO", "pandoproject.net"),
+                _ => ("OpenPak", "OPENPAK", "openpak.org"),
+            };
+
+            text = _postalAddress.Replace(text, $"{netBrand}, {netDomain}");
 
             // "Nintendo products" stay Nintendo's (the products, not the service).
             text = _nintendoProducts.Replace(text, m => m.Value.Replace("Nintendo", ""));
 
             text = text.Replace("Nintendo Switch Online", website)
                        .Replace("Nintendo Switch&nbsp;Online", website);
-            text = _address.Replace(text, m => (m.Groups[1].Success ? m.Groups[1].Value : "") + "openpak.org");
-            text = text.Replace("Nintendo Co., Ltd.", "OpenPak");
+            text = _address.Replace(text, m => (m.Groups[1].Success ? m.Groups[1].Value : "") + netDomain);
+            text = text.Replace("Nintendo Co., Ltd.", netBrand);
 
             // The names of Nintendo's consoles and shop stay (a "OpenPak Switch" means nothing);
-            // the account, the online service, the support site become OpenPak's. A "Nintendo"
+            // the account, the online service, the support site become the active network's. A "Nintendo"
             // at the end of a run is followed by a formatting tag holding "Switch 2": kept too.
             text = language switch
             {
@@ -1027,11 +1034,11 @@ namespace Ryujinx.HLE.HOS
                 _ => text,
             };
 
-            text = _brand.Replace(text, "OpenPak");
-            text = _brandUpper.Replace(text, "OPENPAK");
-            text = _katakana.Replace(text, "ネクステンドー");
-            text = _kanji.Replace(text, "OpenPak");
-            text = _hangul.Replace(text, "넥스텐도");
+            text = _brand.Replace(text, netBrand);
+            text = _brandUpper.Replace(text, netUpper);
+            text = _katakana.Replace(text, netBrand);
+            text = _kanji.Replace(text, netBrand);
+            text = _hangul.Replace(text, netBrand);
             text = text.Replace(''.ToString(), "Nintendo");
 
             return text;

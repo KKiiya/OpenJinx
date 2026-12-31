@@ -22,11 +22,24 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
 
         public ulong NetworkServiceAccountId
         {
-            get { return OnlineSession.NetworkServiceAccountId(_uid); }
+            get
+            {
+                if (!Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+                {
+                    return Ryujinx.Common.Network.ExternalNetworkClient.ActiveForCurrentNetwork?.Pid ?? 0;
+                }
+
+                return OnlineSession.NetworkServiceAccountId(_uid);
+            }
         }
 
         public string DeviceToken()
         {
+            if (!Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+            {
+                return Ryujinx.Common.Network.ExternalNetworkClient.GetActiveIdToken() ?? string.Empty;
+            }
+
             if (string.IsNullOrEmpty(_deviceToken))
             {
                 _deviceToken = OnlineSession.DauthToken(OlscDauthClientId, string.Empty);
@@ -54,8 +67,16 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
                 allHeaders.AddRange(headers);
             }
 
-            OnlineResponse response = OnlineSession.SendAsUser(
-                _uid, method, host, path, contentType, body, allHeaders);
+            OnlineResponse response = Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak
+                ? OnlineSession.SendAsUser(_uid, method, host, path, contentType, body, allHeaders)
+                : OnlineHttp.Send(
+                    method,
+                    host,
+                    path,
+                    contentType,
+                    string.IsNullOrEmpty(body) ? null : Encoding.UTF8.GetBytes(body),
+                    allHeaders,
+                    console: true);
             return new OlscHttpResponse
             {
                 Status = response.Status,

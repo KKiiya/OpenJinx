@@ -92,7 +92,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
                 return _shown;
             }
 
-            byte[] image = _profile.Image;
+            byte[] image = EnsureSwitchJpeg(_profile.Image);
 
             if (!Ryujinx.Common.Configuration.HomeMenuVanilla.Enabled && Ryujinx.Common.Configuration.OnlineAccount.IsLinked &&
                 string.Equals(Ryujinx.Common.Configuration.OnlineAccount.ProfileUserId, _profile.UserId.ToString(), System.StringComparison.OrdinalIgnoreCase))
@@ -101,6 +101,46 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
             }
 
             return _shown = image;
+        }
+
+        private static byte[] EnsureSwitchJpeg(byte[] raw)
+        {
+            if (raw == null || raw.Length < 2)
+            {
+                return raw;
+            }
+
+            // Already a JPEG (SOI marker 0xFF 0xD8): Switch qLaunch decodes it natively.
+            if (raw[0] == 0xFF && raw[1] == 0xD8)
+            {
+                return raw;
+            }
+
+            try
+            {
+                using SkiaSharp.SKBitmap decoded = SkiaSharp.SKBitmap.Decode(raw);
+                if (decoded == null)
+                {
+                    return raw;
+                }
+
+                const int size = 256;
+                using SkiaSharp.SKBitmap canvasBitmap = new(size, size, SkiaSharp.SKColorType.Rgba8888, SkiaSharp.SKAlphaType.Opaque);
+                using (SkiaSharp.SKCanvas canvas = new(canvasBitmap))
+                {
+                    canvas.Clear(new SkiaSharp.SKColor(0x1E, 0x1E, 0x24));
+                    using SkiaSharp.SKImage img = SkiaSharp.SKImage.FromBitmap(decoded);
+                    canvas.DrawImage(img, new SkiaSharp.SKRect(0, 0, size, size), new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear, SkiaSharp.SKMipmapMode.Linear));
+                }
+
+                using SkiaSharp.SKImage finalImg = SkiaSharp.SKImage.FromBitmap(canvasBitmap);
+                using SkiaSharp.SKData jpeg = finalImg.Encode(SkiaSharp.SKEncodedImageFormat.Jpeg, 92);
+                return jpeg?.ToArray() ?? raw;
+            }
+            catch
+            {
+                return raw;
+            }
         }
 
         public ResultCode GetImageSize(ServiceCtx context)
