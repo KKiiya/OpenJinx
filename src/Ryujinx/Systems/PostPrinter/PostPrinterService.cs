@@ -25,9 +25,11 @@ namespace Ryujinx.Ava.Systems.PostPrinter
         private static readonly (float X, float Y) SplatoonPenSmall = SplatoonCanvasGeometry.UiRefToTouch1280(1055f, 160f);
         private static readonly (float X, float Y) SplatoonEraserSmall = SplatoonCanvasGeometry.UiRefToTouch1280(940f, 160f);
 
-        // SMM2 (exact Switch 1280x720 touch space from dibujar_smm2.py)
-        private const float Smm2TouchX0 = 319.5f;
-        private const float Smm2TouchY0 = 157.5f;
+        // SMM2 (exact Switch 1280x720 touch space from dibujar_smm2.py:
+        // col p receives x = 2p+319..2p+320, row q receives y = 2q+157..2q+158;
+        // SMM2's touch grid has a 1px non-linearity around row 95, handled by per-row offset calibration)
+        private const float Smm2TouchX0 = 320.0f;
+        private const float Smm2TouchY0 = 158.0f;
         private const float Smm2PenSmallX = 646.2f;
         private const float Smm2PenSmallY = 66.0f;
         private const float Smm2EraserSmallX = 974.4f;
@@ -178,6 +180,9 @@ namespace Ryujinx.Ava.Systems.PostPrinter
 
                 SplatoonCanvasGeometry? splatoonGeom = null;
                 (float X, float Y)? lastTouch = null;
+                int[] smm2RowOffset = new int[PrinterImageProcessor.Smm2Height];
+                int[] smm2RowMissCount = new int[PrinterImageProcessor.Smm2Height];
+                List<(int Row, int ColStart, int ColEnd, int ColorIdx)> prevSmm2Strokes = [];
 
                 if (plan.Preset == PrinterGamePreset.Splatoon3)
                 {
@@ -279,6 +284,19 @@ namespace Ryujinx.Ava.Systems.PostPrinter
                         else
                         {
                             int[,] actual = CanvasReadback.ReadSmm2Canvas(frame);
+
+                            // Self-calibrate SMM2 per-row touch Y offset if a row's strokes landed 1px off
+                            // (SMM2's touch-to-canvas grid is slightly non-linear around row ~95).
+                            if (prevSmm2Strokes.Count > 0)
+                            {
+                                int adjusted = AdjustSmm2RowOffsets(plan.Smm2Indices, actual, prevSmm2Strokes, smm2RowOffset, smm2RowMissCount);
+                                if (adjusted > 0)
+                                {
+                                    Logger.Info?.Print(LogClass.Application,
+                                        $"[OpenJinx][PostPrinter] Round {round} (SMM2): adjusted Y touch offset on {adjusted} row(s).");
+                                }
+                            }
+
                             roundTasks = BuildSmm2DiffTasks(plan.Smm2Indices, actual, out int diffPx);
 
                             Logger.Info?.Print(LogClass.Application,
@@ -307,6 +325,7 @@ namespace Ryujinx.Ava.Systems.PostPrinter
 
                     totalInRound = roundTasks.Sum(t => t.Strokes.Count);
                     completedInRound = 0;
+                    prevSmm2Strokes.Clear();
 
                     if (totalInRound == 0)
                     {
@@ -358,8 +377,14 @@ namespace Ryujinx.Ava.Systems.PostPrinter
                             ct.ThrowIfCancellationRequested();
                             WaitIfPaused($"Round {round}/{maxRounds}", sw, completedInRound, totalInRound, ct);
 
-                            (float x0, float y0) = CellToTouch(plan.Preset, splatoonGeom, stroke.Row, stroke.ColStart);
-                            (float x1, float y1) = CellToTouch(plan.Preset, splatoonGeom, stroke.Row, stroke.ColEnd);
+                            if (plan.Preset == PrinterGamePreset.Smm2)
+                            {
+                                int cIdx = task.IsEraser ? PrinterImageProcessor.Smm2WhiteIndex : (task.PaletteIndex ?? -1);
+                                prevSmm2Strokes.Add((stroke.Row, stroke.ColStart, stroke.ColEnd, cIdx));
+                            }
+
+                            (float x0, float y0) = CellToTouch(plan.Preset, splatoonGeom, stroke.Row, stroke.ColStart, smm2RowOffset);
+                            (float x1, float y1) = CellToTouch(plan.Preset, splatoonGeom, stroke.Row, stroke.ColEnd, smm2RowOffset);
 
                             if (stroke.ColStart == stroke.ColEnd)
                             {
@@ -625,7 +650,90 @@ namespace Ryujinx.Ava.Systems.PostPrinter
             }
         }
 
-        private static (float X, float Y) CellToTouch(PrinterGamePreset preset, SplatoonCanvasGeometry? splatoonGeom, int row, int col)
+        private static int AdjustSmm2RowOffsets(
+            int[,] target,
+            int[,] actual,
+            List<(int Row, int ColStart, int ColEnd, int ColorIdx)> attempted,
+            int[] rowOffset,
+            int[] rowMissCount)
+        {
+            int h = target.GetLength(0);
+            int w = target.GetLength(1);
+            int[] attemptedPx = new int[h];
+            int[] missedPx = new int[h];
+            int[] spilledUp = new int[h];
+            int[] spilledDown = new int[h];
+
+            foreach ((int row, int c0, int c1, int colorIdx) in attempted)
+            {
+                if (row < 0 || row >= h || colorIdx < 0)
+                {
+                    continue;
+                }
+
+                int start = Math.Clamp(c0, 0, w - 1);
+                int end = Math.Clamp(c1, 0, w - 1);
+                for (int x = start; x <= end; x++)
+                {
+                    if (target[row, x] != colorIdx)
+                    {
+                        continue;
+                    }
+
+                    attemptedPx[row]++;
+                    if (actual[row, x] >= 0 && actual[row, x] != colorIdx)
+                    {
+                        missedPx[row]++;
+                        if (row > 0 && actual[row - 1, x] == colorIdx && target[row - 1, x] != colorIdx)
+                        {
+                            spilledUp[row]++;
+                        }
+
+                        if (row + 1 < h && actual[row + 1, x] == colorIdx && target[row + 1, x] != colorIdx)
+                        {
+                            spilledDown[row]++;
+                        }
+                    }
+                }
+            }
+
+            int[] fallbackCycle = [1, -1, 2, -2, 0];
+            int adjusted = 0;
+
+            for (int r = 0; r < h; r++)
+            {
+                if (attemptedPx[r] == 0 || missedPx[r] * 10 < attemptedPx[r] * 4)
+                {
+                    continue;
+                }
+
+                if (spilledUp[r] > spilledDown[r])
+                {
+                    rowOffset[r] = Math.Clamp(rowOffset[r] + 1, -2, 2);
+                }
+                else if (spilledDown[r] > spilledUp[r])
+                {
+                    rowOffset[r] = Math.Clamp(rowOffset[r] - 1, -2, 2);
+                }
+                else
+                {
+                    // Stroke landed on an adjacent row that already had the same color: cycle offsets (+1 first).
+                    int step = rowMissCount[r]++;
+                    rowOffset[r] = fallbackCycle[step % fallbackCycle.Length];
+                }
+
+                adjusted++;
+            }
+
+            return adjusted;
+        }
+
+        private static (float X, float Y) CellToTouch(
+            PrinterGamePreset preset,
+            SplatoonCanvasGeometry? splatoonGeom,
+            int row,
+            int col,
+            int[] smm2RowOffset)
         {
             if (preset == PrinterGamePreset.Splatoon3)
             {
@@ -640,9 +748,10 @@ namespace Ryujinx.Ava.Systems.PostPrinter
                     (289.62f + (row + 0.5f) * 4.0625f) * scale);
             }
 
+            int yOff = (smm2RowOffset != null && row >= 0 && row < smm2RowOffset.Length) ? smm2RowOffset[row] : 0;
             return (
                 Smm2TouchX0 + col * 2f,
-                Smm2TouchY0 + row * 2f);
+                Smm2TouchY0 + row * 2f + yOff);
         }
     }
 }
