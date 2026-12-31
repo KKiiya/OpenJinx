@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/Ryujinx/Assets/UIImages/Logo_OpenJinx.png" alt="OpenJinx" width="128">
+</p>
+
 <h1 align="center">OpenJinx</h1>
 
 <p align="center">
