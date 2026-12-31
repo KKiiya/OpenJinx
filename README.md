@@ -1,12 +1,12 @@
 <h1 align="center">OpenJinx</h1>
 
 <p align="center">
-  <b>A Ryujinx fork with built-in online support for OpenPak, Rustendo, and Pando Project.</b>
+  <b>A Ryujinx fork with built-in online support for OpenPak, Rustendo, Pando Project, and LinkSol.</b>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/based%20on-Ryujinx-blue" alt="Based on Ryujinx">
-  <img src="https://img.shields.io/badge/networks-OpenPak%20%7C%20Rustendo%20%7C%20Pando-purple" alt="Supported Networks">
+  <img src="https://img.shields.io/badge/networks-OpenPak%20%7C%20Rustendo%20%7C%20Pando%20%7C%20LinkSol-purple" alt="Supported Networks">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Platforms">
 </p>
@@ -22,6 +22,7 @@ for multiple community Switch networks:
 - **OpenPak** (`openpak.org`)
 - **Rustendo** (`rustendo.network`)
 - **Pando Project** (`pandoproject.net`)
+- **LinkSol** (`linksol.doughston.dev`)
 
 No manual hosts-file edits, external proxies, or SSL bypass tools are required.
 
@@ -32,7 +33,7 @@ No manual hosts-file edits, external proxies, or SSL bypass tools are required.
 
 ## Features
 
-- **Multi-network switching.** Switch between OpenPak, Rustendo, and Pando directly in
+- **Multi-network switching.** Switch between OpenPak, Rustendo, Pando, and LinkSol directly in
   **Settings → Online** or from the account dialog. Accounts, friends, and data stay isolated per
   network, and switching is locked while a game is running.
 - **Multi-account support.** Sign in to multiple accounts across networks with profile badges and a
@@ -78,8 +79,8 @@ from the libvpx (BSD) and ffmpeg (LGPLv3) projects. See
 
 - **[Ryujinx](https://github.com/Ryubing/Ryujinx)**, originally created by **gdkchan** and continued by
   the Ryubing community: the emulation core.
-- **OpenPak**, **Rustendo**, and **Pando Project**: the community online Switch networks supported
-  by OpenJinx.
+- **OpenPak**, **Rustendo**, **Pando Project**, and **LinkSol**: the community online Switch
+  networks supported by OpenJinx.
 - [LibHac](https://github.com/Thealexbarney/LibHac): filesystem.
 - AmiiboAPI: Amiibo emulation.
 - [ldn_mitm](https://github.com/spacemeowx2/ldn_mitm): local-multiplayer mode.
