@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
@@ -6,6 +7,7 @@ using Avalonia.Threading;
 using Ryujinx.Ava.Systems.PostPrinter;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -107,6 +109,8 @@ namespace Ryujinx.Ava.UI.Windows
             StopButton.Click += OnStopClick;
 
             PostPrinterService.ProgressChanged += OnProgressChanged;
+            DragDrop.SetAllowDrop(this, true);
+            AddHandler(DragDrop.DropEvent, OnFileDrop);
             Closed += (_, _) =>
             {
                 PostPrinterService.ProgressChanged -= OnProgressChanged;
@@ -150,41 +154,152 @@ namespace Ryujinx.Ava.UI.Windows
 
         private async Task ImportImageAsync()
         {
-            IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Select an image to draw",
-                AllowMultiple = false,
-                FileTypeFilter =
-                [
-                    new FilePickerFileType("Images")
-                    {
-                        Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"],
-                    },
-                ],
-            });
+            IStorageFile file = null;
+            string fallbackPath = null;
 
-            IStorageFile file = files.FirstOrDefault();
-            if (file == null)
+            try
+            {
+                IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    Title = "Select an image to draw",
+                    AllowMultiple = false,
+                    FileTypeFilter =
+                    [
+                        new FilePickerFileType("Images")
+                        {
+                            Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"],
+                        },
+                    ],
+                });
+
+                file = files.FirstOrDefault();
+            }
+            catch (Exception ex)
+            {
+                // On Linux AppImages/FUSE, xdg-desktop-portal can reject the D-Bus call with
+                // AccessDenied ("Unable to open /proc/<pid>/root"). Fall back to zenity/kdialog.
+                if (OperatingSystem.IsLinux())
+                {
+                    fallbackPath = await TryLinuxFallbackFilePickerAsync();
+                    if (fallbackPath == null)
+                    {
+                        StatusText.Text = "File picker unavailable via portal — drag and drop an image onto this window instead.";
+                        return;
+                    }
+                }
+                else
+                {
+                    StatusText.Text = $"Could not open file picker: {ex.Message}";
+                    return;
+                }
+            }
+
+            if (file == null && string.IsNullOrEmpty(fallbackPath))
             {
                 return;
             }
 
             try
             {
-                await using Stream stream = await file.OpenReadAsync();
-                using MemoryStream ms = new();
-                await stream.CopyToAsync(ms);
-                _sourceImageBytes = ms.ToArray();
+                byte[] bytes;
+                if (file != null)
+                {
+                    await using Stream stream = await file.OpenReadAsync();
+                    using MemoryStream ms = new();
+                    await stream.CopyToAsync(ms);
+                    bytes = ms.ToArray();
+                }
+                else
+                {
+                    bytes = await File.ReadAllBytesAsync(fallbackPath);
+                }
 
-                _originalBitmap?.Dispose();
-                _originalBitmap = new Bitmap(new MemoryStream(_sourceImageBytes));
-
-                ReprocessPreview();
+                LoadSourceImage(bytes);
             }
             catch (Exception ex)
             {
                 StatusText.Text = $"Could not load image: {ex.Message}";
             }
+        }
+
+        private async void OnFileDrop(object sender, DragEventArgs e)
+        {
+            try
+            {
+                IStorageItem item = e.DataTransfer.TryGetFiles()?.FirstOrDefault();
+                if (item is IStorageFile droppedFile)
+                {
+                    await using Stream stream = await droppedFile.OpenReadAsync();
+                    using MemoryStream ms = new();
+                    await stream.CopyToAsync(ms);
+                    LoadSourceImage(ms.ToArray());
+                }
+            }
+            catch (Exception ex)
+            {
+                StatusText.Text = $"Could not load dropped image: {ex.Message}";
+            }
+        }
+
+        private void LoadSourceImage(byte[] bytes)
+        {
+            _sourceImageBytes = bytes;
+            _originalBitmap?.Dispose();
+            _originalBitmap = new Bitmap(new MemoryStream(_sourceImageBytes));
+            ReprocessPreview();
+        }
+
+        private static async Task<string> TryLinuxFallbackFilePickerAsync()
+        {
+            (string exe, string[] args)[] candidates =
+            [
+                ("zenity", ["--file-selection", "--title=Select an image to draw", "--file-filter=Images | *.png *.jpg *.jpeg *.webp *.bmp"]),
+                ("kdialog", ["--getopenfilename", Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "*.png *.jpg *.jpeg *.webp *.bmp|Images"]),
+            ];
+
+            foreach ((string exe, string[] args) in candidates)
+            {
+                try
+                {
+                    ProcessStartInfo psi = new(exe)
+                    {
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                    };
+                    foreach (string arg in args)
+                    {
+                        psi.ArgumentList.Add(arg);
+                    }
+
+                    using Process proc = Process.Start(psi);
+                    if (proc == null)
+                    {
+                        continue;
+                    }
+
+                    string output = (await proc.StandardOutput.ReadToEndAsync()).Trim();
+                    await proc.WaitForExitAsync();
+
+                    if (proc.ExitCode == 0 && !string.IsNullOrEmpty(output) && File.Exists(output))
+                    {
+                        return output;
+                    }
+
+                    // User cancelled the dialog cleanly (don't try the next tool).
+                    if (proc.ExitCode == 1)
+                    {
+                        return string.Empty;
+                    }
+                }
+                catch
+                {
+                    // Tool not installed; try next candidate.
+                }
+            }
+
+            return null;
         }
 
         private PrinterProcessOptions BuildOptions()
