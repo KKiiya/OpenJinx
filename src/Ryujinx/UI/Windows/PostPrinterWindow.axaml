@@ -1,0 +1,144 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Ryujinx.Ava.UI.Windows.PostPrinterWindow"
+        Title="OpenJinx Post Printer"
+        Width="980"
+        Height="620"
+        MinWidth="820"
+        MinHeight="540"
+        WindowStartupLocation="CenterOwner"
+        Background="#18191D">
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <Grid Grid.Row="0" ColumnDefinitions="*,310" ColumnSpacing="16">
+            <!-- Left: Live Preview & Stats -->
+            <Border Grid.Column="0" Background="#101115" BorderBrush="#2D303A" BorderThickness="1" CornerRadius="8" Padding="14">
+                <Grid RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                    <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <TextBlock Text="Live Preview" FontSize="16" FontWeight="SemiBold" Foreground="#F0F2F5" />
+                            <TextBlock Name="CanvasSizeBadge" Text="320×120" FontSize="12" Foreground="#9AA4B2" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <CheckBox Grid.Column="1" Name="ShowOriginalCheck" Content="Show Original" Foreground="#D5DBE5" />
+                    </Grid>
+
+                    <Border Grid.Row="1" Background="#0A0B0E" BorderBrush="#262933" BorderThickness="1" CornerRadius="6" Padding="8">
+                        <Grid>
+                            <TextBlock Name="EmptyPreviewText"
+                                       Text="Import an image (PNG, JPG, WebP, BMP) to preview how it will be drawn."
+                                       Foreground="#8690A0"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       TextAlignment="Center" />
+                            <Image Name="PreviewImage"
+                                   Stretch="Uniform"
+                                   RenderOptions.BitmapInterpolationMode="None" />
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+                        <TextBlock Name="StatsText"
+                                   Text="No image loaded."
+                                   Foreground="#A5B0C0"
+                                   FontSize="12"
+                                   VerticalAlignment="Center" />
+                        <TextBlock Name="HintText"
+                                   Grid.Column="1"
+                                   Text="Virtual touch pointer — your PC mouse stays free"
+                                   Foreground="#6D7A8C"
+                                   FontSize="11"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- Right: Settings Panel -->
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Spacing="10">
+                    <Button Name="ImportButton"
+                            Content="Import Image..."
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center"
+                            Padding="10,8"
+                            FontWeight="SemiBold" />
+
+                    <Border Background="#20222A" BorderBrush="#2E323D" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Game Preset" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" />
+                            <ComboBox Name="PresetCombo" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Splatoon 3 / 2 (320×120, 1-bit)" />
+                                <ComboBoxItem Content="Super Mario Maker 2 (320×180, 17 colors)" />
+                            </ComboBox>
+
+                            <TextBlock Text="Color / Dither Detector" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" Margin="0,4,0,0" />
+                            <ComboBox Name="DetectorCombo" HorizontalAlignment="Stretch" />
+
+                            <TextBlock Text="Image Fit" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" Margin="0,4,0,0" />
+                            <ComboBox Name="FitCombo" HorizontalAlignment="Stretch">
+                                <ComboBoxItem Content="Contain (keep aspect)" />
+                                <ComboBoxItem Content="Cover (crop to fill)" />
+                                <ComboBoxItem Content="Stretch" />
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Splatoon-specific options -->
+                    <Border Name="SplatoonOptionsPanel" Background="#20222A" BorderBrush="#2E323D" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock Text="Threshold / Midtone" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" />
+                                <TextBlock Name="ThresholdValueText" Grid.Column="1" Text="128" FontSize="12" Foreground="#9AA4B2" />
+                            </Grid>
+                            <Slider Name="ThresholdSlider" Minimum="0" Maximum="255" Value="128" TickFrequency="1" IsSnapToTickEnabled="True" />
+                            <CheckBox Name="InvertCheck" Content="Invert ink (light = ink)" Foreground="#D5DBE5" />
+                            <CheckBox Name="ClearCanvasCheck" Content="Press Clear before drawing" IsChecked="True" Foreground="#D5DBE5" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- SMM2-specific options -->
+                    <Border Name="Smm2OptionsPanel" IsVisible="False" Background="#20222A" BorderBrush="#2E323D" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="8">
+                            <TextBlock Text="Background Color" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" />
+                            <ComboBox Name="Smm2BackgroundCombo" HorizontalAlignment="Stretch" />
+                            <CheckBox Name="Smm2LayeredCheck" Content="Layer-crossing stroke optimization" IsChecked="True" Foreground="#D5DBE5" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Shared options -->
+                    <Border Background="#20222A" BorderBrush="#2E323D" BorderThickness="1" CornerRadius="6" Padding="10">
+                        <StackPanel Spacing="8">
+                            <CheckBox Name="PixelArtCheck" Content="Pixel art mode (nearest neighbor)" Foreground="#D5DBE5" />
+                            <TextBlock Text="Drawing Speed" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" Margin="0,4,0,0" />
+                            <ComboBox Name="SpeedCombo" HorizontalAlignment="Stretch" SelectedIndex="1">
+                                <ComboBoxItem Content="Fast (60 FPS)" />
+                                <ComboBoxItem Content="Normal (Recommended)" />
+                                <ComboBoxItem Content="Slow (30 FPS / High accuracy)" />
+                            </ComboBox>
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4,0,0">
+                                <TextBlock Text="Auto-Correct Rounds" FontSize="12" FontWeight="SemiBold" Foreground="#C8D0DC" />
+                                <TextBlock Name="RoundsValueText" Grid.Column="1" Text="6" FontSize="12" Foreground="#9AA4B2" />
+                            </Grid>
+                            <Slider Name="RoundsSlider" Minimum="1" Maximum="10" Value="6" TickFrequency="1" IsSnapToTickEnabled="True" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Bottom Bar: Progress & Controls -->
+        <Border Grid.Row="1" Background="#20222A" BorderBrush="#2E323D" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,12,0,0">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <StackPanel Grid.Column="0" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Name="StatusText" Text="Ready. Open the in-game drawing editor before clicking Start." Foreground="#D5DBE5" FontSize="12" />
+                    <ProgressBar Name="PrintProgressBar" Minimum="0" Maximum="100" Value="0" Height="8" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <Button Name="StartButton" Content="Start Printing" Padding="14,8" FontWeight="SemiBold" IsEnabled="False" />
+                    <Button Name="PauseButton" Content="Pause" Padding="12,8" IsEnabled="False" />
+                    <Button Name="StopButton" Content="Stop" Padding="12,8" IsEnabled="False" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

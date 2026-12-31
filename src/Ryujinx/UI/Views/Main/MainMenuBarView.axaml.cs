@@ -55,6 +55,8 @@ namespace Ryujinx.Ava.UI.Views.Main
             RestartEmulationMenuItem.Command = Commands.Create(() => ViewModel.RestartEmulation());
             XCITrimmerMenuItem.Command = Commands.Create(XciTrimmerView.Show);
             HomeMenuMenuItem.Command = Commands.Create(() => Window?.LaunchHomeMenu());
+            PostPrinterMenuItem.Command = Commands.Create(() => PostPrinterWindow.Open(Window));
+            InGamePostPrinterMenuItem.Command = Commands.Create(() => PostPrinterWindow.Open(Window));
             // [OpenPak, diagnostics] Where every thread of the console is, written to the log.
             OpenPakDiagnosticMenuItem.Command = Commands.Create(() =>
             {

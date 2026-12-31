@@ -170,6 +170,11 @@
                     Icon="{ext:Icon fa-solid fa-eye-slash}"
                     InputGesture="{Binding ShowUiKey}"
                     IsEnabled="{Binding IsGameRunning}" />
+                <MenuItem
+                    Name="InGamePostPrinterMenuItem"
+                    Header="Post Printer..."
+                    Icon="{ext:Icon fa-solid fa-paintbrush}"
+                    IsEnabled="{Binding IsGameRunning}" />
                 <Separator IsVisible="{Binding RenderDocIsAvailable}" />
                 <MenuItem
                     IsVisible="{Binding ShowStartCaptureButton}"
@@ -209,6 +214,7 @@
                         Name="MiiEditorMenuItem" Header="{ext:Locale MenuBar_Actions_MiiEditorButton}" Icon="{ext:Icon fa-solid fa-face-grin-wide}" />
                     <MenuItem Name="XCITrimmerMenuItem" Header="{ext:Locale MenuBar_Actions_XCITrimmerButton}" Icon="{ext:Icon fa-solid fa-scissors}" />
                     <MenuItem Name="HomeMenuMenuItem" Header="{ext:Locale Dialog_OpenJinx_HomeMenuName}" Icon="{ext:Icon fa-solid fa-house}" />
+                    <MenuItem Name="PostPrinterMenuItem" Header="Post Printer..." Icon="{ext:Icon fa-solid fa-paintbrush}" />
                 </MenuItem>
                 <Separator />
             </MenuItem>

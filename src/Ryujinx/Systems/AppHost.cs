@@ -127,7 +127,27 @@ namespace Ryujinx.Ava.Systems
         private readonly bool _isFirmwareTitle;
 
         private readonly Lock _lockObject = new();
+        private TaskCompletionSource<SKBitmap> _internalFrameCapture;
         private ulong _olscTitleId;
+
+        public Task<SKBitmap> CaptureFrameAsync(CancellationToken ct = default)
+        {
+            TaskCompletionSource<SKBitmap> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            lock (_lockObject)
+            {
+                _internalFrameCapture?.TrySetCanceled();
+                _internalFrameCapture = tcs;
+            }
+
+            if (ct.CanBeCanceled)
+            {
+                ct.Register(() => tcs.TrySetCanceled(ct));
+            }
+
+            ScreenshotRequested = true;
+            return tcs.Task;
+        }
 
         public event EventHandler AppExit;
         public event EventHandler<StatusUpdatedEventArgs> StatusUpdatedEvent;
@@ -401,6 +421,53 @@ namespace Ryujinx.Ava.Systems
         {
             if (e.Data.Length > 0 && e.Height > 0 && e.Width > 0)
             {
+                TaskCompletionSource<SKBitmap> internalCapture;
+                lock (_lockObject)
+                {
+                    internalCapture = _internalFrameCapture;
+                    _internalFrameCapture = null;
+                }
+
+                if (internalCapture != null)
+                {
+                    byte[] dataCopy = new byte[e.Data.Length];
+                    Buffer.BlockCopy(e.Data, 0, dataCopy, 0, e.Data.Length);
+                    int width = e.Width;
+                    int height = e.Height;
+                    bool isBgra = e.IsBgra;
+                    bool flipX = e.FlipX;
+                    bool flipY = e.FlipY;
+
+                    Task.Run(() =>
+                    {
+                        try
+                        {
+                            SKColorType colorType = isBgra ? SKColorType.Bgra8888 : SKColorType.Rgba8888;
+                            using SKBitmap raw = new(new SKImageInfo(width, height, colorType, SKAlphaType.Premul));
+                            Marshal.Copy(dataCopy, 0, raw.GetPixels(), dataCopy.Length);
+
+                            SKBitmap oriented = new(width, height, SKColorType.Rgba8888, SKAlphaType.Opaque);
+                            using (SKCanvas canvas = new(oriented))
+                            {
+                                canvas.Clear(SKColors.Black);
+                                SKMatrix matrix = SKMatrix.CreateScale(flipX ? -1 : 1, flipY ? -1 : 1, width / 2f, height / 2f);
+                                canvas.SetMatrix(matrix);
+                                canvas.DrawBitmap(raw, SKPoint.Empty);
+                            }
+
+                            if (!internalCapture.TrySetResult(oriented))
+                            {
+                                oriented.Dispose();
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            internalCapture.TrySetException(ex);
+                        }
+                    });
+                    return;
+                }
+
                 Task.Run(() =>
                 {
                     lock (_lockObject)
@@ -665,6 +732,7 @@ namespace Ryujinx.Ava.Systems
 
             DisplaySleep.Restore();
 
+            Ryujinx.Ava.Systems.PostPrinter.PostPrinterService.Stop();
             NpadManager.Dispose();
             TouchScreenManager.Dispose();
             if (_olscTitleId != 0 && Device != null)
@@ -1646,18 +1714,18 @@ namespace Ryujinx.Ava.Systems
                 }
 
                 _prevHotkeyState = currentHotkeyState;
-
-                if (ScreenshotRequested)
-                {
-                    ScreenshotRequested = false;
-                    _renderer.Screenshot();
-                }
             }
 
-            // Touchscreen.
-            bool hasTouch = false;
+            if (ScreenshotRequested)
+            {
+                ScreenshotRequested = false;
+                _renderer.Screenshot();
+            }
 
-            if (_viewModel.IsActive && !ConfigurationState.Instance.Hid.EnableMouse.Value)
+            // Touchscreen (virtual Post Printer pointer takes priority and works even unfocused).
+            bool hasTouch = Ryujinx.Ava.Systems.PostPrinter.VirtualTouchPointer.FeedFrame(Device.Hid.Touchscreen);
+
+            if (!hasTouch && _viewModel.IsActive && !ConfigurationState.Instance.Hid.EnableMouse.Value)
             {
                 hasTouch = TouchScreenManager.Update(true, (_inputManager.MouseDriver as AvaloniaMouseDriver).IsButtonPressed(MouseButton.Button1), ConfigurationState.Instance.Graphics.AspectRatio.Value.ToFloat());
             }
