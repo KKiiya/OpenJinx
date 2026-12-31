@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/based%20on-Ryujinx-blue" alt="Based on Ryujinx">
+  <a href="https://github.com/KKiiya/OpenJinx/releases/latest"><img src="https://img.shields.io/github/v/release/KKiiya/OpenJinx?label=release&color=blue" alt="Latest Release"></a>
   <img src="https://img.shields.io/badge/networks-OpenPak%20%7C%20Rustendo%20%7C%20Pando%20%7C%20LinkSol-purple" alt="Supported Networks">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT">
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey" alt="Platforms">
@@ -19,14 +19,13 @@
 
 ## Overview
 
-**OpenJinx** is a fork of the open-source Ryujinx Nintendo
-Switch emulator. It keeps the upstream emulation core intact while adding built-in online support
-for multiple community Switch networks:
+**OpenJinx** is a fork of the open-source Ryujinx Nintendo Switch emulator. It keeps the upstream
+emulation core intact while adding built-in online support for multiple community Switch networks:
 
-- **OpenPak** (`openpak.org`)
-- **Rustendo** (`rustendo.network`)
-- **Pando Project** (`pandoproject.net`)
-- **LinkSol** (`linksol.doughston.dev`)
+- **[OpenPak](https://openpak.org)**
+- **[Rustendo](https://rustendo.network)**
+- **[Pando Project](https://pandoproject.net)**
+- **[LinkSol](https://linksol.doughston.dev)**
 
 No manual hosts-file edits, external proxies, or SSL bypass tools are required.
 
@@ -45,8 +44,31 @@ No manual hosts-file edits, external proxies, or SSL bypass tools are required.
 - **Friends, presence, live player counts, & cloud saves.** Manage friends and friend requests with
   avatars, see live online player counts on game cards, share in-game presence, and use cloud saves
   where supported by your chosen network.
+- **qLaunch (HOME Menu) support.** Boot the Switch HOME Menu (up to Firmware 23.5.0) with
+  per-network profiles, friends, and NXThemes support.
+- **Built-in Post Printer.** Draw custom images in Splatoon 2/3 and Super Mario Maker 2 using a
+  virtual touch pointer (leaving your PC mouse free), live preview with multiple dithering/threshold
+  modes, and automatic pixel-level correction.
 - **In-game Mii Editor.** Launches the Switch firmware Mii Editor directly inside games when
   firmware is installed.
+
+## Getting started
+
+1. Download the latest build for Windows, Linux, or macOS from
+   **[Releases](https://github.com/KKiiya/OpenJinx/releases/latest)**.
+2. Install your legally dumped Nintendo Switch keys and firmware just like upstream Ryujinx.
+3. Open **Options → Settings → Online** (or click the account menu), select your preferred network,
+   and sign in.
+4. Launch a game or boot **qLaunch** from the menu.
+
+## Notes & troubleshooting
+
+- **qLaunch crashes on boot (`ServiceNotImplementedException`):** Make sure
+  **Options → Settings → System → Ignore Missing Services** is enabled (older migrated `Config.json`
+  files may have it turned off).
+- **Custom themes after a firmware update:** Just like on a real Switch, remove and
+  re-extract/re-install themes with NXThemes Installer whenever you upgrade firmware (e.g. 22.x →
+  23.x).
 
 ## System requirements
 
@@ -65,7 +87,7 @@ OpenJinx builds like upstream Ryujinx using the .NET SDK specified in `global.js
 [COMPILING.md](COMPILING.md) for full details:
 
 ```sh
-git clone <this-repository>
+git clone https://github.com/KKiiya/OpenJinx.git
 cd OpenJinx
 dotnet build src/Ryujinx/Ryujinx.csproj -c Release
 ```
