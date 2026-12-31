@@ -159,7 +159,7 @@
                         <Grid ColumnDefinitions="220,*,Auto" ColumnSpacing="22">
                             <Border Width="200" Height="200" CornerRadius="8" ClipToBounds="True" Background="#22000000" BorderBrush="#553EE8C8" BorderThickness="2"><Image Name="AvatarImage" Stretch="UniformToFill" /></Border>
                             <Grid Grid.Column="1" RowDefinitions="Auto,1,Auto,1,Auto" RowSpacing="10" VerticalAlignment="Center">
-                                <TextBlock Grid.Row="0" Name="ProfileName" FontSize="34" FontWeight="Bold" Text="{ext:Locale Dialog_OpenJinx_NxProfilePerfil}" />
+                                <TextBlock Grid.Row="0" Name="ProfileName" FontSize="34" FontWeight="Bold" Text="" />
                                 <Border Grid.Row="1" Background="#3AFFFFFF" />
                                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
                                     <Ellipse Name="ProfileStatusDot" Width="12" Height="12" VerticalAlignment="Center" />

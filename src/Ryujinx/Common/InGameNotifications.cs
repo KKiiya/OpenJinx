@@ -3,6 +3,7 @@ using Ryujinx.Ava.Common.Locale;
 using Ryujinx.Ava.UI.Models;
 using Ryujinx.Common;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -68,6 +69,20 @@ namespace Ryujinx.Ava.Common
                     Stop();
                 }
             };
+
+            OnlineNetworkManager.ActiveNetworkChanged += _ =>
+            {
+                lock (_lock)
+                {
+                    _knownRequests.Clear();
+                    _knownOnline.Clear();
+                    _lastSeenOnline.Clear();
+                    _announcedGame.Clear();
+                    _summaryShown = false;
+                    _failedPolls = 0;
+                    _serverLost = false;
+                }
+            };
         }
 
         private static void Start()
@@ -110,11 +125,73 @@ namespace Ryujinx.Ava.Common
             }
         }
 
+        private static async Task<(List<OnlineApi.Friend> Friends, List<OnlineApi.Friend> Requests, Dictionary<ulong, string> AvatarUrls, bool Reachable)> FetchSocialForActiveNetworkAsync()
+        {
+            if (OnlineNetworkManager.IsOpenPak)
+            {
+                (List<OnlineApi.Friend> friends, List<OnlineApi.Friend> requests) = await OnlineApi.GetSocialAsync();
+                return (friends, requests, null, OnlineApi.LastSocialReachable);
+            }
+
+            OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
+            if (!ExternalNetworkClient.IsActiveNetworkSignedIn)
+            {
+                return ([], [], null, true);
+            }
+
+            try
+            {
+                string server = ExternalNetworkClient.GetActiveAccount(active)?.Server ?? OnlineNetworkManager.GetServerUrl(active);
+                List<ExternalFriendEntry> entries = await ExternalNetworkClient.GetFriendsAsync(active);
+                List<OnlineApi.Friend> friends = [];
+                List<OnlineApi.Friend> requests = [];
+                Dictionary<ulong, string> avatarUrls = [];
+
+                foreach (ExternalFriendEntry entry in entries)
+                {
+                    if (!string.IsNullOrEmpty(entry.AvatarUrl))
+                    {
+                        string resolved = entry.AvatarUrl.StartsWith('/')
+                            ? server.TrimEnd('/') + entry.AvatarUrl
+                            : entry.AvatarUrl;
+                        avatarUrls[entry.Pid] = resolved;
+                    }
+
+                    OnlineApi.Friend mapped = new()
+                    {
+                        Pid = entry.Pid,
+                        Name = entry.Username ?? string.Empty,
+                        FriendCode = entry.FriendCode ?? string.Empty,
+                        OnlineStatus = entry.Status == ExternalFriendStatus.Online
+                            ? (entry.PresenceStatus != 0 ? entry.PresenceStatus : (string.IsNullOrEmpty(entry.PlayingGame) ? 1 : 2))
+                            : 0,
+                        AppId = entry.AppId ?? string.Empty,
+                        Game = entry.PlayingGame ?? string.Empty,
+                    };
+
+                    if (entry.Status == ExternalFriendStatus.IncomingRequest)
+                    {
+                        requests.Add(mapped);
+                    }
+                    else if (entry.Status != ExternalFriendStatus.OutgoingRequest)
+                    {
+                        friends.Add(mapped);
+                    }
+                }
+
+                return (friends, requests, avatarUrls, true);
+            }
+            catch
+            {
+                return ([], [], null, false);
+            }
+        }
+
         private static async Task PrimeAsync()
         {
             try
             {
-                (List<OnlineApi.Friend> friends, List<OnlineApi.Friend> requests) = await OnlineApi.GetSocialAsync();
+                (List<OnlineApi.Friend> friends, List<OnlineApi.Friend> requests, _, _) = await FetchSocialForActiveNetworkAsync();
 
                 lock (_lock)
                 {
@@ -149,10 +226,10 @@ namespace Ryujinx.Ava.Common
 
             try
             {
-                (List<OnlineApi.Friend> friends, List<OnlineApi.Friend> requests) = await OnlineApi.GetSocialAsync();
+                (List<OnlineApi.Friend> friends, List<OnlineApi.Friend> requests, Dictionary<ulong, string> avatarUrls, bool reachable) = await FetchSocialForActiveNetworkAsync();
 
                 // [OpenPak] The server unreachable for 45 seconds, then back: said once each.
-                if (!OnlineApi.LastSocialReachable)
+                if (!reachable)
                 {
                     if (++_failedPolls == 3)
                     {
@@ -276,7 +353,7 @@ namespace Ryujinx.Ava.Common
 
                     // the HOME Menu reads these friends from the emulator's list right after the
                     // notification: fresh first, or it sees them offline and says "Online"
-                    if (toAnnounce.Count > 0)
+                    if (toAnnounce.Count > 0 && OnlineNetworkManager.IsOpenPak)
                     {
                         Ryujinx.Common.Configuration.OnlineFriends.RefreshNow();
                     }
@@ -284,6 +361,39 @@ namespace Ryujinx.Ava.Common
                     foreach (ulong pid in toAnnounce)
                     {
                         SystemNotifications.FriendOnline(pid);
+                    }
+                }
+
+                if (fresh.Count > 0 && !OnlineNetworkManager.IsOpenPak && avatarUrls != null)
+                {
+                    OnlineNetworkKind active = OnlineNetworkManager.ActiveNetwork;
+                    string server = ExternalNetworkClient.GetActiveAccount(active)?.Server ?? OnlineNetworkManager.GetServerUrl(active);
+                    for (int i = 0; i < fresh.Count; i++)
+                    {
+                        ToastModel toast = fresh[i];
+                        if (toast.Image != null)
+                        {
+                            continue;
+                        }
+
+                        OnlineApi.Friend src = requests.FirstOrDefault(r => toast.FriendRequestPid.HasValue && r.Pid == toast.FriendRequestPid.Value)
+                            ?? friends.FirstOrDefault(f => !string.IsNullOrEmpty(f.Name) && toast.Text?.Contains(f.Name, StringComparison.OrdinalIgnoreCase) == true);
+                        if (src != null && avatarUrls.TryGetValue(src.Pid, out string url) && !string.IsNullOrEmpty(url))
+                        {
+                            byte[] img = await ExternalNetworkClient.DownloadAvatarByUrlAsync(server, url);
+                            if (img is { Length: > 0 })
+                            {
+                                fresh[i] = new ToastModel
+                                {
+                                    Id = toast.Id,
+                                    Image = img,
+                                    Title = toast.Title,
+                                    Text = toast.Text,
+                                    OpensInvites = toast.OpensInvites,
+                                    FriendRequestPid = toast.FriendRequestPid,
+                                };
+                            }
+                        }
                     }
                 }
 

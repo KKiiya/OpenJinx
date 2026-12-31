@@ -71,6 +71,7 @@ namespace Ryujinx.Ava.UI.Views.Main
             NetworkRustendoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Rustendo));
             NetworkPandoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Pando));
             UpdateNetworkMenuHeaders();
+            OnlineTopMenuItem.SubmenuOpened += (_, _) => UpdateNetworkMenuHeaders();
             OnlineNetworkManager.ActiveNetworkChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
             Ryujinx.Common.TitleIDs.CurrentApplication.Event += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
             HomeMenuSettingsMenuItem.Command = Commands.Create(HomeMenuWindow.Open);
@@ -167,8 +168,37 @@ namespace Ryujinx.Ava.UI.Views.Main
 
             if (TopLevel.GetTopLevel(this) is MainWindow window)
             {
+                if (Window?.ViewModel != null)
+                {
+                    Window.ViewModel.PropertyChanged -= OnMainWindowViewModelPropertyChanged;
+                }
+
                 Window = window;
                 DataContext = ViewModel = window.ViewModel;
+                if (ViewModel != null)
+                {
+                    ViewModel.PropertyChanged += OnMainWindowViewModelPropertyChanged;
+                }
+
+                UpdateNetworkMenuHeaders();
+            }
+        }
+
+        protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+        {
+            if (ViewModel != null)
+            {
+                ViewModel.PropertyChanged -= OnMainWindowViewModelPropertyChanged;
+            }
+
+            base.OnDetachedFromVisualTree(e);
+        }
+
+        private void OnMainWindowViewModelPropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MainWindowViewModel.IsGameRunning))
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
             }
         }
 

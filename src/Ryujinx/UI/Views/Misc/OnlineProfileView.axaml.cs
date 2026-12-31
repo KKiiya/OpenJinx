@@ -16,6 +16,7 @@ using Ryujinx.Ava.Systems.AppLibrary;
 using Ryujinx.Ava.Systems.Configuration;
 using Ryujinx.Common.Configuration;
 using Ryujinx.Common.Logging;
+using Ryujinx.Common.Network;
 using Ryujinx.HLE.HOS.Applets.MyPage;
 using FluentAvalonia.UI.Controls;
 using IGamepad = Ryujinx.Input.IGamepad;
@@ -178,7 +179,24 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             try
             {
-                (string name, byte[] image) = await OnlineApi.GetProfileSyncAsync();
+                string name;
+                byte[] image;
+
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    ExternalAccountRecord ext = ExternalNetworkClient.ActiveForCurrentNetwork;
+                    if (ext == null)
+                    {
+                        return;
+                    }
+
+                    name = ext.Username;
+                    image = await ExternalNetworkClient.DownloadAvatarAsync(ext);
+                }
+                else
+                {
+                    (name, image) = await OnlineApi.GetProfileSyncAsync();
+                }
 
                 if (!string.IsNullOrEmpty(name))
                 {
@@ -204,28 +222,38 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private void RefreshOwnStatus()
         {
-            bool linked = OnlineAccount.IsLinked;
+            bool isOpenPak = OnlineNetworkManager.IsOpenPak;
+            ExternalAccountRecord ext = isOpenPak ? null : ExternalNetworkClient.ActiveForCurrentNetwork;
+            bool linked = isOpenPak ? OnlineAccount.IsLinked : ext != null;
+            string username = isOpenPak ? OnlineAccount.Username : ext?.Username;
+            string friendCode = isOpenPak ? OnlineAccount.FriendCode : ext?.FriendCode;
 
-            ProfileName.Text = string.IsNullOrEmpty(OnlineAccount.Username)
+            ProfileName.Text = string.IsNullOrEmpty(username)
                 ? (linked ? LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxCarouselPerfil] : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileNoConectado])
-                : OnlineAccount.Username;
-            ProfileFriendCode.Text = string.IsNullOrEmpty(OnlineAccount.FriendCode)
+                : username;
+            ProfileFriendCode.Text = string.IsNullOrEmpty(friendCode)
                 ? "SW-…"
-                : OnlineAccount.FriendCode;
+                : friendCode;
 
             ProfileStatusDot.Fill = Brush.Parse(linked ? "#33E86B" : "#55808080");
             ProfileStatusText.Text = linked ? LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileEnLinea] : LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_NxProfileSinCuentaOnline];
 
             SignOutButton.IsVisible = linked;
             ConnectButton.IsVisible = !linked;
-            ProfileFriendCodeButton.IsEnabled = linked && !string.IsNullOrWhiteSpace(OnlineAccount.FriendCode);
+            ProfileFriendCodeButton.IsEnabled = linked && !string.IsNullOrWhiteSpace(friendCode);
         }
 
         private void OpenAccountCard(object sender, PointerPressedEventArgs e) => OpenAccountPage();
 
         private void OpenAccountPage()
         {
-            try { Ryujinx.Common.Helper.OpenHelper.OpenUrl("https://openpak.org/login"); }
+            string url = OnlineNetworkManager.ActiveNetwork switch
+            {
+                OnlineNetworkKind.Rustendo => OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.Rustendo),
+                OnlineNetworkKind.Pando => OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.Pando),
+                _ => "https://openpak.org/login",
+            };
+            try { Ryujinx.Common.Helper.OpenHelper.OpenUrl(url); }
             catch { /* The system browser is optional. */ }
         }
 
@@ -1456,7 +1484,14 @@ namespace Ryujinx.Ava.UI.Views.Misc
                 return;
             }
 
-            Ryujinx.Ava.UI.Views.Main.MainMenuBarView.SignOutActiveOpenPakAccount();
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                await ExternalNetworkClient.SignOutAsync(OnlineNetworkManager.ActiveNetwork);
+            }
+            else
+            {
+                Ryujinx.Ava.UI.Views.Main.MainMenuBarView.SignOutActiveOpenPakAccount();
+            }
 
             _friends.Clear();
             _requests.Clear();
@@ -1469,7 +1504,8 @@ namespace Ryujinx.Ava.UI.Views.Misc
             UpdateInviteCountBadge();
             RefreshOwnStatus();
 
-            if (OnlineAccount.IsLinked)
+            bool stillLinked = OnlineNetworkManager.IsOpenPak ? OnlineAccount.IsLinked : ExternalNetworkClient.IsActiveNetworkSignedIn;
+            if (stillLinked)
             {
                 _ = LoadProfileAsync();
                 _ = LoadFriends();
@@ -1481,6 +1517,74 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private async Task LoadFriends()
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                OnlineNetworkKind activeKind = OnlineNetworkManager.ActiveNetwork;
+                string server = ExternalNetworkClient.GetActiveAccount(activeKind)?.Server ?? OnlineNetworkManager.DefaultServerUrl(activeKind);
+
+                _friends.Clear();
+                _requests.Clear();
+
+                if (ExternalNetworkClient.IsActiveNetworkSignedIn)
+                {
+                    try
+                    {
+                        List<ExternalFriendEntry> extList = await ExternalNetworkClient.GetFriendsAsync(activeKind);
+                        byte[][] avatars = await Task.WhenAll(extList.Select(e => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, e.AvatarUrl)));
+
+                        List<OnlineFriendModel> friendsTemp = [];
+                        for (int i = 0; i < extList.Count; i++)
+                        {
+                            ExternalFriendEntry entry = extList[i];
+                            OnlineFriendModel model = new()
+                            {
+                                Pid = entry.Pid,
+                                Name = entry.Username,
+                                FriendCode = entry.FriendCode,
+                                Image = avatars[i],
+                                OnlineStatus = entry.Status == ExternalFriendStatus.Online
+                                    ? (entry.PresenceStatus != 0 ? entry.PresenceStatus : (string.IsNullOrEmpty(entry.PlayingGame) ? 1 : 2))
+                                    : 0,
+                                AppId = entry.AppId ?? string.Empty,
+                                AppDetail = entry.PresenceDescription ?? string.Empty,
+                                ServerGame = entry.PlayingGame ?? string.Empty,
+                                ShowFavorite = false,
+                                CanBlock = activeKind == OnlineNetworkKind.Rustendo,
+                            };
+
+                            if (entry.Status == ExternalFriendStatus.IncomingRequest)
+                            {
+                                _requests.Add(model);
+                            }
+                            else if (entry.Status != ExternalFriendStatus.OutgoingRequest)
+                            {
+                                friendsTemp.Add(model);
+                            }
+                        }
+
+                        foreach (OnlineFriendModel f in friendsTemp
+                            .OrderByDescending(f => f.IsOnline)
+                            .ThenBy(f => f.Name, StringComparer.CurrentCultureIgnoreCase))
+                        {
+                            _friends.Add(f);
+                        }
+                    }
+                    catch
+                    {
+                        // Network error: keep list empty cleanly.
+                    }
+                }
+
+                UpdateInviteCountBadge();
+                NoFriendsText.IsVisible = _friends.Count == 0;
+                FriendRequestsSection.IsVisible = _requests.Count > 0;
+                NoRequestsText.IsVisible = !GameInviteSection.IsVisible && _requests.Count == 0 && _invites.Count == 0;
+
+                int extOnline = _friends.Count(friend => friend.IsOnline);
+                SidebarOnlineCountText.Text = LocaleManager.Instance.UpdateAndGetDynamicValue(LocaleKeys.Dialog_OpenJinx_OnlineColon, extOnline);
+                return;
+            }
+
             (List<OnlineApi.Friend> friends, List<OnlineApi.Friend> requests) = await OnlineApi.GetSocialAsync();
 
             Fill(_friends, OrderFriendsByPriority(friends));
@@ -1568,6 +1672,43 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private async Task LoadActivity()
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                _recentCodes.Clear();
+                _recent.Clear();
+
+                if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo && ExternalNetworkClient.IsActiveNetworkSignedIn)
+                {
+                    try
+                    {
+                        string server = ExternalNetworkClient.GetActiveAccount(OnlineNetworkKind.Rustendo)?.Server ?? OnlineNetworkManager.DefaultServerUrl(OnlineNetworkKind.Rustendo);
+                        List<ExternalRecentPlayer> extRecent = await ExternalNetworkClient.GetRecentPlayersAsync(OnlineNetworkKind.Rustendo);
+                        byte[][] avatars = await Task.WhenAll(extRecent.Select(r => ExternalNetworkClient.DownloadAvatarByUrlAsync(server, r.AvatarUrl)));
+
+                        for (int i = 0; i < extRecent.Count; i++)
+                        {
+                            ExternalRecentPlayer r = extRecent[i];
+                            _recent.Add(new LobbyPlayerModel
+                            {
+                                Pid = r.Pid,
+                                Name = r.Username,
+                                Image = avatars[i],
+                                Known = true,
+                                IsFriend = _friends.Any(f => f.Pid == r.Pid),
+                                GameName = ResolveGame(r.TitleId),
+                                TitleId = r.TitleId ?? string.Empty,
+                            });
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                RecentText.IsVisible = _recent.Count == 0;
+                return;
+            }
+
             (List<OnlineApi.Friend> friends, _) = await OnlineApi.GetSocialAsync();
             // Recent encounters: people met online, with avatar fetched separately.
             List<OnlineApi.OnlinePlayer> recent = await OnlineApi.GetRecentPlayersAsync();
@@ -1602,7 +1743,9 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private async Task LoadHistory()
         {
-            List<OnlineApi.HistoryItem> merged = await OnlineApi.SyncHistoryAsync(HistorySync.CollectLocalHistory());
+            List<OnlineApi.HistoryItem> merged = OnlineNetworkManager.IsOpenPak
+                ? await OnlineApi.SyncHistoryAsync(HistorySync.CollectLocalHistory())
+                : HistorySync.CollectLocalHistory();
 
             if (merged.Count == 0 && _syncedHistory.Count > 0)
             {
@@ -1623,6 +1766,17 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private async Task LoadLobby()
         {
+            if (!OnlineNetworkManager.IsOpenPak)
+            {
+                _lobby.Clear();
+                _lobbyCodes.Clear();
+                NoLobbyText.IsVisible = true;
+                LobbyScroll.IsVisible = false;
+                LobbyGameText.Text = "-";
+                LobbyStateText.Text = "";
+                return;
+            }
+
             OnlineApi.OnlineLobby lobby = await OnlineApi.GetMyLobbyAsync();
             if (!lobby.InLobby)
             {
@@ -1772,7 +1926,26 @@ namespace Ryujinx.Ava.UI.Views.Misc
                 return;
             }
 
-            (bool ok, string message) = await OnlineApi.AddFriendAsync(code);
+            bool ok;
+            string message;
+            if (OnlineNetworkManager.IsOpenPak)
+            {
+                (ok, message) = await OnlineApi.AddFriendAsync(code);
+            }
+            else
+            {
+                try
+                {
+                    await ExternalNetworkClient.AddFriendAsync(OnlineNetworkManager.ActiveNetwork, code);
+                    ok = true;
+                    message = "Friend request sent.";
+                }
+                catch (Exception ex)
+                {
+                    ok = false;
+                    message = ex.Message;
+                }
+            }
             ShowStatus(FriendsStatusText, message, ok);
 
             if (ok)
@@ -1786,7 +1959,16 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             if (sender is Button { Tag: ulong pid })
             {
-                await OnlineApi.AcceptFriendAsync(pid);
+                if (OnlineNetworkManager.IsOpenPak)
+                {
+                    await OnlineApi.AcceptFriendAsync(pid);
+                }
+                else
+                {
+                    OnlineFriendModel req = _requests.FirstOrDefault(r => r.Pid == pid);
+                    await ExternalNetworkClient.AcceptFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, req?.FriendCode);
+                }
+
                 await LoadFriends();
             }
         }
@@ -1795,7 +1977,16 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             if (sender is Button { Tag: ulong pid })
             {
-                await OnlineApi.DeclineFriendAsync(pid);
+                if (OnlineNetworkManager.IsOpenPak)
+                {
+                    await OnlineApi.DeclineFriendAsync(pid);
+                }
+                else
+                {
+                    OnlineFriendModel req = _requests.FirstOrDefault(r => r.Pid == pid);
+                    await ExternalNetworkClient.DeclineFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, req?.FriendCode);
+                }
+
                 await LoadFriends();
             }
         }
@@ -1804,7 +1995,16 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             if (sender is Button { Tag: ulong pid })
             {
-                await OnlineApi.RemoveFriendAsync(pid);
+                if (OnlineNetworkManager.IsOpenPak)
+                {
+                    await OnlineApi.RemoveFriendAsync(pid);
+                }
+                else
+                {
+                    OnlineFriendModel friend = _friends.FirstOrDefault(f => f.Pid == pid);
+                    await ExternalNetworkClient.RemoveFriendAsync(OnlineNetworkManager.ActiveNetwork, pid, friend?.FriendCode);
+                }
+
                 await LoadFriends();
             }
         }
@@ -1813,6 +2013,11 @@ namespace Ryujinx.Ava.UI.Views.Misc
         {
             if (sender is Button { Tag: ulong pid })
             {
+                if (!OnlineNetworkManager.IsOpenPak)
+                {
+                    return;
+                }
+
                 bool newState = _friends.FirstOrDefault(f => f.Pid == pid) is not { Favorite: true };
                 await OnlineApi.SetFavoriteAsync(pid, newState);
                 await LoadFriends();
@@ -1826,7 +2031,9 @@ namespace Ryujinx.Ava.UI.Views.Misc
 
         private async void CopyProfileFriendCode_Click(object sender, RoutedEventArgs e)
         {
-            string friendCode = OnlineAccount.FriendCode;
+            string friendCode = OnlineNetworkManager.IsOpenPak
+                ? OnlineAccount.FriendCode
+                : ExternalNetworkClient.ActiveForCurrentNetwork?.FriendCode;
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
             if (clipboard is not null && !string.IsNullOrWhiteSpace(friendCode))
             {

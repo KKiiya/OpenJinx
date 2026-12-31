@@ -1,5 +1,6 @@
 using Ryujinx.Ava.Common.Locale;
 using Ryujinx.Ava.UI.Helpers;
+using Ryujinx.Common.Network;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,6 +36,15 @@ namespace Ryujinx.Ava.Common
             }
 
             _timer = new Timer(_ => _ = PollAsync(), null, TimeSpan.FromSeconds(10), _pollInterval);
+
+            OnlineNetworkManager.ActiveNetworkChanged += _ =>
+            {
+                lock (_lock)
+                {
+                    _announced.Clear();
+                    _primed = false;
+                }
+            };
         }
 
         /// <summary>
@@ -53,14 +63,38 @@ namespace Ryujinx.Ava.Common
 
         private static async Task PollAsync()
         {
-            if (!OpenPakAccountLinked())
+            if (OnlineNetworkManager.IsOpenPak)
+            {
+                if (!OpenPakAccountLinked())
+                {
+                    return;
+                }
+            }
+            else if (!ExternalNetworkClient.IsActiveNetworkSignedIn)
             {
                 return;
             }
 
             try
             {
-                (_, List<OnlineApi.Friend> requests) = await OnlineApi.GetSocialAsync();
+                List<OnlineApi.Friend> requests;
+                if (OnlineNetworkManager.IsOpenPak)
+                {
+                    (_, requests) = await OnlineApi.GetSocialAsync();
+                }
+                else
+                {
+                    List<ExternalFriendEntry> extList = await ExternalNetworkClient.GetFriendsAsync(OnlineNetworkManager.ActiveNetwork);
+                    requests = extList
+                        .Where(e => e.Status == ExternalFriendStatus.IncomingRequest)
+                        .Select(e => new OnlineApi.Friend
+                        {
+                            Pid = e.Pid,
+                            Name = e.Username ?? string.Empty,
+                            FriendCode = e.FriendCode ?? string.Empty,
+                        })
+                        .ToList();
+                }
 
                 List<OnlineApi.Friend> fresh;
 
