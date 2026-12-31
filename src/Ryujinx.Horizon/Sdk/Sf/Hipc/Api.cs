@@ -49,6 +49,11 @@ namespace Ryujinx.Horizon.Sdk.Sf.Hipc
         {
             Result result = ReplyImpl(sessionHandle, messageBuffer);
 
+            if (result == KernelResult.InvalidState || result == KernelResult.Cancelled)
+            {
+                return Result.Success;
+            }
+
             result.AbortUnless(KernelResult.TimedOut, KernelResult.PortRemoteClosed);
 
             return Result.Success;
