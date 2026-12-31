@@ -129,6 +129,54 @@ namespace Ryujinx.Ava.Common
                 using HttpClient http = new() { Timeout = TimeSpan.FromSeconds(8) };
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("OpenJinx");
 
+                if (active == OnlineNetworkKind.LinkSol)
+                {
+                    Dictionary<string, int> linkSolCounts = new(StringComparer.OrdinalIgnoreCase);
+                    try
+                    {
+                        string linkSolServer = OnlineNetworkManager.GetServerUrl(active).TrimEnd('/');
+                        using HttpResponseMessage lsResp = await http.GetAsync($"{linkSolServer}/api/v1/inklink/public/online");
+                        if (lsResp.IsSuccessStatusCode)
+                        {
+                            string lsJson = await lsResp.Content.ReadAsStringAsync();
+                            using JsonDocument doc = JsonDocument.Parse(lsJson);
+                            int playing = 0;
+                            if (doc.RootElement.TryGetProperty("playing", out JsonElement playingEl) && playingEl.TryGetInt32(out int p))
+                            {
+                                playing = p;
+                            }
+                            else if (doc.RootElement.TryGetProperty("total", out JsonElement totalEl) && totalEl.TryGetInt32(out int t))
+                            {
+                                playing = t;
+                            }
+
+                            if (playing > 0)
+                            {
+                                linkSolCounts["0100c2500fc20000"] = playing;
+                            }
+                        }
+                    }
+                    catch
+                    {
+                    }
+
+                    if (OnlineNetworkManager.ActiveNetwork != active)
+                    {
+                        return;
+                    }
+
+                    lock (Sync)
+                    {
+                        _counts = linkSolCounts;
+                        _externalSupported = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "0100c2500fc20000" };
+                        _externalCatalogLoaded = true;
+                        _updatedAt = DateTimeOffset.UtcNow;
+                    }
+
+                    Publish();
+                    return;
+                }
+
                 if (active == OnlineNetworkKind.Pando)
                 {
                     string pandoServer = OnlineNetworkManager.GetServerUrl(active);

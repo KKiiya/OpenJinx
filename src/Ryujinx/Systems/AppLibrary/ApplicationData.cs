@@ -89,6 +89,8 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         private static readonly IBrush RustendoNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xF5, 0x9E, 0x0B));
         private static readonly IBrush PandoNetworkBrush = new SolidColorBrush(Color.Parse("#A855F7"));
         private static readonly IBrush PandoNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xA8, 0x55, 0xF7));
+        private static readonly IBrush LinkSolNetworkBrush = new SolidColorBrush(Color.Parse("#EC4899"));
+        private static readonly IBrush LinkSolNetworkBackground = new SolidColorBrush(Color.FromArgb(0x18, 0xEC, 0x48, 0x99));
 
         [JsonIgnore]
         public bool ShowActiveNetworkBadge => !OnlineGames.IsSystemProgram(IdString);
@@ -101,6 +103,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         {
             Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => RustendoNetworkBrush,
             Ryujinx.Common.Network.OnlineNetworkKind.Pando => PandoNetworkBrush,
+            Ryujinx.Common.Network.OnlineNetworkKind.LinkSol => LinkSolNetworkBrush,
             _ => OpenPakNetworkBrush,
         };
 
@@ -109,6 +112,7 @@ namespace Ryujinx.Ava.Systems.AppLibrary
         {
             Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => RustendoNetworkBackground,
             Ryujinx.Common.Network.OnlineNetworkKind.Pando => PandoNetworkBackground,
+            Ryujinx.Common.Network.OnlineNetworkKind.LinkSol => LinkSolNetworkBackground,
             _ => OpenPakNetworkBackground,
         };
 

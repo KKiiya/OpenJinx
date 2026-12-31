@@ -229,6 +229,7 @@
                     <MenuItem Name="NetworkOpenPakMenuItem" Header="OpenPak (openpak.org)" />
                     <MenuItem Name="NetworkRustendoMenuItem" Header="Rustendo (rustendo.network)" />
                     <MenuItem Name="NetworkPandoMenuItem" Header="Pando (pandoproject.net)" />
+                    <MenuItem Name="NetworkLinkSolMenuItem" Header="LinkSol (linksol.doughston.dev)" />
                 </MenuItem>
                 <Separator />
                 <MenuItem

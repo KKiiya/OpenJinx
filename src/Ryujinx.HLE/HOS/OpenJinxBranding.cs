@@ -1011,6 +1011,7 @@ namespace Ryujinx.HLE.HOS
             {
                 Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => ("Rustendo", "RUSTENDO", "rustendo.network"),
                 Ryujinx.Common.Network.OnlineNetworkKind.Pando => ("Pando", "PANDO", "pandoproject.net"),
+                Ryujinx.Common.Network.OnlineNetworkKind.LinkSol => ("LinkSol", "LINKSOL", "linksol.doughston.dev"),
                 _ => ("OpenPak", "OPENPAK", "openpak.org"),
             };
 

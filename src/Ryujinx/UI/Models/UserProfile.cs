@@ -57,6 +57,7 @@ namespace Ryujinx.Ava.UI.Models
         {
             "Rustendo" => new SolidColorBrush(Color.Parse("#F59E0B")),
             "Pando" => new SolidColorBrush(Color.Parse("#A855F7")),
+            "LinkSol" => new SolidColorBrush(Color.Parse("#EC4899")),
             "OpenPak" => new SolidColorBrush(Color.Parse("#2EA043")),
             _ => Brushes.Transparent,
         };

@@ -21,6 +21,7 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc.AccountService
         {
             Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => "https://rustendo.network",
             Ryujinx.Common.Network.OnlineNetworkKind.Pando => "https://pandoproject.net",
+            Ryujinx.Common.Network.OnlineNetworkKind.LinkSol => "https://linksol.doughston.dev",
             _ => "https://openpak.org/login",
         };
         private const string CallbackUri = "nintendo://openpak.link/callback";

@@ -124,6 +124,7 @@ namespace Ryujinx.Ava.UI.Views.Settings
                 {
                     OnlineNetworkKind.Rustendo => 1,
                     OnlineNetworkKind.Pando => 2,
+                    OnlineNetworkKind.LinkSol => 3,
                     _ => 0,
                 };
 
@@ -160,6 +161,7 @@ namespace Ryujinx.Ava.UI.Views.Settings
             {
                 1 => OnlineNetworkKind.Rustendo,
                 2 => OnlineNetworkKind.Pando,
+                3 => OnlineNetworkKind.LinkSol,
                 _ => OnlineNetworkKind.OpenPak,
             };
 
@@ -239,10 +241,14 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             if (!signedIn)
             {
-                ExternalExplainText.Text = $"Sign in with your {displayName} account to play online and use friends on {serverUrl}.";
-                ExternalSignInButton.Content = (kind == OnlineNetworkKind.Pando && !ExternalNetworkClient.HasPandoOAuthClientId)
-                    ? "Sign in to Pando"
-                    : "Sign in with Browser";
+                ExternalExplainText.Text = kind == OnlineNetworkKind.LinkSol
+                    ? $"Sign in with your LinkSol account (Splatoon 3 community) on {serverUrl}."
+                    : $"Sign in with your {displayName} account to play online and use friends on {serverUrl}.";
+                ExternalSignInButton.Content = kind == OnlineNetworkKind.LinkSol
+                    ? "Sign in to LinkSol"
+                    : (kind == OnlineNetworkKind.Pando && !ExternalNetworkClient.HasPandoOAuthClientId)
+                        ? "Sign in to Pando"
+                        : "Sign in with Browser";
             }
             else
             {
@@ -324,6 +330,12 @@ namespace Ryujinx.Ava.UI.Views.Settings
             OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
             if (kind == OnlineNetworkKind.OpenPak)
             {
+                return;
+            }
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                await SignInLinkSolFromSettingsAsync();
                 return;
             }
 
@@ -866,6 +878,76 @@ namespace Ryujinx.Ava.UI.Views.Settings
 
             await ContentDialogHelper.ShowAsync(dialog);
             RefreshExternalPanel(OnlineNetworkKind.Pando);
+        }
+
+        private async Task SignInLinkSolFromSettingsAsync()
+        {
+            TextBox usernameBox = new() { PlaceholderText = "LinkSol username", Width = 360 };
+            TextBox passwordBox = new() { PlaceholderText = "Password", PasswordChar = '*', Width = 360 };
+            Button registerBtn = new() { Content = "Create an account on linksol.doughston.dev", Width = 360 };
+            TextBlock status = new() { Text = "", TextWrapping = TextWrapping.Wrap, MaxWidth = 360, IsVisible = false };
+
+            registerBtn.Click += (_, _) =>
+            {
+                try { OpenHelper.OpenUrl("https://linksol.doughston.dev/"); } catch { }
+            };
+
+            StackPanel content = new()
+            {
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock { Text = "Sign in with your LinkSol account (Splatoon 3 community).", TextWrapping = TextWrapping.Wrap, MaxWidth = 360 },
+                    usernameBox,
+                    passwordBox,
+                    registerBtn,
+                    status,
+                },
+            };
+
+            FAContentDialog dialog = new()
+            {
+                Title = "LinkSol Account",
+                Content = content,
+                PrimaryButtonText = "Sign in",
+                CloseButtonText = LocaleManager.Instance[LocaleKeys.Dialog_OpenJinx_DialogCloseButton],
+                DefaultButton = FAContentDialogButton.Primary,
+            };
+
+            dialog.PrimaryButtonClick += async (sender, args) =>
+            {
+                var deferral = args.GetDeferral();
+                args.Cancel = true;
+                sender.IsPrimaryButtonEnabled = false;
+                status.IsVisible = true;
+                status.Foreground = Brushes.Gray;
+                status.Text = "Signing in to LinkSol...";
+
+                try
+                {
+                    ExternalAccountRecord record = await ExternalNetworkClient.SignInWithCredentialsAsync(
+                        OnlineNetworkKind.LinkSol,
+                        usernameBox.Text,
+                        passwordBox.Text,
+                        CancellationToken.None);
+
+                    await MainMenuBarView.BindExternalAccountProfileAsync(RyujinxApp.MainWindow?.AccountManager, record);
+                    args.Cancel = false;
+                }
+                catch (Exception ex)
+                {
+                    status.Foreground = Brushes.IndianRed;
+                    status.Text = ex.Message;
+                }
+                finally
+                {
+                    sender.IsPrimaryButtonEnabled = true;
+                    deferral.Complete();
+                }
+            };
+
+            await ContentDialogHelper.ShowAsync(dialog);
+            RefreshExternalPanel(OnlineNetworkKind.LinkSol);
         }
 
         private async Task LoadExternalStatusAsync(OnlineNetworkKind kind)

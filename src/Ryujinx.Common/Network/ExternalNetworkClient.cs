@@ -109,6 +109,43 @@ namespace Ryujinx.Common.Network
         private const string PandoRootCaUrl = "https://git.pandoproject.net/anakin/roots-launcher/raw/branch/main/romfs/sd/rootCA.pem";
         private static string PandoCaCachePath => Path.Combine(AppDataManager.BaseDirPath ?? ".", "pando_root_ca.pem");
 
+        // LinkSol (SwitchNet Splatoon 3 community) infrastructure endpoints & BAAS host.
+        public const string LinkSolPrimaryServerIp = "89.168.58.206";
+        public const string LinkSolNatServerIp = "145.241.167.178";
+        public const string LinkSolBaasHost = "e0d67c509fb203858ebcb2fe3f88c2aa.baas.nintendo.com";
+        private static string LinkSolCaCachePath => Path.Combine(AppDataManager.BaseDirPath ?? ".", "linksol_root_ca.pem");
+        private static readonly ConcurrentDictionary<ulong, string> _linkSolRequestIds = new();
+        private static readonly Lazy<HttpClient> _linkSolHttp = new(CreateLinkSolHttpClient);
+
+        private static HttpClient CreateLinkSolHttpClient()
+        {
+            SocketsHttpHandler handler = new()
+            {
+                UseProxy = false,
+                Proxy = null,
+                ConnectCallback = async (_, ct) =>
+                {
+                    Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                    try
+                    {
+                        await socket.ConnectAsync(IPAddress.Parse(LinkSolPrimaryServerIp), 443, ct).ConfigureAwait(false);
+                        return new NetworkStream(socket, ownsSocket: true);
+                    }
+                    catch
+                    {
+                        socket.Dispose();
+                        throw;
+                    }
+                },
+                SslOptions = new System.Net.Security.SslClientAuthenticationOptions
+                {
+                    RemoteCertificateValidationCallback = (_, _, _, _) => true,
+                },
+            };
+
+            return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(20) };
+        }
+
         private static string ResolveOAuthClientId(OnlineNetworkKind kind = OnlineNetworkKind.Rustendo)
         {
             bool isPando = kind == OnlineNetworkKind.Pando;
@@ -265,6 +302,60 @@ namespace Ryujinx.Common.Network
         {
             if (account == null)
             {
+                return null;
+            }
+
+            if (account.Network == OnlineNetworkKind.LinkSol)
+            {
+                string lsUrl = account.AvatarUrl;
+                if (string.IsNullOrWhiteSpace(lsUrl))
+                {
+                    try
+                    {
+                        JsonNode me = await SendLinkSolAuthenticatedAsync(account, HttpMethod.Get, "/emulator/v1/me", null, CancellationToken.None);
+                        lsUrl = TryGetString(me?["imageUrl"]) ?? string.Empty;
+                        string lsNick = TryGetString(me?["nickname"]);
+                        string lsFc = TryGetString(me?["friendCode"]);
+
+                        if (!string.IsNullOrEmpty(lsUrl) || !string.IsNullOrEmpty(lsNick) || !string.IsNullOrEmpty(lsFc))
+                        {
+                            EnsureLoaded();
+                            lock (_stateLock)
+                            {
+                                ExternalAccountRecord stored = _accounts.FirstOrDefault(a => a.Network == account.Network && a.Pid == account.Pid);
+                                if (stored != null)
+                                {
+                                    if (!string.IsNullOrEmpty(lsUrl)) stored.AvatarUrl = lsUrl;
+                                    if (!string.IsNullOrEmpty(lsNick)) stored.Username = lsNick;
+                                    if (!string.IsNullOrEmpty(lsFc)) stored.FriendCode = lsFc;
+                                    SaveLocked();
+                                }
+                            }
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(lsUrl))
+                {
+                    byte[] fromBaas = await DownloadAvatarByUrlAsync(account.Server, lsUrl);
+                    if (fromBaas is { Length: > 0 })
+                    {
+                        return fromBaas;
+                    }
+                }
+
+                if (account.Pid != 0)
+                {
+                    byte[] fromSite = await DownloadAvatarByUrlAsync(account.Server, $"https://linksol.doughston.dev/picture/{account.Pid:x16}");
+                    if (fromSite is { Length: > 0 })
+                    {
+                        return fromSite;
+                    }
+                }
+
                 return null;
             }
 
@@ -537,7 +628,8 @@ namespace Ryujinx.Common.Network
         }
 
         /// <summary>
-        /// Signs in to a credential-based network (Pando Project) using email and password.
+        /// <summary>
+        /// Signs in to a credential-based network (Pando Project or LinkSol) using username/email and password.
         /// </summary>
         public static async Task<ExternalAccountRecord> SignInWithCredentialsAsync(
             OnlineNetworkKind kind,
@@ -545,6 +637,11 @@ namespace Ryujinx.Common.Network
             string password,
             CancellationToken cancellationToken)
         {
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                return await SignInLinkSolWithCredentialsAsync(email, password, cancellationToken);
+            }
+
             if (kind != OnlineNetworkKind.Pando)
             {
                 throw new InvalidOperationException($"Use the {OnlineNetworkManager.DisplayName(kind)} sign-in flow instead.");
@@ -590,6 +687,403 @@ namespace Ryujinx.Common.Network
             UpsertAccount(record);
             Logger.Info?.Print(LogClass.Application, $"[OpenJinx][Pando] Signed in as {record.Username} (PID {record.Pid})");
             return CloneRecord(record);
+        }
+
+        private static string EncodeLinkSolCredentials(string username, string password)
+        {
+            JsonObject obj = new()
+            {
+                ["u"] = username ?? string.Empty,
+                ["p"] = password ?? string.Empty,
+            };
+            return Convert.ToBase64String(Encoding.UTF8.GetBytes(obj.ToJsonString()));
+        }
+
+        private static bool TryDecodeLinkSolCredentials(string encoded, out string username, out string password)
+        {
+            username = string.Empty;
+            password = string.Empty;
+            if (string.IsNullOrWhiteSpace(encoded))
+            {
+                return false;
+            }
+
+            try
+            {
+                string json = Encoding.UTF8.GetString(Convert.FromBase64String(encoded));
+                JsonNode node = JsonNode.Parse(json);
+                username = TryGetString(node?["u"]) ?? string.Empty;
+                password = TryGetString(node?["p"]) ?? string.Empty;
+                return !string.IsNullOrEmpty(username) && !string.IsNullOrEmpty(password);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static long ReadJwtExpiryUnix(string jwt)
+        {
+            try
+            {
+                string[] parts = (jwt ?? string.Empty).Split('.');
+                if (parts.Length == 3)
+                {
+                    string payload = parts[1].Replace('-', '+').Replace('_', '/');
+                    payload = payload.PadRight(payload.Length + (4 - payload.Length % 4) % 4, '=');
+                    JsonNode node = JsonNode.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(payload)));
+                    long? exp = (long?)TryGetUlong(node?["exp"]);
+                    if (exp.HasValue && exp.Value > 0)
+                    {
+                        return exp.Value;
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return DateTimeOffset.UtcNow.AddMinutes(30).ToUnixTimeSeconds();
+        }
+
+        private static async Task<(string IdToken, string AccessToken, ulong Pid, string Username, long Expiry)> LoginLinkSolRawAsync(
+            string username,
+            string password,
+            CancellationToken cancellationToken)
+        {
+            string cleanUser = (username ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(cleanUser) || string.IsNullOrEmpty(password))
+            {
+                throw new InvalidOperationException("Enter both your LinkSol username and password.");
+            }
+
+            using HttpRequestMessage req = new(HttpMethod.Post, $"https://{LinkSolBaasHost}/login")
+            {
+                Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                {
+                    ["username"] = cleanUser,
+                    ["password"] = password,
+                }),
+            };
+
+            using HttpResponseMessage resp = await _linkSolHttp.Value.SendAsync(req, cancellationToken).ConfigureAwait(false);
+            string rawBody = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                string errMsg = rawBody;
+                try
+                {
+                    JsonNode errNode = JsonNode.Parse(rawBody);
+                    errMsg = TryGetString(errNode?["error"]) ?? TryGetString(errNode?["message"]) ?? rawBody;
+                }
+                catch
+                {
+                }
+
+                throw new InvalidOperationException($"LinkSol sign-in failed ({(int)resp.StatusCode}): {errMsg}");
+            }
+
+            JsonNode root = JsonNode.Parse(rawBody);
+            string idToken = TryGetString(root?["idToken"]);
+            string accessToken = TryGetString(root?["accessToken"]);
+            if (string.IsNullOrEmpty(idToken))
+            {
+                throw new InvalidOperationException("LinkSol did not return an ID token.");
+            }
+
+            JsonNode user = root?["user"];
+            string hexId = TryGetString(user?["id"]) ?? string.Empty;
+            if (!ulong.TryParse(hexId, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong pid) || pid == 0)
+            {
+                throw new InvalidOperationException("LinkSol did not return a valid account ID.");
+            }
+
+            string nickname = TryGetString(user?["nickname"]) ?? cleanUser;
+            long expiry = ReadJwtExpiryUnix(idToken);
+            return (idToken, accessToken ?? string.Empty, pid, nickname, expiry);
+        }
+
+        private static async Task<ExternalAccountRecord> SignInLinkSolWithCredentialsAsync(
+            string username,
+            string password,
+            CancellationToken cancellationToken)
+        {
+            var (idToken, accessToken, pid, nickname, expiry) = await LoginLinkSolRawAsync(username, password, cancellationToken);
+
+            string friendCode = string.Empty;
+            string avatarUrl = string.Empty;
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                try
+                {
+                    JsonNode me = await SendLinkSolApiAsync(HttpMethod.Get, "/emulator/v1/me", accessToken, null, cancellationToken);
+                    string meNick = TryGetString(me?["nickname"]);
+                    if (!string.IsNullOrEmpty(meNick))
+                    {
+                        nickname = meNick;
+                    }
+
+                    friendCode = TryGetString(me?["friendCode"]) ?? string.Empty;
+                    avatarUrl = TryGetString(me?["imageUrl"]) ?? string.Empty;
+                }
+                catch
+                {
+                }
+            }
+
+            ExternalAccountRecord record = new()
+            {
+                Network = OnlineNetworkKind.LinkSol,
+                Server = OnlineNetworkManager.DefaultLinkSolServer,
+                Pid = pid,
+                Username = nickname,
+                FriendCode = friendCode,
+                AccessToken = accessToken,
+                RefreshToken = EncodeLinkSolCredentials(username.Trim(), password),
+                AccessExpiry = expiry,
+                AvatarUrl = avatarUrl,
+            };
+
+            UpsertAccount(record);
+
+            lock (_cacheLock)
+            {
+                _cachedIdToken = idToken;
+                _cachedIdTokenKind = OnlineNetworkKind.LinkSol;
+                _cachedIdTokenProgramId = 0;
+                _cachedIdTokenExpiry = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60, expiry - 300);
+            }
+
+            Logger.Info?.Print(LogClass.Application, $"[OpenJinx][LinkSol] Signed in as {record.Username} (NSA ID {record.Pid:x16})");
+            return CloneRecord(record);
+        }
+
+        private static async Task<string> EnsureLinkSolAccessTokenAsync(ExternalAccountRecord account, CancellationToken cancellationToken)
+        {
+            long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (!string.IsNullOrEmpty(account.AccessToken) && now + 300 < account.AccessExpiry)
+            {
+                return account.AccessToken;
+            }
+
+            if (!TryDecodeLinkSolCredentials(account.RefreshToken, out string user, out string pass))
+            {
+                return account.AccessToken;
+            }
+
+            var (idToken, accessToken, _, _, expiry) = await LoginLinkSolRawAsync(user, pass, cancellationToken).ConfigureAwait(false);
+            account.AccessToken = accessToken;
+            account.AccessExpiry = expiry;
+            PersistUpdatedTokens(account);
+
+            lock (_cacheLock)
+            {
+                if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.LinkSol)
+                {
+                    _cachedIdToken = idToken;
+                    _cachedIdTokenKind = OnlineNetworkKind.LinkSol;
+                    _cachedIdTokenProgramId = 0;
+                    _cachedIdTokenExpiry = Math.Max(now + 60, expiry - 300);
+                }
+            }
+
+            return accessToken;
+        }
+
+        private static async Task<JsonNode> SendLinkSolApiAsync(
+            HttpMethod method,
+            string path,
+            string accessToken,
+            string jsonBody,
+            CancellationToken cancellationToken)
+        {
+            using HttpRequestMessage req = new(method, $"https://{LinkSolBaasHost}{path}");
+            if (!string.IsNullOrEmpty(accessToken))
+            {
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            }
+
+            if (jsonBody != null)
+            {
+                req.Content = new StringContent(jsonBody, Encoding.UTF8, "application/json");
+            }
+
+            using HttpResponseMessage resp = await _linkSolHttp.Value.SendAsync(req, cancellationToken).ConfigureAwait(false);
+            string body = await resp.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
+            if (!resp.IsSuccessStatusCode)
+            {
+                string detail = body;
+                try
+                {
+                    JsonNode err = JsonNode.Parse(body);
+                    detail = TryGetString(err?["error"]) ?? TryGetString(err?["message"]) ?? body;
+                }
+                catch
+                {
+                }
+
+                throw new InvalidOperationException($"LinkSol API error ({(int)resp.StatusCode}): {detail}");
+            }
+
+            return string.IsNullOrWhiteSpace(body) ? null : JsonNode.Parse(body);
+        }
+
+        private static async Task<JsonNode> SendLinkSolAuthenticatedAsync(
+            ExternalAccountRecord account,
+            HttpMethod method,
+            string path,
+            string jsonBody,
+            CancellationToken cancellationToken)
+        {
+            string token = await EnsureLinkSolAccessTokenAsync(account, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await SendLinkSolApiAsync(method, path, token, jsonBody, cancellationToken).ConfigureAwait(false);
+            }
+            catch (InvalidOperationException ex) when (ex.Message.Contains("(401)") && TryDecodeLinkSolCredentials(account.RefreshToken, out string user, out string pass))
+            {
+                var (idToken, newAccess, _, _, expiry) = await LoginLinkSolRawAsync(user, pass, cancellationToken).ConfigureAwait(false);
+                account.AccessToken = newAccess;
+                account.AccessExpiry = expiry;
+                PersistUpdatedTokens(account);
+
+                lock (_cacheLock)
+                {
+                    if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.LinkSol)
+                    {
+                        _cachedIdToken = idToken;
+                        _cachedIdTokenKind = OnlineNetworkKind.LinkSol;
+                        _cachedIdTokenProgramId = 0;
+                        _cachedIdTokenExpiry = Math.Max(DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60, expiry - 300);
+                    }
+                }
+
+                return await SendLinkSolApiAsync(method, path, newAccess, jsonBody, cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        public static async Task SyncLinkSolBcatAsync(ulong titleId, CancellationToken cancellationToken = default)
+        {
+            if (titleId == 0 || OnlineNetworkManager.ActiveNetwork != OnlineNetworkKind.LinkSol)
+            {
+                return;
+            }
+
+            ExternalAccountRecord account = GetActiveAccount(OnlineNetworkKind.LinkSol);
+            if (account == null)
+            {
+                return;
+            }
+
+            try
+            {
+                string titleHex = titleId.ToString("x16", CultureInfo.InvariantCulture);
+                JsonNode manifest = await SendLinkSolAuthenticatedAsync(account, HttpMethod.Get, $"/emulator/v1/bcat/{titleHex}", null, cancellationToken).ConfigureAwait(false);
+                if (manifest?["directories"] is not JsonArray dirs)
+                {
+                    return;
+                }
+
+                string seedRoot = Path.Combine(
+                    AppDataManager.BaseDirPath ?? ".",
+                    OnlineNetworkManager.BcatSeedFolderName(OnlineNetworkKind.LinkSol),
+                    titleHex);
+
+                string token = await EnsureLinkSolAccessTokenAsync(account, cancellationToken).ConfigureAwait(false);
+                int downloaded = 0;
+
+                foreach (JsonNode dirNode in dirs)
+                {
+                    string dirName = TryGetString(dirNode?["name"]) ?? string.Empty;
+                    if (!IsSafeBcatSegment(dirName))
+                    {
+                        continue;
+                    }
+
+                    string dirPath = Path.Combine(seedRoot, dirName);
+                    Directory.CreateDirectory(dirPath);
+
+                    HashSet<string> wantedFiles = new(StringComparer.OrdinalIgnoreCase);
+                    foreach (JsonNode fileNode in dirNode?["files"] as JsonArray ?? [])
+                    {
+                        string fileName = TryGetString(fileNode?["name"]) ?? string.Empty;
+                        string sha256 = TryGetString(fileNode?["sha256"]) ?? string.Empty;
+                        if (!IsSafeBcatSegment(fileName))
+                        {
+                            continue;
+                        }
+
+                        wantedFiles.Add(fileName);
+                        string filePath = Path.Combine(dirPath, fileName);
+                        if (File.Exists(filePath) && !string.IsNullOrEmpty(sha256))
+                        {
+                            using FileStream existing = File.OpenRead(filePath);
+                            if (Convert.ToHexStringLower(SHA256.HashData(existing)) == sha256)
+                            {
+                                continue;
+                            }
+                        }
+
+                        using HttpRequestMessage fileReq = new(HttpMethod.Get, $"https://{LinkSolBaasHost}/emulator/v1/bcat/{titleHex}/{dirName}/{fileName}");
+                        if (!string.IsNullOrEmpty(token))
+                        {
+                            fileReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+                        }
+
+                        using HttpResponseMessage fileResp = await _linkSolHttp.Value.SendAsync(fileReq, cancellationToken).ConfigureAwait(false);
+                        if (!fileResp.IsSuccessStatusCode)
+                        {
+                            continue;
+                        }
+
+                        byte[] data = await fileResp.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
+                        if (!string.IsNullOrEmpty(sha256) && Convert.ToHexStringLower(SHA256.HashData(data)) != sha256)
+                        {
+                            continue;
+                        }
+
+                        string tmp = filePath + ".partial";
+                        await File.WriteAllBytesAsync(tmp, data, cancellationToken).ConfigureAwait(false);
+                        File.Move(tmp, filePath, overwrite: true);
+                        downloaded++;
+                    }
+
+                    foreach (string stale in Directory.GetFiles(dirPath))
+                    {
+                        if (!wantedFiles.Contains(Path.GetFileName(stale)))
+                        {
+                            File.Delete(stale);
+                        }
+                    }
+                }
+
+                if (downloaded > 0)
+                {
+                    Logger.Info?.Print(LogClass.ServiceBcat, $"[OpenJinx][LinkSol] BCAT synced {downloaded} file(s) for {titleHex}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning?.Print(LogClass.ServiceBcat, $"[OpenJinx][LinkSol] BCAT sync skipped for {titleId:x16}: {ex.Message}");
+            }
+        }
+
+        private static bool IsSafeBcatSegment(string name)
+        {
+            if (string.IsNullOrEmpty(name) || name.Length > 31 || name == "." || name == "..")
+            {
+                return false;
+            }
+
+            foreach (char c in name)
+            {
+                if (!char.IsAsciiLetterOrDigit(c) && c != '_' && c != '-' && c != '.')
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>
@@ -824,6 +1318,20 @@ namespace Ryujinx.Common.Network
                         return _cachedEndpoints;
                     }
 
+                    if (kind == OnlineNetworkKind.LinkSol)
+                    {
+                        _cachedEndpoints = new ExternalNetworkEndpoints
+                        {
+                            Network = OnlineNetworkKind.LinkSol,
+                            ServerAddress = IPAddress.Parse(LinkSolPrimaryServerIp),
+                            NatAddress = IPAddress.Parse(LinkSolNatServerIp),
+                            CaCertificate = LoadOrFetchLinkSolCa(),
+                        };
+
+                        Logger.Info?.Print(LogClass.Application, $"[OpenJinx][LinkSol] Network endpoints ready ({LinkSolPrimaryServerIp}, NAT {LinkSolNatServerIp})");
+                        return _cachedEndpoints;
+                    }
+
                     JsonNode payload = RunBlocking(ct => SendAuthenticatedJsonAsync(account, "/api/developers/network-config", null, ct));
                     string serverHost = payload?["server_host"]?.GetValue<string>();
                     string natHost = payload?["nat_host"]?.GetValue<string>();
@@ -847,6 +1355,65 @@ namespace Ryujinx.Common.Network
 
                 return _cachedEndpoints;
             }
+        }
+
+        private static X509Certificate2 LoadOrFetchLinkSolCa()
+        {
+            try
+            {
+                if (File.Exists(LinkSolCaCachePath))
+                {
+                    string cachedPem = File.ReadAllText(LinkSolCaCachePath);
+                    if (!string.IsNullOrWhiteSpace(cachedPem))
+                    {
+                        return X509Certificate2.CreateFromPem(cachedPem);
+                    }
+                }
+
+                X509Certificate2 captured = RunBlocking<X509Certificate2>(async ct =>
+                {
+                    X509Certificate2 found = null;
+                    using TcpClient tcp = new();
+                    await tcp.ConnectAsync(IPAddress.Parse(LinkSolPrimaryServerIp), 443, ct).ConfigureAwait(false);
+                    using System.Net.Security.SslStream ssl = new(
+                        tcp.GetStream(),
+                        false,
+                        (_, cert, chain, _) =>
+                        {
+                            if (chain is { ChainElements.Count: > 0 })
+                            {
+                                found = new X509Certificate2(chain.ChainElements[^1].Certificate);
+                            }
+                            else if (cert != null)
+                            {
+                                found = new X509Certificate2(cert);
+                            }
+
+                            return true;
+                        });
+                    await ssl.AuthenticateAsClientAsync(LinkSolBaasHost).ConfigureAwait(false);
+                    return found;
+                });
+
+                if (captured != null)
+                {
+                    string pem = captured.ExportCertificatePem();
+                    string dir = Path.GetDirectoryName(LinkSolCaCachePath);
+                    if (!string.IsNullOrEmpty(dir))
+                    {
+                        Directory.CreateDirectory(dir);
+                    }
+
+                    File.WriteAllText(LinkSolCaCachePath, pem);
+                    return captured;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx][LinkSol] Could not load LinkSol server certificate: {ex.Message}");
+            }
+
+            return null;
         }
 
         private static X509Certificate2 LoadOrFetchPandoCa()
@@ -911,6 +1478,27 @@ namespace Ryujinx.Common.Network
 
                 try
                 {
+                    if (kind == OnlineNetworkKind.LinkSol)
+                    {
+                        if (!TryDecodeLinkSolCredentials(account.RefreshToken, out string lsUser, out string lsPass))
+                        {
+                            Logger.Warning?.Print(LogClass.Application, "[OpenJinx][LinkSol] Missing saved credentials for token refresh; please sign in again.");
+                            return null;
+                        }
+
+                        var (idToken, accessToken, _, _, expiry) = RunBlocking(ct => LoginLinkSolRawAsync(lsUser, lsPass, ct));
+                        account.AccessToken = accessToken;
+                        account.AccessExpiry = expiry;
+                        PersistUpdatedTokens(account);
+
+                        _cachedIdToken = idToken;
+                        _cachedIdTokenKind = OnlineNetworkKind.LinkSol;
+                        _cachedIdTokenProgramId = programId;
+                        _cachedIdTokenExpiry = Math.Max(now + 60, expiry - 300);
+                        Logger.Info?.Print(LogClass.Application, $"[OpenJinx][LinkSol] Fetched BAAS id_token (present={!string.IsNullOrEmpty(_cachedIdToken)}, expiresIn={Math.Max(0, expiry - now)}s)");
+                        return _cachedIdToken;
+                    }
+
                     if (kind == OnlineNetworkKind.Pando)
                     {
                         if (programId == 0)
@@ -987,12 +1575,14 @@ namespace Ryujinx.Common.Network
             try
             {
                 string serverBase = (account.Server ?? OnlineNetworkManager.GetServerUrl(kind)).TrimEnd('/');
-                JsonNode payload = RunBlocking(ct => SendAuthenticatedJsonAsync(account, "/api/friends", null, ct));
+                JsonNode payload = kind == OnlineNetworkKind.LinkSol
+                    ? RunBlocking(ct => SendLinkSolAuthenticatedAsync(account, HttpMethod.Get, "/emulator/v1/friends", null, ct))
+                    : RunBlocking(ct => SendAuthenticatedJsonAsync(account, "/api/friends", null, ct));
                 List<ExternalFriendIdentity> parsed = [];
                 foreach (JsonNode item in payload?["friends"] as JsonArray ?? [])
                 {
                     ulong friendPid = TryGetUlong(item?["pid"]) ?? 0;
-                    string hexId = TryGetString(item?["baas_id"]);
+                    string hexId = TryGetString(item?["baas_id"]) ?? (kind == OnlineNetworkKind.LinkSol ? TryGetString(item?["id"]) : null);
                     ulong resolvedId = 0;
                     if (!string.IsNullOrEmpty(hexId) &&
                         ulong.TryParse(hexId, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong baasId))
@@ -1010,6 +1600,10 @@ namespace Ryujinx.Common.Network
                     }
 
                     string avatarUrl = ExtractAvatarUrl(item);
+                    if (string.IsNullOrEmpty(avatarUrl) && kind == OnlineNetworkKind.LinkSol)
+                    {
+                        avatarUrl = TryGetString(item?["imageUrl"]) ?? string.Empty;
+                    }
                     if (string.IsNullOrEmpty(avatarUrl) && kind == OnlineNetworkKind.Pando && friendPid != 0)
                     {
                         avatarUrl = $"/api/avatar?pid={friendPid}";
@@ -1023,7 +1617,7 @@ namespace Ryujinx.Common.Network
 
                     JsonNode presence = item?["presence"];
                     int state = (int)(TryGetUlong(presence?["status"]) ?? 0);
-                    string stateStr = TryGetString(presence?["state"]) ?? TryGetString(item?["status"]);
+                    string stateStr = TryGetString(presence?["state"]) ?? TryGetString(item?["state"]) ?? TryGetString(item?["status"]);
                     if (state == 0 && !string.IsNullOrEmpty(stateStr))
                     {
                         if (stateStr.Equals("ONLINE_PLAY", StringComparison.OrdinalIgnoreCase) ||
@@ -1044,6 +1638,7 @@ namespace Ryujinx.Common.Network
                         ?? TryGetString(presence?["title_id"])
                         ?? TryGetString(presence?["game_id"])
                         ?? TryGetString(item?["app_id"])
+                        ?? TryGetString(item?["appId"])
                         ?? TryGetString(item?["playing"])
                         ?? string.Empty;
 
@@ -1067,7 +1662,7 @@ namespace Ryujinx.Common.Network
 
                     parsed.Add(new ExternalFriendIdentity(
                         resolvedId,
-                        TryGetString(item?["username"]) ?? TryGetString(item?["name"]) ?? string.Empty,
+                        TryGetString(item?["username"]) ?? TryGetString(item?["nickname"]) ?? TryGetString(item?["login"]) ?? TryGetString(item?["name"]) ?? string.Empty,
                         localAvatarUrl,
                         state,
                         appId,
@@ -1215,9 +1810,14 @@ namespace Ryujinx.Common.Network
 
             try
             {
+                bool isNintendoHost = url.Contains(".nintendo.", StringComparison.OrdinalIgnoreCase);
+                bool useLinkSol = isNintendoHost &&
+                                  ((server != null && server.Contains("linksol", StringComparison.OrdinalIgnoreCase)) ||
+                                   OnlineNetworkManager.IsLinkSol);
+                HttpClient client = useLinkSol ? _linkSolHttp.Value : _http;
                 using HttpRequestMessage req = new(HttpMethod.Get, url);
                 req.Headers.UserAgent.ParseAdd("OpenJinx");
-                using HttpResponseMessage resp = await _http.SendAsync(req, cancellationToken);
+                using HttpResponseMessage resp = await client.SendAsync(req, cancellationToken);
                 if (!resp.IsSuccessStatusCode)
                 {
                     return null;
@@ -1264,6 +1864,11 @@ namespace Ryujinx.Common.Network
         {
             ExternalAccountRecord account = GetActiveAccount(kind)
                 ?? throw new InvalidOperationException($"Not signed in to {OnlineNetworkManager.DisplayName(kind)}.");
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                return await GetLinkSolFriendsAsync(account);
+            }
 
             JsonNode friendsNode = await SendAuthenticatedJsonAsync(account, "/api/friends", null, CancellationToken.None);
             Dictionary<string, string> titleNames = await FetchGameTitleMapAsync(account);
@@ -1363,10 +1968,97 @@ namespace Ryujinx.Common.Network
             throw new InvalidOperationException("A friend code or player PID is required.");
         }
 
+        private static async Task<List<ExternalFriendEntry>> GetLinkSolFriendsAsync(ExternalAccountRecord account)
+        {
+            JsonNode friendsNode = await SendLinkSolAuthenticatedAsync(account, HttpMethod.Get, "/emulator/v1/friends", null, CancellationToken.None);
+            JsonNode reqNode = null;
+            try
+            {
+                reqNode = await SendLinkSolAuthenticatedAsync(account, HttpMethod.Get, "/emulator/v1/friend-requests", null, CancellationToken.None);
+            }
+            catch
+            {
+            }
+
+            List<ExternalFriendEntry> results = [];
+
+            ExternalFriendEntry ParseEntry(JsonNode item, ExternalFriendStatus? forced)
+            {
+                string hexId = TryGetString(item?["id"]) ?? string.Empty;
+                ulong.TryParse(hexId, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong nsaId);
+                string nick = TryGetString(item?["nickname"]);
+                string login = TryGetString(item?["login"]);
+                string name = !string.IsNullOrEmpty(nick) ? nick : (!string.IsNullOrEmpty(login) ? login : "Unknown");
+                string fc = TryGetString(item?["friendCode"]) ?? string.Empty;
+                string img = TryGetString(item?["imageUrl"]) ?? string.Empty;
+                string state = TryGetString(item?["state"]) ?? string.Empty;
+                string appId = TryGetString(item?["appId"]) ?? string.Empty;
+
+                int presenceStatus = state.Equals("PLAYING", StringComparison.OrdinalIgnoreCase) ? 2
+                    : state.Equals("ONLINE", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                string gameName = string.IsNullOrEmpty(appId) ? null
+                    : appId.Equals("0100c2500fc20000", StringComparison.OrdinalIgnoreCase) ? "Splatoon 3" : appId;
+
+                return new ExternalFriendEntry(
+                    nsaId,
+                    name,
+                    fc,
+                    forced ?? (presenceStatus > 0 ? ExternalFriendStatus.Online : ExternalFriendStatus.Offline),
+                    forced.HasValue ? null : gameName,
+                    forced.HasValue ? string.Empty : appId,
+                    forced.HasValue ? 0 : presenceStatus,
+                    string.Empty,
+                    img);
+            }
+
+            foreach (JsonNode entry in reqNode?["incoming"] as JsonArray ?? [])
+            {
+                string reqId = TryGetString(entry?["id"]) ?? string.Empty;
+                ExternalFriendEntry fe = ParseEntry(entry?["other"], ExternalFriendStatus.IncomingRequest);
+                if (fe.Pid != 0 && !string.IsNullOrEmpty(reqId))
+                {
+                    _linkSolRequestIds[fe.Pid] = reqId;
+                }
+
+                results.Add(fe);
+            }
+
+            foreach (JsonNode entry in friendsNode?["friends"] as JsonArray ?? [])
+            {
+                ExternalFriendEntry fe = ParseEntry(entry, null);
+                if (fe.Pid != 0)
+                {
+                    results.Add(fe);
+                }
+            }
+
+            foreach (JsonNode entry in reqNode?["outgoing"] as JsonArray ?? [])
+            {
+                string reqId = TryGetString(entry?["id"]) ?? string.Empty;
+                ExternalFriendEntry fe = ParseEntry(entry?["other"], ExternalFriendStatus.OutgoingRequest);
+                if (fe.Pid != 0 && !string.IsNullOrEmpty(reqId))
+                {
+                    _linkSolRequestIds[fe.Pid] = reqId;
+                }
+
+                results.Add(fe);
+            }
+
+            return results;
+        }
+
         public static async Task AddFriendAsync(OnlineNetworkKind kind, string friendCode, ulong pid = 0)
         {
             ExternalAccountRecord account = GetActiveAccount(kind)
                 ?? throw new InvalidOperationException($"Not signed in to {OnlineNetworkManager.DisplayName(kind)}.");
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                JsonObject lsBody = new() { ["friendCode"] = (friendCode ?? string.Empty).Trim() };
+                await SendLinkSolAuthenticatedAsync(account, HttpMethod.Post, "/emulator/v1/friend-requests", lsBody.ToJsonString(), CancellationToken.None);
+                InvalidateCaches();
+                return;
+            }
 
             string endpoint = kind == OnlineNetworkKind.Rustendo ? "/api/friends/request" : "/api/friends";
             await SendAuthenticatedJsonAsync(account, endpoint, BuildFriendTargetBody(pid, friendCode), CancellationToken.None);
@@ -1377,6 +2069,18 @@ namespace Ryujinx.Common.Network
         {
             ExternalAccountRecord account = GetActiveAccount(kind)
                 ?? throw new InvalidOperationException($"Not signed in to {OnlineNetworkManager.DisplayName(kind)}.");
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                if (!_linkSolRequestIds.TryGetValue(pid, out string reqId) || string.IsNullOrEmpty(reqId))
+                {
+                    throw new InvalidOperationException("Refresh your LinkSol friend list first.");
+                }
+
+                await SendLinkSolAuthenticatedAsync(account, HttpMethod.Post, $"/emulator/v1/friend-requests/{Uri.EscapeDataString(reqId)}/accept", "{}", CancellationToken.None);
+                InvalidateCaches();
+                return;
+            }
 
             JsonObject body = kind == OnlineNetworkKind.Pando
                 ? new JsonObject { ["pid"] = pid }
@@ -1389,6 +2093,26 @@ namespace Ryujinx.Common.Network
         {
             ExternalAccountRecord account = GetActiveAccount(kind)
                 ?? throw new InvalidOperationException($"Not signed in to {OnlineNetworkManager.DisplayName(kind)}.");
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                if (!_linkSolRequestIds.TryGetValue(pid, out string reqId) || string.IsNullOrEmpty(reqId))
+                {
+                    throw new InvalidOperationException("Refresh your LinkSol friend list first.");
+                }
+
+                try
+                {
+                    await SendLinkSolAuthenticatedAsync(account, HttpMethod.Post, $"/emulator/v1/friend-requests/{Uri.EscapeDataString(reqId)}/deny", "{}", CancellationToken.None);
+                }
+                catch
+                {
+                    await SendLinkSolAuthenticatedAsync(account, HttpMethod.Post, $"/emulator/v1/friend-requests/{Uri.EscapeDataString(reqId)}/cancel", "{}", CancellationToken.None);
+                }
+
+                InvalidateCaches();
+                return;
+            }
 
             if (kind == OnlineNetworkKind.Pando)
             {
@@ -1406,6 +2130,13 @@ namespace Ryujinx.Common.Network
         {
             ExternalAccountRecord account = GetActiveAccount(kind)
                 ?? throw new InvalidOperationException($"Not signed in to {OnlineNetworkManager.DisplayName(kind)}.");
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                await SendLinkSolAuthenticatedAsync(account, HttpMethod.Delete, $"/emulator/v1/friends/{pid:x16}", null, CancellationToken.None);
+                InvalidateCaches();
+                return;
+            }
 
             JsonObject body = kind == OnlineNetworkKind.Pando
                 ? new JsonObject { ["pid"] = pid }
@@ -1553,7 +2284,7 @@ namespace Ryujinx.Common.Network
             CancellationToken cancellationToken = default)
         {
             OnlineNetworkKind kind = OnlineNetworkManager.ActiveNetwork;
-            if (kind != OnlineNetworkKind.Rustendo && kind != OnlineNetworkKind.Pando)
+            if (kind != OnlineNetworkKind.Rustendo && kind != OnlineNetworkKind.Pando && kind != OnlineNetworkKind.LinkSol)
             {
                 return;
             }
@@ -1569,6 +2300,27 @@ namespace Ryujinx.Common.Network
             if (normalizedAppId.Length != 16)
             {
                 normalizedAppId = string.Empty;
+            }
+
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                JsonObject lsBody = new()
+                {
+                    ["state"] = clampedStatus switch { 2 => "PLAYING", 1 => "ONLINE", _ => "OFFLINE" },
+                    ["appId"] = normalizedAppId,
+                    ["appField"] = string.IsNullOrWhiteSpace(appFieldBase64) ? string.Empty : appFieldBase64,
+                };
+
+                try
+                {
+                    await SendLinkSolAuthenticatedAsync(account, HttpMethod.Post, "/emulator/v1/presence", lsBody.ToJsonString(), cancellationToken);
+                }
+                catch (Exception ex)
+                {
+                    Logger.Debug?.Print(LogClass.Application, $"[OpenJinx][LinkSol] Presence update failed: {ex.Message}");
+                }
+
+                return;
             }
 
             JsonObject body = new()
@@ -1820,6 +2572,21 @@ namespace Ryujinx.Common.Network
 
         public static async Task<List<ExternalServiceStatus>> GetServerStatusAsync(OnlineNetworkKind kind)
         {
+            if (kind == OnlineNetworkKind.LinkSol)
+            {
+                try
+                {
+                    using TcpClient tcp = new();
+                    using CancellationTokenSource cts = new(TimeSpan.FromSeconds(5));
+                    await tcp.ConnectAsync(IPAddress.Parse(LinkSolPrimaryServerIp), 443, cts.Token);
+                    return [new ExternalServiceStatus("LinkSol Splatoon 3 Server", "operational", [])];
+                }
+                catch
+                {
+                    return [new ExternalServiceStatus("LinkSol Splatoon 3 Server", "down", [])];
+                }
+            }
+
             string server = GetActiveAccount(kind)?.Server ?? OnlineNetworkManager.GetServerUrl(kind);
             using HttpResponseMessage response = await _http.GetAsync($"{server}/api/status");
             JsonNode payload = await ParseJsonResponseAsync(response, CancellationToken.None);

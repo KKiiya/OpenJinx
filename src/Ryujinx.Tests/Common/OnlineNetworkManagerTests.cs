@@ -37,6 +37,7 @@ namespace Ryujinx.Tests.Common
             Assert.That(OnlineNetworkManager.BcatSeedFolderName(OnlineNetworkKind.OpenPak), Is.EqualTo("bcat-seed"));
             Assert.That(OnlineNetworkManager.BcatSeedFolderName(OnlineNetworkKind.Rustendo), Is.EqualTo("bcat-seed-rustendo"));
             Assert.That(OnlineNetworkManager.BcatSeedFolderName(OnlineNetworkKind.Pando), Is.EqualTo("bcat-seed-pando"));
+            Assert.That(OnlineNetworkManager.BcatSeedFolderName(OnlineNetworkKind.LinkSol), Is.EqualTo("bcat-seed-linksol"));
         }
 
         [Test]

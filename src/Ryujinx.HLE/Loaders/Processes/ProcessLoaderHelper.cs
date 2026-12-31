@@ -133,6 +133,18 @@ namespace Ryujinx.HLE.Loaders.Processes
                         //
             if (control.BcatDeliveryCacheStorageSize > 0)
             {
+                if (Ryujinx.Common.Network.OnlineNetworkManager.IsLinkSol)
+                {
+                    try
+                    {
+                        using System.Threading.CancellationTokenSource bcatCts = new(TimeSpan.FromSeconds(5));
+                        Ryujinx.Common.Network.ExternalNetworkClient.SyncLinkSolBcatAsync(applicationId.Value, bcatCts.Token).GetAwaiter().GetResult();
+                    }
+                    catch
+                    {
+                    }
+                }
+
                 LibHac.Result bcatResult = device.System.LibHacHorizonManager.RyujinxClient.Fs
                     .EnsureApplicationBcatDeliveryCacheStorage(out long bcatSize, applicationId, in control);
 

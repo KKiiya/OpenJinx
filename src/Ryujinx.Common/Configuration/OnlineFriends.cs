@@ -818,7 +818,7 @@ namespace Ryujinx.Common.Configuration
 
         public static void PublishPresence(byte declaration, byte[] appField)
         {
-            if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo)
+            if (!OnlineNetworkManager.IsOpenPak)
             {
                 _rustendoPresenceStatus = declaration switch
                 {
@@ -826,8 +826,14 @@ namespace Ryujinx.Common.Configuration
                     >= 2 => 2,
                     _ => 1,
                 };
-                _rustendoAppFieldBase64 = appField is { Length: > 0 and <= 192 }
-                    ? Convert.ToBase64String(appField)
+                int trimmedLen = appField?.Length ?? 0;
+                while (trimmedLen > 0 && appField[trimmedLen - 1] == 0)
+                {
+                    trimmedLen--;
+                }
+
+                _rustendoAppFieldBase64 = trimmedLen > 0 && trimmedLen <= 192
+                    ? Convert.ToBase64String(appField, 0, trimmedLen)
                     : string.Empty;
 
                 _ = ExternalNetworkClient.PublishPresenceAsync(
@@ -849,12 +855,22 @@ namespace Ryujinx.Common.Configuration
             OnlinePresenceState.Instance.Update(uid, title, declaration, appFieldJson);
         }
 
+        private static int EffectiveExternalPresenceStatus()
+        {
+            bool playingGame = !string.IsNullOrEmpty(CurrentTitleId) && !OnlineGames.IsSystemProgram(CurrentTitleId);
+            if (OnlineNetworkManager.IsLinkSol)
+            {
+                return playingGame ? 2 : 1;
+            }
+
+            return _rustendoPresenceStatus >= 2 && playingGame ? 2 : 1;
+        }
+
         public static void PublishGame()
         {
-            if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo)
+            if (!OnlineNetworkManager.IsOpenPak)
             {
-                int status = _rustendoPresenceStatus >= 2 && !string.IsNullOrEmpty(CurrentTitleId) ? 2 : 1;
-                _ = ExternalNetworkClient.PublishPresenceAsync(status, CurrentTitleId, CurrentAppDetail, _rustendoAppFieldBase64);
+                _ = ExternalNetworkClient.PublishPresenceAsync(EffectiveExternalPresenceStatus(), CurrentTitleId, CurrentAppDetail, _rustendoAppFieldBase64);
                 return;
             }
 
@@ -877,12 +893,12 @@ namespace Ryujinx.Common.Configuration
             {
                 CurrentTitleId = e.NewValue.TryGet(out string tid) ? tid ?? string.Empty : string.Empty;
                 CurrentAppDetail = string.Empty;
-                _rustendoPresenceStatus = 1;
+                _rustendoPresenceStatus = !string.IsNullOrEmpty(CurrentTitleId) && !OnlineGames.IsSystemProgram(CurrentTitleId) ? 2 : 1;
                 _rustendoAppFieldBase64 = string.Empty;
 
-                if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo)
+                if (!OnlineNetworkManager.IsOpenPak)
                 {
-                    _ = ExternalNetworkClient.PublishPresenceAsync(1, CurrentTitleId, string.Empty, string.Empty);
+                    _ = ExternalNetworkClient.PublishPresenceAsync(EffectiveExternalPresenceStatus(), CurrentTitleId, string.Empty, string.Empty);
                     return;
                 }
 
@@ -898,25 +914,23 @@ namespace Ryujinx.Common.Configuration
 
             OnlineNetworkManager.ActiveNetworkChanged += kind =>
             {
-                if (kind == OnlineNetworkKind.Rustendo && ExternalNetworkClient.IsActiveNetworkSignedIn)
+                if (kind != OnlineNetworkKind.OpenPak && ExternalNetworkClient.IsActiveNetworkSignedIn)
                 {
-                    int status = _rustendoPresenceStatus >= 2 && !string.IsNullOrEmpty(CurrentTitleId) ? 2 : 1;
-                    _ = ExternalNetworkClient.PublishPresenceAsync(status, CurrentTitleId, CurrentAppDetail, _rustendoAppFieldBase64);
+                    _ = ExternalNetworkClient.PublishPresenceAsync(EffectiveExternalPresenceStatus(), CurrentTitleId, CurrentAppDetail, _rustendoAppFieldBase64);
                 }
             };
 
             _rustendoPresenceTimer = new Timer(_ =>
             {
-                if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo && ExternalNetworkClient.IsActiveNetworkSignedIn)
+                if (!OnlineNetworkManager.IsOpenPak && ExternalNetworkClient.IsActiveNetworkSignedIn)
                 {
-                    int status = _rustendoPresenceStatus >= 2 && !string.IsNullOrEmpty(CurrentTitleId) ? 2 : 1;
-                    _ = ExternalNetworkClient.PublishPresenceAsync(status, CurrentTitleId, CurrentAppDetail, _rustendoAppFieldBase64);
+                    _ = ExternalNetworkClient.PublishPresenceAsync(EffectiveExternalPresenceStatus(), CurrentTitleId, CurrentAppDetail, _rustendoAppFieldBase64);
                 }
             }, null, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(60));
 
             AppDomain.CurrentDomain.ProcessExit += (_, _) =>
             {
-                if (OnlineNetworkManager.ActiveNetwork == OnlineNetworkKind.Rustendo && ExternalNetworkClient.IsActiveNetworkSignedIn)
+                if (!OnlineNetworkManager.IsOpenPak && ExternalNetworkClient.IsActiveNetworkSignedIn)
                 {
                     try
                     {

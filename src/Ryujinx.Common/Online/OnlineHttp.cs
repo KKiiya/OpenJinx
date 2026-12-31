@@ -166,6 +166,12 @@ namespace Ryujinx.Online
             {
                 using X509Certificate2 openPakCa = isOpenPak ? X509Certificate2.CreateFromPem(OnlineBootNetwork.CaPem) : null;
                 X509Certificate2 ca = isOpenPak ? openPakCa : externalCa;
+                if (!isOpenPak && ca != null &&
+                    string.Equals(certificate.Thumbprint, ca.Thumbprint, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+
                 X509Chain pinned = new();
                 pinned.ChainPolicy.TrustMode = X509ChainTrustMode.CustomRootTrust;
                 pinned.ChainPolicy.CustomTrustStore.Add(ca);

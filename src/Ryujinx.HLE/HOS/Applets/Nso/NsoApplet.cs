@@ -39,6 +39,7 @@ namespace Ryujinx.HLE.HOS.Applets.Nso
             {
                 Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => "https://rustendo.network",
                 Ryujinx.Common.Network.OnlineNetworkKind.Pando => "https://pandoproject.net",
+                Ryujinx.Common.Network.OnlineNetworkKind.LinkSol => "https://linksol.doughston.dev",
                 _ => OnlineEndpoint.Canonical + "/login",
             };
 

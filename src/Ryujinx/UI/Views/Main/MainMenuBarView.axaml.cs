@@ -72,6 +72,7 @@ namespace Ryujinx.Ava.UI.Views.Main
             NetworkOpenPakMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.OpenPak));
             NetworkRustendoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Rustendo));
             NetworkPandoMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.Pando));
+            NetworkLinkSolMenuItem.Command = Commands.Create(() => SwitchOnlineNetwork(OnlineNetworkKind.LinkSol));
             UpdateNetworkMenuHeaders();
             OnlineTopMenuItem.SubmenuOpened += (_, _) => UpdateNetworkMenuHeaders();
             OnlineNetworkManager.ActiveNetworkChanged += _ => Avalonia.Threading.Dispatcher.UIThread.Post(UpdateNetworkMenuHeaders);
@@ -912,6 +913,7 @@ namespace Ryujinx.Ava.UI.Views.Main
             row.Children.Add(MakeNetBtn(OnlineNetworkKind.OpenPak));
             row.Children.Add(MakeNetBtn(OnlineNetworkKind.Rustendo));
             row.Children.Add(MakeNetBtn(OnlineNetworkKind.Pando));
+            row.Children.Add(MakeNetBtn(OnlineNetworkKind.LinkSol));
             return row;
         }
 
@@ -1074,6 +1076,61 @@ namespace Ryujinx.Ava.UI.Views.Main
                 }
 
                 panel.Children.Add(accountActions);
+            }
+            else if (kind == OnlineNetworkKind.LinkSol)
+            {
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Sign in with your LinkSol account (Splatoon 3 community — linksol.doughston.dev).",
+                    TextWrapping = Avalonia.Media.TextWrapping.Wrap,
+                    MaxWidth = 380,
+                });
+
+                TextBox usernameBox = new() { PlaceholderText = "LinkSol username" };
+                TextBox passwordBox = new() { PlaceholderText = "Password", PasswordChar = '*' };
+                Button signInBtn = new() { Content = "Sign in to LinkSol", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+                Button openSiteBtn = new() { Content = "Create an account on linksol.doughston.dev", HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch };
+
+                openSiteBtn.Click += (_, _) =>
+                {
+                    try { OpenHelper.OpenUrl("https://linksol.doughston.dev/"); } catch { }
+                };
+
+                signInBtn.Click += async (_, _) =>
+                {
+                    signInBtn.IsEnabled = false;
+                    status.IsVisible = true;
+                    status.Foreground = Avalonia.Media.Brushes.Gray;
+                    status.Text = "Signing in to LinkSol...";
+
+                    try
+                    {
+                        ExternalAccountRecord signedIn = await ExternalNetworkClient.SignInWithCredentialsAsync(
+                            OnlineNetworkKind.LinkSol,
+                            usernameBox.Text,
+                            passwordBox.Text,
+                            System.Threading.CancellationToken.None);
+
+                        await BindExternalAccountProfileAsync(Window?.AccountManager, signedIn);
+
+                        next = PanelNext.SwitchNetwork;
+                        dialog?.Hide();
+                    }
+                    catch (Exception ex)
+                    {
+                        status.Foreground = Avalonia.Media.Brushes.IndianRed;
+                        status.Text = ex.Message;
+                    }
+                    finally
+                    {
+                        signInBtn.IsEnabled = true;
+                    }
+                };
+
+                panel.Children.Add(usernameBox);
+                panel.Children.Add(passwordBox);
+                panel.Children.Add(signInBtn);
+                panel.Children.Add(openSiteBtn);
             }
             else if (kind == OnlineNetworkKind.Pando && !ExternalNetworkClient.HasPandoOAuthClientId)
             {
@@ -1313,6 +1370,7 @@ namespace Ryujinx.Ava.UI.Views.Main
             NetworkOpenPakMenuItem.Header = (active == OnlineNetworkKind.OpenPak ? "✓ " : "   ") + "OpenPak (openpak.org)";
             NetworkRustendoMenuItem.Header = (active == OnlineNetworkKind.Rustendo ? "✓ " : "   ") + "Rustendo (rustendo.network)";
             NetworkPandoMenuItem.Header = (active == OnlineNetworkKind.Pando ? "✓ " : "   ") + "Pando (pandoproject.net)";
+            NetworkLinkSolMenuItem.Header = (active == OnlineNetworkKind.LinkSol ? "✓ " : "   ") + "LinkSol (linksol.doughston.dev)";
         }
 
         // A button (placed inside a dialog) that opens the OpenPak website at a path.

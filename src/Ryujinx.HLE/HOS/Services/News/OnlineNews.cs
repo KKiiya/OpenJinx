@@ -56,6 +56,7 @@ namespace Ryujinx.HLE.HOS.Services.News
         {
             Ryujinx.Common.Network.OnlineNetworkKind.Rustendo => "rustendo_news",
             Ryujinx.Common.Network.OnlineNetworkKind.Pando => "pando_news",
+            Ryujinx.Common.Network.OnlineNetworkKind.LinkSol => "linksol_news",
             _ => "openpak_news",
         });
 

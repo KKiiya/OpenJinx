@@ -15,6 +15,7 @@ namespace Ryujinx.Common.Network
         OpenPak = 0,
         Rustendo = 1,
         Pando = 2,
+        LinkSol = 3,
     }
 
     /// <summary>
@@ -26,12 +27,14 @@ namespace Ryujinx.Common.Network
         public const string DefaultOpenPakServer = "https://openpak.org";
         public const string DefaultRustendoServer = "https://rustendo.network";
         public const string DefaultPandoServer = "https://pandoproject.net";
+        public const string DefaultLinkSolServer = "https://linksol.doughston.dev";
 
         private static readonly object _lock = new();
         private static bool _loaded;
         private static OnlineNetworkKind _active = OnlineNetworkKind.OpenPak;
         private static string _rustendoServer = DefaultRustendoServer;
         private static string _pandoServer = DefaultPandoServer;
+        private static string _linkSolServer = DefaultLinkSolServer;
 
         private static string ConfigPath => Path.Combine(AppDataManager.BaseDirPath ?? ".", "openjinx_network.json");
 
@@ -52,6 +55,7 @@ namespace Ryujinx.Common.Network
         public static bool IsOpenPak => ActiveNetwork == OnlineNetworkKind.OpenPak;
         public static bool IsRustendo => ActiveNetwork == OnlineNetworkKind.Rustendo;
         public static bool IsPando => ActiveNetwork == OnlineNetworkKind.Pando;
+        public static bool IsLinkSol => ActiveNetwork == OnlineNetworkKind.LinkSol;
         public static bool IsGameRunning => TitleIDs.CurrentApplication.Value.HasValue;
 
         public static string ActiveDisplayName => DisplayName(ActiveNetwork);
@@ -61,6 +65,7 @@ namespace Ryujinx.Common.Network
             OnlineNetworkKind.OpenPak => "OpenPak",
             OnlineNetworkKind.Rustendo => "Rustendo",
             OnlineNetworkKind.Pando => "Pando",
+            OnlineNetworkKind.LinkSol => "LinkSol",
             _ => "Online",
         };
 
@@ -69,6 +74,7 @@ namespace Ryujinx.Common.Network
             OnlineNetworkKind.OpenPak => DefaultOpenPakServer,
             OnlineNetworkKind.Rustendo => DefaultRustendoServer,
             OnlineNetworkKind.Pando => DefaultPandoServer,
+            OnlineNetworkKind.LinkSol => DefaultLinkSolServer,
             _ => DefaultOpenPakServer,
         };
 
@@ -77,6 +83,7 @@ namespace Ryujinx.Common.Network
             OnlineNetworkKind.OpenPak => "#3EE8C8",
             OnlineNetworkKind.Rustendo => "#F59E0B",
             OnlineNetworkKind.Pando => "#A855F7",
+            OnlineNetworkKind.LinkSol => "#EC4899",
             _ => "#94A3B8",
         };
 
@@ -89,6 +96,7 @@ namespace Ryujinx.Common.Network
         {
             OnlineNetworkKind.Rustendo => "bcat-seed-rustendo",
             OnlineNetworkKind.Pando => "bcat-seed-pando",
+            OnlineNetworkKind.LinkSol => "bcat-seed-linksol",
             _ => "bcat-seed",
         };
 
@@ -103,6 +111,7 @@ namespace Ryujinx.Common.Network
                 {
                     OnlineNetworkKind.Rustendo => string.IsNullOrWhiteSpace(_rustendoServer) ? DefaultRustendoServer : _rustendoServer,
                     OnlineNetworkKind.Pando => string.IsNullOrWhiteSpace(_pandoServer) ? DefaultPandoServer : _pandoServer,
+                    OnlineNetworkKind.LinkSol => string.IsNullOrWhiteSpace(_linkSolServer) ? DefaultLinkSolServer : _linkSolServer,
                     _ => OnlineEndpoint.BaseUrl(),
                 };
             }
@@ -121,6 +130,10 @@ namespace Ryujinx.Common.Network
                 else if (kind == OnlineNetworkKind.Pando)
                 {
                     _pandoServer = normalized;
+                }
+                else if (kind == OnlineNetworkKind.LinkSol)
+                {
+                    _linkSolServer = normalized;
                 }
 
                 SaveLocked();
@@ -236,6 +249,12 @@ namespace Ryujinx.Common.Network
                     {
                         _pandoServer = pando;
                     }
+
+                    string linkSol = NormalizeServerUrl(obj["linksol_server"]?.GetValue<string>());
+                    if (!string.IsNullOrEmpty(linkSol))
+                    {
+                        _linkSolServer = linkSol;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -259,6 +278,7 @@ namespace Ryujinx.Common.Network
                     ["active_network"] = _active.ToString(),
                     ["rustendo_server"] = _rustendoServer,
                     ["pando_server"] = _pandoServer,
+                    ["linksol_server"] = _linkSolServer,
                 };
 
                 File.WriteAllText(ConfigPath, obj.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));

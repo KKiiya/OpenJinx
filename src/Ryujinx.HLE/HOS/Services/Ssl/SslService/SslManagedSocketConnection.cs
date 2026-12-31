@@ -427,6 +427,12 @@ namespace Ryujinx.HLE.HOS.Services.Ssl.SslService
                 return false;
             }
 
+            if (cert != null &&
+                string.Equals(cert.Thumbprint, endpoints.CaCertificate.Thumbprint, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
             using System.Security.Cryptography.X509Certificates.X509Chain customChain = new();
             customChain.ChainPolicy.TrustMode = System.Security.Cryptography.X509Certificates.X509ChainTrustMode.CustomRootTrust;
             customChain.ChainPolicy.CustomTrustStore.Add(endpoints.CaCertificate);

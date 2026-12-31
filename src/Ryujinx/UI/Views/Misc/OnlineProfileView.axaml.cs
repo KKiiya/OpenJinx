@@ -251,6 +251,7 @@ namespace Ryujinx.Ava.UI.Views.Misc
             {
                 OnlineNetworkKind.Rustendo => OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.Rustendo),
                 OnlineNetworkKind.Pando => OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.Pando),
+                OnlineNetworkKind.LinkSol => OnlineNetworkManager.GetServerUrl(OnlineNetworkKind.LinkSol),
                 _ => "https://openpak.org/login",
             };
             try { Ryujinx.Common.Helper.OpenHelper.OpenUrl(url); }

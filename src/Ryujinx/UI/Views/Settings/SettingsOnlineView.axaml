@@ -36,6 +36,7 @@
                             <ComboBoxItem Content="OpenPak (openpak.org)" Tag="OpenPak" />
                             <ComboBoxItem Content="Rustendo (rustendo.network)" Tag="Rustendo" />
                             <ComboBoxItem Content="Pando (pandoproject.net)" Tag="Pando" />
+                            <ComboBoxItem Content="LinkSol (linksol.doughston.dev)" Tag="LinkSol" />
                         </ComboBox>
                     </Grid>
                 </Border>
