@@ -120,9 +120,15 @@ namespace Ryujinx.Ava.Input
 
         private void Parent_PointerMovedEvent(object o, PointerEventArgs args)
         {
-            Point position = args.GetPosition(_widget);
+            PointerPoint currentPoint = args.GetCurrentPoint(_widget);
 
-            CurrentPosition = new Vector2((float)position.X, (float)position.Y);
+            CurrentPosition = new Vector2((float)currentPoint.Position.X, (float)currentPoint.Position.Y);
+
+            // Unstick left mouse button if focus shifted away (e.g. to Post Printer window) before PointerReleased fired.
+            if (!currentPoint.Properties.IsLeftButtonPressed)
+            {
+                PressedButtons[(int)MouseButton.Button1] = false;
+            }
         }
 
         public void SetMousePressed(MouseButton button)
