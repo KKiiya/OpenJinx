@@ -67,12 +67,15 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
                 }
 
                 UserId opened = commandLineUserProfileOverride.IsNull ? _accountSaveDataManager.LastOpened : commandLineUserProfileOverride;
+                UserId initial = _profiles.ContainsKey(opened.ToString()) ? opened : GetFirst().UserId;
 
-                OpenUser(_profiles.ContainsKey(opened.ToString()) ? opened : GetFirst().UserId);
-
-                if (commandLineUserProfileOverride.IsNull)
+                if (commandLineUserProfileOverride.IsNull && !IsProfileAllowedForActiveNetwork(initial))
                 {
                     EnsureActiveNetworkUserOpened();
+                }
+                else
+                {
+                    OpenUser(initial);
                 }
             }
         }
@@ -547,6 +550,11 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
 
         public void EnsureActiveNetworkUserOpened()
         {
+            if (LastOpenedUser != null && IsProfileAllowedForActiveNetwork(LastOpenedUser.UserId))
+            {
+                return;
+            }
+
             string preferredUid = OnlineNetworkManager.IsOpenPak
                 ? (OnlineAccount.IsLinked ? OnlineAccount.ProfileUserId : null)
                 : ExternalNetworkClient.ActiveForCurrentNetwork?.LinkedUid;
@@ -561,13 +569,10 @@ namespace Ryujinx.HLE.HOS.Services.Account.Acc
                 return;
             }
 
-            if (LastOpenedUser == null || !IsProfileAllowedForActiveNetwork(LastOpenedUser.UserId))
+            UserProfile fallback = GetNetworkVisibleFirst();
+            if (fallback != null && LastOpenedUser?.UserId != fallback.UserId)
             {
-                UserProfile fallback = GetNetworkVisibleFirst();
-                if (fallback != null && LastOpenedUser?.UserId != fallback.UserId)
-                {
-                    OpenUser(fallback.UserId);
-                }
+                OpenUser(fallback.UserId);
             }
         }
     }

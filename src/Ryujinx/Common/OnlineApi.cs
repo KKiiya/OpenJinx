@@ -299,28 +299,35 @@ namespace Ryujinx.Ava.Common
             try
             {
                 string uid = Uid();
+                if (string.IsNullOrEmpty(uid))
+                {
+                    return (null, null);
+                }
+
                 await Task.Run(() =>
                 {
-                    if (!string.IsNullOrEmpty(uid) && OnlineBootNetwork.Enabled)
+                    if (OnlineBootNetwork.Enabled)
                     {
                         OnlineSession.Ensure(uid);
                         name = OnlineSession.Nickname(uid);
                         image = FetchImageUrl(OnlineSession.ThumbnailUrl(uid));
                     }
 
-                    if (string.IsNullOrEmpty(name))
+                    if (string.IsNullOrEmpty(name) &&
+                        string.Equals(OnlineWebAccount.LinkedUid, uid, StringComparison.OrdinalIgnoreCase))
                     {
                         OnlineWebProfile me = OnlineWebAccount.Me(out _);
                         name = me?.DisplayName;
                     }
                 });
 
-                if (string.IsNullOrEmpty(name))
+                if (string.IsNullOrEmpty(name) &&
+                    string.Equals(OnlineWebAccount.LinkedUid, uid, StringComparison.OrdinalIgnoreCase))
                 {
                     name = OnlineWebAccount.DisplayName;
                 }
 
-                MirrorLocalProfile(name, image);
+                MirrorLocalProfile(uid, name, image);
             }
             catch
             {
@@ -329,21 +336,21 @@ namespace Ryujinx.Ava.Common
             return (name, image);
         }
 
-        private static void MirrorLocalProfile(string name, byte[] image)
+        private static void MirrorLocalProfile(string targetUid, string name, byte[] image)
         {
             try
             {
                 var am = RyujinxApp.MainWindow?.AccountManager;
-                string bound = OnlineAccount.ProfileUserId;
 
-                if (am == null || string.IsNullOrEmpty(bound))
+                if (am == null || string.IsNullOrEmpty(targetUid) ||
+                    !string.Equals(OnlineAccount.ProfileUserId, targetUid, StringComparison.OrdinalIgnoreCase))
                 {
                     return;
                 }
 
                 foreach (var profile in am.GetAllUsers())
                 {
-                    if (profile.UserId.ToString() != bound)
+                    if (!string.Equals(profile.UserId.ToString(), targetUid, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
