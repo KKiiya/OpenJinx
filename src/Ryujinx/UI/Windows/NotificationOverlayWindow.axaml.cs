@@ -125,6 +125,9 @@ namespace Ryujinx.Ava.UI.Windows
             bool accept = button.Classes.Contains("accept");
             if (toast.IsFriendRequest)
             {
+                // Gone with the first click: the server can take long to answer.
+                InGameNotifications.Dismiss(toast.Id);
+
                 bool succeeded = false;
                 if (toast.FriendRequestPid is ulong pid)
                 {
@@ -137,11 +140,8 @@ namespace Ryujinx.Ava.UI.Windows
                         succeeded = await OnlineApi.DeclineFriendAsync(pid) == true;
                     }
                 }
-                if (succeeded)
-                {
-                    InGameNotifications.Dismiss(toast.Id);
-                }
-                else
+
+                if (!succeeded)
                 {
                     InGameNotifications.PushNotice(
                         toast.Title,

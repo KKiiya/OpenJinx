@@ -157,6 +157,7 @@ namespace Ryujinx.Online
     {
         public int Status { get; init; }
         public string Body { get; init; } = string.Empty;
+        public string Error { get; init; } = string.Empty;
         public bool Success => Status is >= 200 and < 300;
     }
 
@@ -377,7 +378,7 @@ namespace Ryujinx.Online
             }
 
             OnlineResponse response = OnlineSession.SendAs(method, host, path, contentType, body);
-            return new OnlineBaasReply { Status = response.Status, Body = response.Body };
+            return new OnlineBaasReply { Status = response.Status, Body = response.Body, Error = response.Error };
         }
 
         private static int FromStatus(int status)
@@ -1325,19 +1326,20 @@ namespace Ryujinx.Online
             }
         }
 
-        public static void RefreshFriendRequests()
+        /// <returns>If the server gave both lists.</returns>
+        public static bool RefreshFriendRequests()
         {
             string userId = UserId();
             if (userId.Length == 0)
             {
-                return;
+                return false;
             }
 
             (JsonDocument inboxDoc, string why) = GetOrFailJson(RequestBoxPath(userId, true, 0, 100));
             if (inboxDoc == null)
             {
                 Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Friend request boxes: {why}");
-                return;
+                return false;
             }
 
             (JsonDocument outboxDoc, string why2) = GetOrFailJson(RequestBoxPath(userId, false, 0, 100));
@@ -1346,7 +1348,7 @@ namespace Ryujinx.Online
                 if (outboxDoc == null)
                 {
                     Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] Friend request boxes: {why2}");
-                    return;
+                    return false;
                 }
 
                 using (outboxDoc)
@@ -1356,6 +1358,8 @@ namespace Ryujinx.Online
                     SetFriendRequests(userId, received, sent);
                 }
             }
+
+            return true;
         }
 
         private static string AnswerBody(string state)
@@ -1390,16 +1394,37 @@ namespace Ryujinx.Online
                 return false;
             }
 
+            ulong otherId = InboxRequests.FirstOrDefault(request => request.Id == requestId)?.OtherId ?? 0;
             OnlineBaasReply reply = Send("PATCH", BaasHost, $"/2.0.0/friend_requests/{requestId:x16}", JsonPatch, body);
             if (!reply.Success)
             {
-                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Answering a friend request with {state}: {BaasError(reply)}");
-                return false;
+                Logger.Warning?.Print(LogClass.Application, $"[OpenJinx] Answering a friend request with {state}: {BaasError(reply)}{(reply.Status == 0 ? $", no answer from the server ({reply.Error})" : string.Empty)}");
+
+                return reply.Status == 0 && WasAnswered(requestId, otherId, state);
             }
 
             RefreshFriendRequests();
             SyncFriendList(true);
             return true;
+        }
+
+        // The server can make the change without its answer arriving: the request is no longer pending,
+        // and the other user is a friend when it was accepted.
+        private static bool WasAnswered(ulong requestId, ulong otherId, string state)
+        {
+            if (!RefreshFriendRequests() ||
+                InboxRequests.Any(request => request.Id == requestId) ||
+                OutboxRequests.Any(request => request.Id == requestId))
+            {
+                return false;
+            }
+
+            if (state != "AUTHORIZED")
+            {
+                return true;
+            }
+
+            return SyncFriendList(true) == Ok && otherId != 0 && Friends.Any(friend => friend.Id == otherId);
         }
 
         public static void ReadFriendRequest(ulong requestId)

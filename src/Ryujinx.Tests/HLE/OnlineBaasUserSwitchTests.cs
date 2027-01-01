@@ -24,11 +24,25 @@ namespace Ryujinx.Tests.HLE
         private static ManualResetEventSlim _gate;
         private static ManualResetEventSlim _asked;
 
+        // How the fake server takes the answer to a friend request: it never replies to it.
+        private static bool _makesTheChange;
+        private static bool _changed;
+        private static bool _addsTheFriend;
+        private static int _answersReceived;
+
         private sealed class FakeServer : HttpMessageHandler
         {
             protected override HttpResponseMessage Send(HttpRequestMessage request, CancellationToken token)
             {
                 string url = request.RequestUri.ToString();
+
+                if (request.Method == HttpMethod.Patch)
+                {
+                    _answersReceived++;
+                    _changed = _makesTheChange;
+
+                    throw new TaskCanceledException("no answer in time");
+                }
 
                 if (url.Contains(First) && _gate != null)
                 {
@@ -45,6 +59,11 @@ namespace Ryujinx.Tests.HLE
             {
                 const string Person = "{\"nickname\":\"n\",\"thumbnailUrl\":\"\"}";
                 string id = url.Contains(First) ? "00000000000000a1" : "00000000000000b1";
+
+                if (url.Contains("/friends?") && !_addsTheFriend || url.Contains("/friend_requests/inbox") && _changed)
+                {
+                    return "{\"items\":[]}";
+                }
 
                 if (url.Contains("/friends?"))
                 {
@@ -69,6 +88,9 @@ namespace Ryujinx.Tests.HLE
         public void SignInToFakeServer()
         {
             _gate = null;
+            _makesTheChange = _changed = false;
+            _addsTheFriend = true;
+            _answersReceived = 0;
             _asked = new ManualResetEventSlim();
 
             OnlineSession.Configure("127.0.0.1", 1, "none");
@@ -174,8 +196,25 @@ namespace Ryujinx.Tests.HLE
         [Test]
         public void LateFriendRequestsAreDropped()
         {
-            AnswerAfterSwitch(OnlineBaas.RefreshFriendRequests);
+            AnswerAfterSwitch(() => OnlineBaas.RefreshFriendRequests());
             Assert.That(OnlineBaas.InboxRequests, Is.Empty);
+        }
+
+        [TestCase("AUTHORIZED", true, true, true)]
+        [TestCase("AUTHORIZED", true, false, false)] // no longer there, but not a friend: withdrawn by the sender
+        [TestCase("AUTHORIZED", false, true, false)]
+        [TestCase("REJECTED", true, false, true)]
+        [TestCase("REJECTED", false, false, false)]
+        public void AnswerWithoutReplyIsCheckedAndSentOnce(string state, bool makesTheChange, bool addsTheFriend, bool expected)
+        {
+            _makesTheChange = makesTheChange;
+            _addsTheFriend = addsTheFriend;
+            OnlineBaas.Attach(First);
+            OnlineBaas.RefreshFriendRequests();
+            Assert.That(OnlineBaas.InboxRequests, Has.Count.EqualTo(1));
+
+            Assert.That(OnlineBaas.AnswerFriendRequest(0xA1, state), Is.EqualTo(expected));
+            Assert.That(_answersReceived, Is.EqualTo(1));
         }
     }
 }

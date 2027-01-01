@@ -631,8 +631,13 @@ namespace Ryujinx.Ava.UI.Windows
                     return;
                 }
 
-                await OnlineApi.AcceptFriendAsync(pid);
+                bool accepted = await OnlineApi.AcceptFriendAsync(pid);
                 await LoadSocial();
+
+                if (!accepted)
+                {
+                    ShowStatus("Could not accept the friend request. Try again later.", false);
+                }
             }
         }
 

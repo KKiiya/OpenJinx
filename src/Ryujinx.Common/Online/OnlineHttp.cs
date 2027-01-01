@@ -25,6 +25,9 @@ namespace Ryujinx.Online
         public string ETag { get; init; } = string.Empty;
         public string ContentType { get; init; } = string.Empty;
         public string Location { get; init; } = string.Empty;
+
+        /// <summary>Why there was no answer, empty when the server answered.</summary>
+        public string Error { get; init; } = string.Empty;
     }
 
     public static class OnlineHttp
@@ -460,7 +463,9 @@ namespace Ryujinx.Online
                         Location = response.Headers.Location?.ToString() ?? string.Empty,
                     };
                 }
-                catch (Exception ex) when (attempt < 2 && ex is HttpRequestException or TaskCanceledException or IOException)
+                // A change that got no answer in time is not sent again: the server may have made it already.
+                catch (Exception ex) when (attempt < 2 && ex is HttpRequestException or TaskCanceledException or IOException &&
+                                           !(method == "PATCH" && ex is TaskCanceledException))
                 {
                     Thread.Sleep(200);
                 }
@@ -468,7 +473,7 @@ namespace Ryujinx.Online
                 {
                     Exception root = ex.GetBaseException();
                     Logger.Debug?.Print(LogClass.Application, $"[OpenJinx] {method} {targetHost} failed: {ex.GetType().Name}: {ex.Message} ({root.GetType().Name}: {root.Message})");
-                    return new OnlineResponse();
+                    return new OnlineResponse { Error = $"{root.GetType().Name}: {root.Message}" };
                 }
             }
 

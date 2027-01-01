@@ -740,7 +740,28 @@ namespace Ryujinx.Ava.Common
             return id != 0;
         }
 
-        public static async Task<bool> AcceptFriendAsync(ulong pid)
+        private static readonly System.Collections.Generic.Dictionary<ulong, Task<bool>> _answers = [];
+
+        // A request is answered once at a time: when the server takes long, clicking again waits for
+        // the same answer. Each one used to hold a thread of the emulator for up to a minute.
+        internal static Task<bool> AnswerOnce(ulong pid, Func<Task<bool>> answer)
+        {
+            lock (_answers)
+            {
+                if (_answers.TryGetValue(pid, out Task<bool> running) && !running.IsCompleted)
+                {
+                    return running;
+                }
+
+                return _answers[pid] = answer();
+            }
+        }
+
+        public static Task<bool> AcceptFriendAsync(ulong pid) => AnswerOnce(pid, () => AcceptAsync(pid));
+
+        public static Task<bool> DeclineFriendAsync(ulong pid) => AnswerOnce(pid, () => DeclineAsync(pid));
+
+        private static async Task<bool> AcceptAsync(ulong pid)
         {
             try
             {
@@ -784,7 +805,7 @@ namespace Ryujinx.Ava.Common
             return accepted;
         }
 
-        public static async Task<bool> DeclineFriendAsync(ulong pid)
+        private static async Task<bool> DeclineAsync(ulong pid)
         {
             try
             {
