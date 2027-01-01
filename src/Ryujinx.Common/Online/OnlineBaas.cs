@@ -209,6 +209,22 @@ namespace Ryujinx.Online
             public HashSet<ulong> Warming = [];
             public Action OnFriendListChanged;
             public Action OnFriendRequestArrived;
+            public Dictionary<string, CachedUserState> UserCache = new(StringComparer.OrdinalIgnoreCase);
+        }
+
+        private sealed class CachedUserState
+        {
+            public List<OnlineBaasFriend> Friends = [];
+            public bool FriendsSynced;
+            public DateTime FriendsSyncedAt;
+            public string FriendsSignature;
+            public List<OnlineBaasBlock> Blocks = [];
+            public bool BlocksSynced;
+            public OnlineBaasUserSetting Setting;
+            public List<OnlineBaasRequest> InboxRequests = [];
+            public List<OnlineBaasRequest> OutboxRequests = [];
+            public int UnreadRequests;
+            public Dictionary<ulong, OnlineBaasUser> Users = [];
         }
 
         private static readonly State S = new();
@@ -230,14 +246,16 @@ namespace Ryujinx.Online
 
         public static void Attach(string userId)
         {
+            string next = userId ?? string.Empty;
             lock (S.Mutex)
             {
-                if (S.UserId != userId)
+                if (S.UserId != next)
                 {
+                    SaveToCacheLocked();
                     ForgetLocked();
+                    S.UserId = next;
+                    RestoreFromCacheLocked(next);
                 }
-
-                S.UserId = userId ?? string.Empty;
             }
         }
 
@@ -245,8 +263,61 @@ namespace Ryujinx.Online
         {
             lock (S.Mutex)
             {
+                SaveToCacheLocked();
                 S.UserId = string.Empty;
                 ForgetLocked();
+            }
+        }
+
+        private static void SaveToCacheLocked()
+        {
+            if (string.IsNullOrEmpty(S.UserId) || (!S.FriendsSynced && !S.BlocksSynced && S.Setting == null))
+            {
+                return;
+            }
+
+            Dictionary<ulong, OnlineBaasUser> usersCopy;
+            lock (S.CacheMutex)
+            {
+                usersCopy = new Dictionary<ulong, OnlineBaasUser>(S.Users);
+            }
+
+            S.UserCache[S.UserId] = new CachedUserState
+            {
+                Friends = S.Friends,
+                FriendsSynced = S.FriendsSynced,
+                FriendsSyncedAt = S.FriendsSyncedAt,
+                FriendsSignature = S.FriendsSignature,
+                Blocks = S.Blocks,
+                BlocksSynced = S.BlocksSynced,
+                Setting = S.Setting,
+                InboxRequests = S.InboxRequests,
+                OutboxRequests = S.OutboxRequests,
+                UnreadRequests = S.UnreadRequests,
+                Users = usersCopy,
+            };
+        }
+
+        private static void RestoreFromCacheLocked(string userId)
+        {
+            if (string.IsNullOrEmpty(userId) || !S.UserCache.TryGetValue(userId, out CachedUserState cached))
+            {
+                return;
+            }
+
+            S.Friends = cached.Friends;
+            S.FriendsSynced = cached.FriendsSynced;
+            S.FriendsSyncedAt = cached.FriendsSyncedAt;
+            S.FriendsSignature = cached.FriendsSignature;
+            S.Blocks = cached.Blocks;
+            S.BlocksSynced = cached.BlocksSynced;
+            S.Setting = cached.Setting;
+            S.InboxRequests = cached.InboxRequests;
+            S.OutboxRequests = cached.OutboxRequests;
+            S.UnreadRequests = cached.UnreadRequests;
+            lock (S.CacheMutex)
+            {
+                S.Users = new Dictionary<ulong, OnlineBaasUser>(cached.Users);
             }
         }
 
@@ -495,6 +566,12 @@ namespace Ryujinx.Online
                 bool changed;
                 lock (S.Mutex)
                 {
+                    // The active user can change while the server answers: the answer is not theirs.
+                    if (S.UserId != userId)
+                    {
+                        return Unknown;
+                    }
+
                     changed = S.FriendsSignature != signature;
                     S.Friends = friends;
                     S.FriendsSignature = signature;
@@ -696,6 +773,11 @@ namespace Ryujinx.Online
 
                 lock (S.Mutex)
                 {
+                    if (S.UserId != userId)
+                    {
+                        return Unknown;
+                    }
+
                     S.Blocks = blocks;
                     S.BlocksSynced = true;
                 }
@@ -851,6 +933,11 @@ namespace Ryujinx.Online
                 bool hasCode = !string.IsNullOrEmpty(setting.FriendCode);
                 lock (S.Mutex)
                 {
+                    if (S.UserId != userId)
+                    {
+                        return Unknown;
+                    }
+
                     S.Setting = setting;
                 }
 
@@ -1070,15 +1157,24 @@ namespace Ryujinx.Online
 
         public static int SyncInvitations()
         {
+            string userId = UserId();
             (int error, List<OnlineBaasInvitation> invitations) = FetchInvitations();
             if (error != Ok)
             {
                 return error;
             }
 
-            lock (S.CacheMutex)
+            lock (S.Mutex)
             {
-                S.Invitations = invitations;
+                if (S.UserId != userId)
+                {
+                    return Unknown;
+                }
+
+                lock (S.CacheMutex)
+                {
+                    S.Invitations = invitations;
+                }
             }
 
             foreach (OnlineBaasInvitation invitation in invitations)
@@ -1183,12 +1279,17 @@ namespace Ryujinx.Online
             }
         }
 
-        public static void SetFriendRequests(List<OnlineBaasRequest> inbox, List<OnlineBaasRequest> outbox)
+        private static void SetFriendRequests(string userId, List<OnlineBaasRequest> inbox, List<OnlineBaasRequest> outbox)
         {
             bool arrived;
             Action hook;
             lock (S.Mutex)
             {
+                if (S.UserId != userId)
+                {
+                    return;
+                }
+
                 int unread = inbox.Count(request => !request.Read);
                 arrived = unread > S.UnreadRequests;
                 S.UnreadRequests = unread;
@@ -1252,7 +1353,7 @@ namespace Ryujinx.Online
                 {
                     List<OnlineBaasRequest> received = ParseRequestList(inboxDoc.RootElement, inbox: true);
                     List<OnlineBaasRequest> sent = ParseRequestList(outboxDoc.RootElement, inbox: false);
-                    SetFriendRequests(received, sent);
+                    SetFriendRequests(userId, received, sent);
                 }
             }
         }

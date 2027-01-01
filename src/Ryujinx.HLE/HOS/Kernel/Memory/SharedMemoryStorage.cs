@@ -24,10 +24,24 @@ namespace Ryujinx.HLE.HOS.Kernel.Memory
 
         public void ZeroFill()
         {
-            for (ulong offset = 0; offset < _size; offset += sizeof(ulong))
+            foreach (KPageNode pageNode in _pageList)
             {
-                GetRef<ulong>(offset) = 0;
+                ulong address = pageNode.Address - DramMemoryMap.DramBase;
+                ulong size = pageNode.PagesCount * KPageTableBase.PageSize;
+                _context.Memory.Fill(address, size, 0);
             }
+        }
+
+        public void Write(ulong offset, ReadOnlySpan<byte> data)
+        {
+            if (_pageList.Nodes.Count == 1)
+            {
+                ulong address = _pageList.Nodes.First.Value.Address - DramMemoryMap.DramBase;
+                _context.Memory.Write(address + offset, data);
+                return;
+            }
+
+            throw new NotImplementedException("Non-contiguous shared memory is not yet supported.");
         }
 
         public ref T GetRef<T>(ulong offset) where T : unmanaged

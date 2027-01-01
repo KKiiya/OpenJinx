@@ -68,7 +68,7 @@ namespace Ryujinx.Horizon.Sdk.Friends.Detail.Ipc
                 {
                     // Switch the active OpenPak session to the requested profile so BAAS serves
                     // its own friends/requests when qLaunch views another linked OpenPak user.
-                    if (OnlineAccount.ActivateForProfile(uid))
+                    if (OnlineAccount.ActivateForProfile(uid, refreshMetadata: false))
                     {
                         OnlineConfig.SetActiveProfile(uid);
                         OnlineSession.Ensure(uid);

@@ -90,7 +90,7 @@ namespace Ryujinx.HLE.Loaders.Processes.Extensions
                 romFs = OpenJinxTitleScreen.Apply(processResult.ProgramId, romFs);
 
                 // [OpenPak, HOME Menu work] The texts of the system name OpenPak.
-                romFs = OpenJinxBranding.Apply(processResult.ProgramId, romFs, originalRomFs);
+                romFs = OpenJinxBranding.Apply(processResult.ProgramId, romFs, originalRomFs, device.System.State.DesiredSystemLanguage);
 
                 device.Configuration.VirtualFileSystem.SetRomFs(processResult.ProcessId, romFs.AsStream(FileAccess.Read));
             }

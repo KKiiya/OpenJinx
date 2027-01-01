@@ -337,7 +337,7 @@ namespace Ryujinx.Common.Configuration
             return true;
         }
 
-        public static bool ActivateForProfile(string userId)
+        public static bool ActivateForProfile(string userId, bool refreshMetadata = true)
         {
             EnsureLoaded();
             if (string.IsNullOrEmpty(userId) || !OnlineWebAccount.HasAccount)
@@ -357,7 +357,10 @@ namespace Ryujinx.Common.Configuration
                 WriteMiiFileLocked(OnlineWebAccount.ActiveInfo?.MiiData ?? string.Empty);
             }
 
-            RefreshActiveMetadata();
+            if (refreshMetadata)
+            {
+                RefreshActiveMetadata();
+            }
 
             if (!alreadyActive)
             {

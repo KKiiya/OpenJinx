@@ -87,7 +87,7 @@ namespace Ryujinx.HLE.HOS
         // [OpenPak] the HOME Menu as the console has it: only the theme chosen is applied
         private static bool Vanilla => Ryujinx.Common.Configuration.HomeMenuVanilla.Enabled;
 
-        public static IStorage Apply(ulong programId, IStorage baseStorage, IStorage originalStorage = null)
+        public static IStorage Apply(ulong programId, IStorage baseStorage, IStorage originalStorage = null, SystemState.SystemLanguage? activeLanguage = null)
         {
             if (!Enabled || baseStorage == null || programId < 0x0100000000001000 || programId > 0x0100000000001FFF)
             {
@@ -96,7 +96,7 @@ namespace Ryujinx.HLE.HOS
 
             try
             {
-                return Patch(programId, baseStorage, originalStorage);
+                return Patch(programId, baseStorage, originalStorage, activeLanguage);
             }
             catch (Exception e)
             {
@@ -106,7 +106,26 @@ namespace Ryujinx.HLE.HOS
             }
         }
 
-        private static IStorage Patch(ulong programId, IStorage baseStorage, IStorage originalStorage)
+        private static string ActiveLangCode(SystemState.SystemLanguage? lang) => lang switch
+        {
+            SystemState.SystemLanguage.Japanese => "ja",
+            SystemState.SystemLanguage.AmericanEnglish or SystemState.SystemLanguage.BritishEnglish => "en",
+            SystemState.SystemLanguage.French or SystemState.SystemLanguage.CanadianFrench => "fr",
+            SystemState.SystemLanguage.German => "de",
+            SystemState.SystemLanguage.Italian => "it",
+            SystemState.SystemLanguage.Spanish or SystemState.SystemLanguage.LatinAmericanSpanish => "es",
+            SystemState.SystemLanguage.Chinese or SystemState.SystemLanguage.SimplifiedChinese => "zh-CN",
+            SystemState.SystemLanguage.Korean => "ko",
+            SystemState.SystemLanguage.Dutch => "nl",
+            SystemState.SystemLanguage.Portuguese or SystemState.SystemLanguage.BrazilianPortuguese => "pt",
+            SystemState.SystemLanguage.Russian => "ru",
+            SystemState.SystemLanguage.Taiwanese or SystemState.SystemLanguage.TraditionalChinese => "zh-TW",
+            _ => null,
+        };
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<(ulong ProgramId, bool Vanilla, string Firmware, string Lang), Dictionary<string, byte[]>> _msbtCache = new();
+
+        private static IStorage Patch(ulong programId, IStorage baseStorage, IStorage originalStorage, SystemState.SystemLanguage? activeLanguage)
         {
             RomFsFileSystem baseRom = new(baseStorage);
 
@@ -133,112 +152,162 @@ namespace Ryujinx.HLE.HOS
                     Logger.Warning?.Print(LogClass.ModLoader, $"[theme] installed theme not identified: {e.Message}");
                 }
             }
+            List<DirectoryEntryEx> allFiles = baseRom.EnumerateEntries().Where(f => f.Type == DirectoryEntryType.File).ToList();
             Dictionary<string, byte[]> changed = new();
 
             int strings = 0;
 
-            foreach (DirectoryEntryEx entry in baseRom.EnumerateEntries().Where(f => !Vanilla && f.Type == DirectoryEntryType.File &&
-                         f.FullPath.StartsWith("/message/", StringComparison.Ordinal) && f.FullPath.EndsWith(".msbt.szs", StringComparison.Ordinal)))
+            if (!Vanilla)
             {
-                string language = LanguageOf(entry.FullPath);
-                byte[] packed = Read(baseRom, entry.FullPath);
-                byte[] msbt = Yaz0Decode(packed);
-                byte[] patched = PatchMsbt(msbt, text =>
-                {
+                string activeLang = ActiveLangCode(activeLanguage);
+                var cacheKey = (programId, Vanilla, Ryujinx.Common.Configuration.HomeMenuVanilla.Firmware ?? string.Empty, activeLang ?? "*");
 
-                    if (entry.FullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal) && _systemVersionLabels.Contains(text))
+                if (_msbtCache.TryGetValue(cacheKey, out Dictionary<string, byte[]> cachedMsbt))
+                {
+                    foreach (KeyValuePair<string, byte[]> kv in cachedMsbt)
                     {
-                        text = $"{Emulator} {EmulatorVersion} · {text}";
+                        changed[kv.Key] = kv.Value;
+                    }
+                }
+                else
+                {
+                    // Read only the active console language's .msbt.szs files (instead of all 14 languages),
+                    // then Yaz0Decode + regex-patch + Yaz0Encode in parallel across cores.
+                    List<(string FullPath, byte[] Packed)> msbtInputs = [];
+                    foreach (DirectoryEntryEx entry in allFiles)
+                    {
+                        if (entry.FullPath.StartsWith("/message/", StringComparison.Ordinal) &&
+                            entry.FullPath.EndsWith(".msbt.szs", StringComparison.Ordinal) &&
+                            (activeLang == null || string.Equals(LanguageOf(entry.FullPath), activeLang, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            msbtInputs.Add((entry.FullPath, Read(baseRom, entry.FullPath)));
+                        }
                     }
 
-                    return Rebrand(text, language);
-                }, out int count);
+                    System.Collections.Concurrent.ConcurrentDictionary<string, byte[]> builtMsbt = new();
+                    int totalStrings = 0;
 
-                // [OpenPak, HOME Menu themes] The footer text of the themes page's X button.
-                if (programId == 0x0100000000001000 && entry.FullPath.EndsWith("/common.msbt.szs", StringComparison.Ordinal) &&
-                    AddMsbtLabel(patched, Themes.QlaunchThemePage.CustomizeLabel, CustomizeText(language), "Cmn_FooterText_Back") is { } withCustomize)
-                {
-                    patched = withCustomize;
-                    count++;
-                }
-
-                // [OpenPak, HOME Menu work] The "OpenJinx" section of the settings, in
-                // the place of Bluetooth Audio: its button's name.
-                if (programId == 0x0100000000001000 && entry.FullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal) &&
-                    AddMsbtLabel(patched, "Nx_SetNav_Ryujinx", $"{Emulator}", "SetNav_BtnSound") is { } withSettings)
-                {
-                    patched = withSettings;
-                    count++;
-                }
-
-                // ... and the titles and choices of its select boxes (as Region's: a title, a
-                // label per choice), in the language of that file.
-                if (programId == 0x0100000000001000 && entry.FullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal))
-                {
-                    foreach (Ryujinx.Common.Configuration.OpenJinxEmulatorSetting setting in Ryujinx.Common.Configuration.OpenJinxEmulatorSettings.List)
+                    System.Threading.Tasks.Parallel.ForEach(msbtInputs, item =>
                     {
-                        if (AddMsbtLabel(patched, Themes.QlaunchSettingsPage.TitleLabel(setting.Key), Themes.QlaunchSettingsPage.Text(setting.Key, language), "SetCntHardware_BtnSelRegion") is { } withTitle)
+                        string fullPath = item.FullPath;
+                        string language = LanguageOf(fullPath);
+                        byte[] msbt = Yaz0Decode(item.Packed);
+                        byte[] patched = PatchMsbt(msbt, text =>
                         {
-                            patched = withTitle;
+                            if (fullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal) && _systemVersionLabels.Contains(text))
+                            {
+                                text = $"{Emulator} {EmulatorVersion} · {text}";
+                            }
+
+                            return Rebrand(text, language);
+                        }, out int count);
+
+                        // [OpenPak, HOME Menu themes] The footer text of the themes page's X button.
+                        if (programId == 0x0100000000001000 && fullPath.EndsWith("/common.msbt.szs", StringComparison.Ordinal) &&
+                            AddMsbtLabel(patched, Themes.QlaunchThemePage.CustomizeLabel, CustomizeText(language), "Cmn_FooterText_Back") is { } withCustomize)
+                        {
+                            patched = withCustomize;
                             count++;
                         }
 
-                        for (int choice = 0; choice < setting.Values.Length; choice++)
+                        // [OpenPak, HOME Menu work] The "OpenJinx" section of the settings, in
+                        // the place of Bluetooth Audio: its button's name.
+                        if (programId == 0x0100000000001000 && fullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal) &&
+                            AddMsbtLabel(patched, "Nx_SetNav_Ryujinx", $"{Emulator}", "SetNav_BtnSound") is { } withSettings)
                         {
-                            if (AddMsbtLabel(patched, Themes.QlaunchSettingsPage.ChoiceLabel(setting.Key, choice), Themes.QlaunchSettingsPage.Shown(setting.Values[choice], language), "SetArea_Japan") is { } withChoice)
+                            patched = withSettings;
+                            count++;
+                        }
+
+                        // ... and the titles and choices of its select boxes (as Region's: a title, a
+                        // label per choice), in the language of that file.
+                        if (programId == 0x0100000000001000 && fullPath.EndsWith("/setting.msbt.szs", StringComparison.Ordinal))
+                        {
+                            foreach (Ryujinx.Common.Configuration.OpenJinxEmulatorSetting setting in Ryujinx.Common.Configuration.OpenJinxEmulatorSettings.List)
                             {
-                                patched = withChoice;
-                                count++;
+                                if (AddMsbtLabel(patched, Themes.QlaunchSettingsPage.TitleLabel(setting.Key), Themes.QlaunchSettingsPage.Text(setting.Key, language), "SetCntHardware_BtnSelRegion") is { } withTitle)
+                                {
+                                    patched = withTitle;
+                                    count++;
+                                }
+
+                                for (int choice = 0; choice < setting.Values.Length; choice++)
+                                {
+                                    if (AddMsbtLabel(patched, Themes.QlaunchSettingsPage.ChoiceLabel(setting.Key, choice), Themes.QlaunchSettingsPage.Shown(setting.Values[choice], language), "SetArea_Japan") is { } withChoice)
+                                    {
+                                        patched = withChoice;
+                                        count++;
+                                    }
+                                }
+                            }
+
+                            // the restart dialog's bodies (the buttons of the language's: Cancel, Restart)
+                            foreach ((string label, string text) in Themes.QlaunchSettingsPage.RestartBodies(language))
+                            {
+                                if (AddMsbtLabel(patched, label, text, "SetCntHardware_DlgBodyLanguageRestartConfirm") is { } withBody)
+                                {
+                                    patched = withBody;
+                                    count++;
+                                }
                             }
                         }
-                    }
 
-                    // the restart dialog's bodies (the buttons of the language's: Cancel, Restart)
-                    foreach ((string label, string text) in Themes.QlaunchSettingsPage.RestartBodies(language))
-                    {
-                        if (AddMsbtLabel(patched, label, text, "SetCntHardware_DlgBodyLanguageRestartConfirm") is { } withBody)
+                        if (count > 0)
                         {
-                            patched = withBody;
-                            count++;
+                            builtMsbt[fullPath] = Yaz0Encode(patched);
+                            Interlocked.Add(ref totalStrings, count);
                         }
-                    }
-                }
+                    });
 
-                if (count > 0)
-                {
-                    changed[entry.FullPath] = Yaz0Encode(patched);
-                    strings += count;
+                    strings = totalStrings;
+                    Dictionary<string, byte[]> snapshot = new(builtMsbt);
+                    _msbtCache[cacheKey] = snapshot;
+                    foreach (KeyValuePair<string, byte[]> kv in snapshot)
+                    {
+                        changed[kv.Key] = kv.Value;
+                    }
                 }
             }
 
             // [OpenPak, HOME Menu themes] The theme chosen changes the layout archives of its parts.
-            foreach (DirectoryEntryEx entry in baseRom.EnumerateEntries().Where(f => f.Type == DirectoryEntryType.File &&
-                         f.FullPath.StartsWith("/lyt/", StringComparison.Ordinal) && f.FullPath.EndsWith(".szs", StringComparison.Ordinal)).ToList())
-            {
-                try
-                {
-                    byte[] packed = Read(baseRom, entry.FullPath);
-                    byte[] own = layoutRom != null && Exists(layoutRom, entry.FullPath) ? Read(layoutRom, entry.FullPath) : packed;
-                    byte[] themed = Themes.CustomThemes.Apply(programId, entry.Name, Yaz0Decode(own));
+            // Skip reading/decoding /lyt/*.szs when no dynamic theme is active and no layout restoration is needed.
+            bool hasDynamicTheme = !installedWins && !string.IsNullOrEmpty(Themes.CustomThemes.Chosen);
 
-                    if (themed != null)
-                    {
-                        changed[entry.FullPath] = Yaz0Encode(themed);
-                    }
-                    else if (installedWins && entry.Name == "ResidentMenu.szs" && !own.AsSpan().SequenceEqual(Read(originalRom ?? baseRom, entry.FullPath)) &&
-                             Themes.CustomThemes.FixInstalledHome(Yaz0Decode(own)) is { } fixedHome)
-                    {
-                        changed[entry.FullPath] = Yaz0Encode(fixedHome);
-                    }
-                    else if (!own.AsSpan().SequenceEqual(packed))
-                    {
-                        changed[entry.FullPath] = own;
-                        Logger.Info?.Print(LogClass.ModLoader, $"[theme] {entry.FullPath}: the system's own (a theme installed in atmosphere/contents left aside)");
-                    }
-                }
-                catch (Exception e)
+            if (hasDynamicTheme || layoutRom != null || installedWins)
+            {
+                foreach (DirectoryEntryEx entry in allFiles.Where(f =>
+                             f.FullPath.StartsWith("/lyt/", StringComparison.Ordinal) && f.FullPath.EndsWith(".szs", StringComparison.Ordinal)))
                 {
-                    Logger.Warning?.Print(LogClass.ModLoader, $"[theme] {entry.FullPath} left as it is: {e.Message}");
+                    if (!hasDynamicTheme && layoutRom == null && entry.Name != "ResidentMenu.szs")
+                    {
+                        continue;
+                    }
+
+                    try
+                    {
+                        byte[] packed = Read(baseRom, entry.FullPath);
+                        byte[] own = layoutRom != null && Exists(layoutRom, entry.FullPath) ? Read(layoutRom, entry.FullPath) : packed;
+                        byte[] themed = hasDynamicTheme ? Themes.CustomThemes.Apply(programId, entry.Name, Yaz0Decode(own)) : null;
+
+                        if (themed != null)
+                        {
+                            changed[entry.FullPath] = Yaz0Encode(themed);
+                        }
+                        else if (installedWins && entry.Name == "ResidentMenu.szs" && !own.AsSpan().SequenceEqual(Read(originalRom ?? baseRom, entry.FullPath)) &&
+                                 Themes.CustomThemes.FixInstalledHome(Yaz0Decode(own)) is { } fixedHome)
+                        {
+                            changed[entry.FullPath] = Yaz0Encode(fixedHome);
+                        }
+                        else if (!own.AsSpan().SequenceEqual(packed))
+                        {
+                            changed[entry.FullPath] = own;
+                            Logger.Info?.Print(LogClass.ModLoader, $"[theme] {entry.FullPath}: the system's own (a theme installed in atmosphere/contents left aside)");
+                        }
+                    }
+                    catch (Exception e)
+                    {
+                        Logger.Warning?.Print(LogClass.ModLoader, $"[theme] {entry.FullPath} left as it is: {e.Message}");
+                    }
                 }
             }
 
@@ -358,7 +427,7 @@ namespace Ryujinx.HLE.HOS
                 Logger.Info?.Print(LogClass.ModLoader, $"[theme] {added.Count} picture place(s) for the themes page (system one present: {Exists(baseRom, "/theme/ThemeIcon_00.jpg")})");
             }
 
-            foreach (DirectoryEntryEx entry in baseRom.EnumerateEntries().Where(f => f.Type == DirectoryEntryType.File).OrderBy(f => f.FullPath, StringComparer.Ordinal))
+            foreach (DirectoryEntryEx entry in allFiles.OrderBy(f => f.FullPath, StringComparer.Ordinal))
             {
                 if (changed.TryGetValue(entry.FullPath, out byte[] data))
                 {

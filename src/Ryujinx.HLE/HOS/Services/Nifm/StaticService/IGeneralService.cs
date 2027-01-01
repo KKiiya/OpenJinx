@@ -331,7 +331,9 @@ namespace Ryujinx.HLE.HOS.Services.Nifm.StaticService
         {
             // [OpenPak, HOME Menu work] The link of the computer itself: wireless with its
             // strength, cable, or none (the HOME Menu draws its top right icon from this).
-            HostNetwork.Reading host = HostNetwork.Named;
+            // Current returns immediately and refreshes signal strength in the background
+            // (unlike Named, which blocks on netsh wlan show interfaces for the SSID).
+            HostNetwork.Reading host = HostNetwork.Current;
 
             if (host.Link == HostNetwork.Link.None)
             {

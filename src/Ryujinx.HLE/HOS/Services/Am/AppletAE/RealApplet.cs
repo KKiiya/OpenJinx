@@ -161,7 +161,35 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE
                 if (first)
                 {
                     StartOverlay(system.Device);
+                    PrewarmFriendsInBackground();
                 }
+            }
+        }
+
+        private static void PrewarmFriendsInBackground()
+        {
+            if (Ryujinx.Common.Network.OnlineNetworkManager.IsOpenPak)
+            {
+                if (Ryujinx.Common.Configuration.OnlineAccount.IsLinked)
+                {
+                    Ryujinx.Online.OnlineBaas.RunInBackground(Ryujinx.Online.OnlineBaas.BackgroundSync);
+                }
+            }
+            else if (Ryujinx.Common.Network.OnlineNetworkManager.IsRustendo ||
+                     Ryujinx.Common.Network.OnlineNetworkManager.IsPando ||
+                     Ryujinx.Common.Network.OnlineNetworkManager.IsLinkSol)
+            {
+                System.Threading.Tasks.Task.Run(() =>
+                {
+                    try
+                    {
+                        Ryujinx.Common.Network.ExternalNetworkClient.GetActiveFriendIdentities();
+                    }
+                    catch
+                    {
+                        // Background pre-warm is best-effort.
+                    }
+                });
             }
         }
 
