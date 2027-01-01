@@ -124,12 +124,25 @@ namespace Ryujinx.HLE.HOS.Services.Ns
             return ResultCode.Success;
         }
 
+        [CommandCmif(18)] // 13.0.0+
+        // NotifyApplicationRightsCheckStart()
+        public ResultCode NotifyApplicationRightsCheckStart(ServiceCtx context) => ResultCode.Success;
+
         public IDynamicRightsInterface() { }
     }
 
     class IReadOnlyApplicationRecordInterface : IpcService
     {
         public IReadOnlyApplicationRecordInterface() { }
+
+        [CommandCmif(2)] // 10.0.0+
+        // IsDataCorruptedResult(nn::Result) -> bool
+        public ResultCode IsDataCorruptedResult(ServiceCtx context)
+        {
+            context.ResponseData.Write(false);
+
+            return ResultCode.Success;
+        }
 
         [CommandCmif(3)] // 20.0.0+
         // ListApplicationRecord() -> (s32 count, buffer<nn::ns::ApplicationRecord, 6>)
@@ -302,7 +315,10 @@ Ryujinx.Common.Logging.Logger.Notice.Print(Ryujinx.Common.Logging.LogClass.Servi
                     }
                 }
 
-                System.IO.DriveInfo drive = new(System.IO.Path.GetPathRoot(System.IO.Path.GetFullPath(folder)));
+                // On Linux and macOS the root is always "/", often another disk than the one of the
+                // folder (read-only and full on some systems): the folder itself is asked there.
+                string path = System.IO.Path.GetFullPath(folder);
+                System.IO.DriveInfo drive = new(System.OperatingSystem.IsWindows() ? System.IO.Path.GetPathRoot(path) : path);
 
                 return (drive.TotalSize, drive.AvailableFreeSpace);
             }

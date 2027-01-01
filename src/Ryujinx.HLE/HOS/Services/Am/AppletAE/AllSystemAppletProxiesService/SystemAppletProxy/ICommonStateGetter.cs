@@ -312,6 +312,15 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Sys
             return ResultCode.Success;
         }
 
+        [CommandCmif(68)] // 11.0.0+
+        // GetBuiltInDisplayType() -> s32
+        public ResultCode GetBuiltInDisplayType(ServiceCtx context)
+        {
+            context.ResponseData.Write(0); // the first model of the console
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(91)] // 7.0.0+
         // GetCurrentPerformanceConfiguration() -> nn::apm::PerformanceConfiguration
         public ResultCode GetCurrentPerformanceConfiguration(ServiceCtx context)

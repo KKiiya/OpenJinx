@@ -171,6 +171,10 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService
         [CommandCmif(50)]
         public ResultCode SetGpuTimeSliceBoostForApplication(ServiceCtx context) => ResultCode.Success;
 
+        [CommandCmif(70)] // 21.0.0+
+        // Unknown70(): called once by the overlay when it starts, without arguments.
+        public ResultCode Unknown70(ServiceCtx context) => ResultCode.Success;
+
         [CommandCmif(90)]
         public ResultCode SetRequiresGpuResourceUse(ServiceCtx context) => ResultCode.Success;
 

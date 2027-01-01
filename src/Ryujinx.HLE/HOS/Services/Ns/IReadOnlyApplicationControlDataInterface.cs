@@ -49,6 +49,20 @@ namespace Ryujinx.HLE.HOS.Services.Ns
             return ResultCode.Success;
         }
 
+        [CommandCmif(23)] // 23.0.0+
+        // GetApplicationControlData(u8 source, u8, u8, u64 applicationId) -> (u32, u32, u32, buffer<bytes, 6>)
+        // Asked by the HOME Menu when a game is started, to enlarge its save to the size the game
+        // declares. Answered without data on purpose: with it, the HOME Menu stopped (2002-6067)
+        // on a save without a recorded size, and games start the same without it.
+        public ResultCode GetApplicationControlDataForLaunch(ServiceCtx context)
+        {
+            context.ResponseData.Write(0u);
+            context.ResponseData.Write(0u);
+            context.ResponseData.Write(0u);
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(19)] // 19.0.0+
         [CommandCmif(20)] // 20.0.0+, asked for titles that are not on the console (a friend's game)
         [CommandCmif(22)] // 20.0.0+, the virtual game cards page

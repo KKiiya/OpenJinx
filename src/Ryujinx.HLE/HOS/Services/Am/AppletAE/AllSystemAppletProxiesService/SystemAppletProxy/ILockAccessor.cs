@@ -1,11 +1,14 @@
 namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.SystemAppletProxy
 {
     // nn::am::service::ILockAccessor: a system-wide lock (HOME button, capture button...) the
-    // HOME Menu takes and releases. Nothing else competes for it here, so it is always free.
+    // HOME Menu takes and releases. Nothing else competes for it here, so it is always given.
+    // The holder may take it again and releases it as many times: refused, the HOME Menu kept
+    // asking on every frame ("Please wait..." for ever when a cloud save was downloaded from
+    // the dialog shown before a game starts).
     class ILockAccessor : IpcService
     {
         private readonly Ryujinx.HLE.HOS.Services.StubEvent _event;
-        private bool _locked;
+        private int _count;
 
         public ILockAccessor(ServiceCtx context)
         {
@@ -23,16 +26,14 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Sys
         {
             bool returnHandle = context.RequestData.ReadBoolean();
 
-            bool acquired = !_locked;
-
-            _locked = true;
+            _count++;
 
             if (returnHandle)
             {
                 _event.ReplyWithHandle(context);
             }
 
-            context.ResponseData.Write(acquired);
+            context.ResponseData.Write(true);
 
             return ResultCode.Success;
         }
@@ -41,7 +42,11 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Sys
         // Unlock()
         public ResultCode Unlock(ServiceCtx context)
         {
-            _locked = false;
+            if (_count > 0)
+            {
+                _count--;
+            }
+
             _event.Signal();
 
             return ResultCode.Success;
@@ -60,7 +65,7 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Sys
         // IsLocked() -> bool
         public ResultCode IsLocked(ServiceCtx context)
         {
-            context.ResponseData.Write(_locked);
+            context.ResponseData.Write(_count > 0);
 
             return ResultCode.Success;
         }

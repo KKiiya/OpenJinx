@@ -3,6 +3,21 @@ namespace Ryujinx.HLE.HOS.Services.Am.AppletAE.AllSystemAppletProxiesService.Sys
     class IAppletCommonFunctions : IpcService
     {
         // [OpenPak, HOME Menu work]
+        [CommandCmif(42)] // 8.0.0+
+        // SetDisplayMagnification(f32 x, f32 y, f32 width, f32 height): the zoom of the console,
+        // not applied here. The overlay sets the whole screen (0, 0, 1, 1) when it starts.
+        public ResultCode SetDisplayMagnification(ServiceCtx context)
+        {
+            float x = context.RequestData.ReadSingle();
+            float y = context.RequestData.ReadSingle();
+            float width = context.RequestData.ReadSingle();
+            float height = context.RequestData.ReadSingle();
+
+            Ryujinx.Common.Logging.Logger.Stub?.PrintStub(Ryujinx.Common.Logging.LogClass.ServiceAm, new { x, y, width, height });
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(51)] // 8.0.0+
         // GetHomeButtonDoubleClickEnabled() -> bool
         public ResultCode GetHomeButtonDoubleClickEnabled(ServiceCtx context)

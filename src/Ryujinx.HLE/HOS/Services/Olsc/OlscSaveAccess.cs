@@ -357,16 +357,30 @@ namespace Ryujinx.HLE.HOS.Services.Olsc
                     Size = hasThumbnail ? OlscSaveImage.ThumbnailSize : 0,
                 };
                 HashSalt hashSalt = default;
-                result = fs.Impl.CreateSaveData(in target, in creationInfo, in metaInfo, in hashSalt);
-                if (result.IsFailure() && !ResultFs.PathAlreadyExists.Includes(result))
-                {
-                    Logger.Warning?.Print(LogClass.ServiceOlsc, $"save data cloud: could not create local save ({result})");
-                    return false;
-                }
 
-                if (!TryFindSaveInfoByAttribute(client, target, out info))
+                // "Already exists" is also the answer when files of a deleted save (its thumbnail, for
+                // example) are still on disk under the id given to the new one. Each try gets the next id.
+                const int MaxTries = 4;
+                for (int attempt = 1; ; attempt++)
                 {
-                    return false;
+                    result = fs.Impl.CreateSaveData(in target, in creationInfo, in metaInfo, in hashSalt);
+                    if (result.IsFailure() && !ResultFs.PathAlreadyExists.Includes(result))
+                    {
+                        Logger.Warning?.Print(LogClass.ServiceOlsc, $"save data cloud: could not create local save ({result})");
+                        return false;
+                    }
+
+                    if (TryFindSaveInfoByAttribute(client, target, out info))
+                    {
+                        break;
+                    }
+
+                    Logger.Warning?.Print(LogClass.ServiceOlsc,
+                        $"save data cloud: local save not created, try {attempt} of {MaxTries} ({result})");
+                    if (attempt == MaxTries)
+                    {
+                        return false;
+                    }
                 }
 
                 saveDataId = info.SaveDataId;

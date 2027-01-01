@@ -29,6 +29,15 @@ namespace Ryujinx.HLE.HOS.Services.Settings
 
         public ISystemSettingsServer(ServiceCtx context) { }
 
+        [CommandCmif(7)]
+        // GetLockScreenFlag() -> bool
+        public ResultCode GetLockScreenFlag(ServiceCtx context)
+        {
+            context.ResponseData.Write(false);
+
+            return ResultCode.Success;
+        }
+
         [CommandCmif(174)] // 20.0.0+
         // Asked by the virtual game cards page.
         public ResultCode Unknown174(ServiceCtx context)

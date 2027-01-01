@@ -408,6 +408,19 @@ namespace Ryujinx.HLE.HOS.Services.Ns
             return ResultCode.Success;
         }
 
+        [CommandCmif(3254)] // 23.5.0+
+        // () -> (u64 count, buffer<bytes<0x10>, 6>)
+        public ResultCode ListCmd3254(ServiceCtx context)
+        {
+            context.ResponseData.Write(0L);
+
+            return ResultCode.Success;
+        }
+
+        [CommandCmif(4105)] // 23.0.0+
+        // Nothing is given nor expected back (seen in the HOME Menu's code).
+        public ResultCode Unknown4105(ServiceCtx context) => ResultCode.Success;
+
         private static System.Collections.Generic.HashSet<string> OnlineLicenseUsers()
         {
             try

@@ -42,6 +42,10 @@ namespace Ryujinx.HLE.HOS.Services.Caps
             return ResultCode.Success;
         }
 
+        [CommandCmif(50011)] // 19.0.0+
+        // GetAlbumAccessResultForDebug(): the error a developer asked the album to give, none here.
+        public ResultCode GetAlbumAccessResultForDebug(ServiceCtx context) => ResultCode.Success;
+
         public IAlbumAccessorService(ServiceCtx context) { }
     }
 }
