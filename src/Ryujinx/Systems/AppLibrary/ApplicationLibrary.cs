@@ -804,11 +804,20 @@ namespace Ryujinx.Ava.Systems.AppLibrary
                             {
                                 OnlineServiceCatalog.ApplyKnown(application);
                                 it.AddOrUpdate(application);
-                                LoadDlcForApplication(application);
-                                if (LoadTitleUpdatesForApplication(application))
+
+                                // A problem with the DLC or updates of one game must not stop the list.
+                                try
                                 {
-                                    // Trigger a reload of the version data
-                                    RefreshApplicationInfo(application.IdBase);
+                                    LoadDlcForApplication(application);
+                                    if (LoadTitleUpdatesForApplication(application))
+                                    {
+                                        // Trigger a reload of the version data
+                                        RefreshApplicationInfo(application.IdBase);
+                                    }
+                                }
+                                catch (Exception exception)
+                                {
+                                    Logger.Error?.Print(LogClass.Application, $"Failed to load the DLC or updates of {application.Name} [{application.IdString}]: {exception}");
                                 }
                             }
                         });

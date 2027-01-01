@@ -74,6 +74,8 @@ namespace Ryujinx.Ava.Utilities
             }
 
             string titleUpdatesJsonPath = PathToGameUpdatesJson(applicationIdBase);
+            // The folder of the game is made with its own ID, which is not always the base one (homebrew).
+            Directory.CreateDirectory(Path.GetDirectoryName(titleUpdatesJsonPath));
             JsonHelper.SerializeToFile(titleUpdatesJsonPath, titleUpdateWindowData, _serializerContext.TitleUpdateMetadata);
         }
 

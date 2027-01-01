@@ -1933,31 +1933,42 @@ namespace Ryujinx.Ava.UI.Windows
 
             Thread applicationLibraryThread = new(() =>
             {
-                ApplicationLibrary.DesiredLanguage = ConfigurationState.Instance.System.Language;
-
-                List<string> gameDirs = [.. ConfigurationState.Instance.UI.GameDirs.Value ?? []];
-
-                // [OpenPak] What the OpenPak eShop installed.
-                if (System.IO.Directory.Exists(Ryujinx.HLE.HOS.OnlineShopDownloads.Folder))
+                try
                 {
-                    gameDirs.Add(Ryujinx.HLE.HOS.OnlineShopDownloads.Folder);
+                    ApplicationLibrary.DesiredLanguage = ConfigurationState.Instance.System.Language;
+
+                    List<string> gameDirs = [.. ConfigurationState.Instance.UI.GameDirs.Value ?? []];
+
+                    // [OpenPak] What the OpenPak eShop installed.
+                    if (System.IO.Directory.Exists(Ryujinx.HLE.HOS.OnlineShopDownloads.Folder))
+                    {
+                        gameDirs.Add(Ryujinx.HLE.HOS.OnlineShopDownloads.Folder);
+                    }
+
+                    ApplicationLibrary.LoadApplications(gameDirs);
+
+                    List<string> autoloadDirs = ConfigurationState.Instance.UI.AutoloadDirs.Value;
+                    autoloadDirs.ForEach(dir => Logger.Info?.Print(LogClass.Application, $"Auto loading DLC & updates from: {dir}"));
+                    if (autoloadDirs.Count > 0)
+                    {
+                        int updatesLoaded = ApplicationLibrary.AutoLoadTitleUpdates(autoloadDirs, out int updatesRemoved);
+                        int dlcLoaded = ApplicationLibrary.AutoLoadDownloadableContents(autoloadDirs, out int dlcRemoved);
+
+                        ShowNewContentAddedDialog(dlcLoaded, dlcRemoved, updatesLoaded, updatesRemoved);
+                    }
+
+                    Executor.ExecuteBackgroundAsync(ApplicationLibrary.RefreshTotalTimePlayedAsync);
+                }
+                catch (Exception exception)
+                {
+                    Logger.Error?.Print(LogClass.Application, $"Failed to load the game list: {exception}");
+                }
+                finally
+                {
+                    // Otherwise the list could not be refreshed until the emulator is restarted.
+                    _isLoading = false;
                 }
 
-                ApplicationLibrary.LoadApplications(gameDirs);
-
-                List<string> autoloadDirs = ConfigurationState.Instance.UI.AutoloadDirs.Value;
-                autoloadDirs.ForEach(dir => Logger.Info?.Print(LogClass.Application, $"Auto loading DLC & updates from: {dir}"));
-                if (autoloadDirs.Count > 0)
-                {
-                    int updatesLoaded = ApplicationLibrary.AutoLoadTitleUpdates(autoloadDirs, out int updatesRemoved);
-                    int dlcLoaded = ApplicationLibrary.AutoLoadDownloadableContents(autoloadDirs, out int dlcRemoved);
-
-                    ShowNewContentAddedDialog(dlcLoaded, dlcRemoved, updatesLoaded, updatesRemoved);
-                }
-
-                Executor.ExecuteBackgroundAsync(ApplicationLibrary.RefreshTotalTimePlayedAsync);
-
-                _isLoading = false;
                 _ = OnlineCounts.RefreshAsync();
 
                 // [OpenPak] Covers a catalogue that finished downloading while the list was loading.

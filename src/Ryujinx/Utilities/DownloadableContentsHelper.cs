@@ -77,6 +77,8 @@ namespace Ryujinx.Ava.Utilities
             }
 
             string downloadableContentJsonPath = PathToGameDLCJson(applicationIdBase);
+            // The folder of the game is made with its own ID, which is not always the base one (homebrew).
+            Directory.CreateDirectory(Path.GetDirectoryName(downloadableContentJsonPath));
             JsonHelper.SerializeToFile(downloadableContentJsonPath, downloadableContentContainerList, _serializerContext.ListDownloadableContentContainer);
         }
 
