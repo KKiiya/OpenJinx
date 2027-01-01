@@ -9,6 +9,7 @@ using Ryujinx.Memory;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 
@@ -22,6 +23,10 @@ namespace Ryujinx.HLE.HOS.Kernel.Threading
         // Tls -> ThreadType
         private const int TlsThreadTypeOffsetAArch64 = 0x1F8;
         private const int TlsThreadTypeOffsetAArch32 = 0x1FC;
+
+        // libnx's ThreadVars, at the end of the TLS: starts with this magic number.
+        private const int TlsLibnxMagicOffset = 0x1E0;
+        private const uint LibnxThreadMagic = 0x21545624;
 
         // Tls -> ThreadType -> Version
         private const int TlsThreadTypeVersionOffsetAArch64 = 0x46;
@@ -1715,79 +1720,99 @@ namespace Ryujinx.HLE.HOS.Kernel.Threading
         {
             try
             {
-                ulong threadNamePtr = 0;
-                if (Context.IsAarch32)
-                {
-                    uint threadTypePtr32 = Owner.CpuMemory.Read<uint>(_tlsAddress + TlsThreadTypeOffsetAArch32);
-                    if (threadTypePtr32 == 0)
-                    {
-                        return "";
-                    }
-
-                    ushort version = Owner.CpuMemory.Read<ushort>(threadTypePtr32 + TlsThreadTypeVersionOffsetAArch32);
-                    switch (version)
-                    {
-                        case 0x0000:
-                        case 0xFFFF:
-                            threadNamePtr = Owner.CpuMemory.Read<uint>(threadTypePtr32 + TlsThreadTypeVersion0ThreadNamePointerOffsetAArch32);
-                            break;
-                        case 0x0001:
-                            threadNamePtr = Owner.CpuMemory.Read<uint>(threadTypePtr32 + TlsThreadTypeThreadNamePointerOffsetAArch32);
-                            break;
-                        default:
-                            Logger.Warning?.Print(LogClass.Kernel, $"Unknown ThreadType struct version: {version}");
-                            break;
-                    }
-                }
-                else
-                {
-                    ulong threadTypePtr64 = Owner.CpuMemory.Read<ulong>(_tlsAddress + TlsThreadTypeOffsetAArch64);
-                    if (threadTypePtr64 == 0)
-                    {
-                        return "";
-                    }
-
-                    ushort version = Owner.CpuMemory.Read<ushort>(threadTypePtr64 + TlsThreadTypeVersionOffsetAArch64);
-                    switch (version)
-                    {
-                        case 0x0000:
-                        case 0xFFFF:
-                            threadNamePtr = Owner.CpuMemory.Read<ulong>(threadTypePtr64 + TlsThreadTypeVersion0ThreadNamePointerOffsetAArch64);
-                            break;
-                        case 0x0001:
-                            threadNamePtr = Owner.CpuMemory.Read<ulong>(threadTypePtr64 + TlsThreadTypeThreadNamePointerOffsetAArch64);
-                            break;
-                        default:
-                            Logger.Warning?.Print(LogClass.Kernel, $"Unknown ThreadType struct version: {version}");
-                            break;
-                    }
-                }
-
-                if (threadNamePtr == 0)
-                {
-                    return "";
-                }
-
-                List<byte> nameBytes = new();
-                for (int i = 0; i < 0x20; i++)
-                {
-                    byte b = Owner.CpuMemory.Read<byte>(threadNamePtr + (ulong)i);
-                    if (b == 0)
-                    {
-                        break;
-                    }
-                    nameBytes.Add(b);
-                }
-                return Encoding.UTF8.GetString(nameBytes.ToArray());
-
-            } catch (InvalidMemoryRegionException)
+                return ReadThreadName(Owner.CpuMemory, _tlsAddress, Context.IsAarch32);
+            }
+            catch (Exception e)
             {
-                Logger.Warning?.Print(LogClass.Kernel, "Failed to get thread name.");
-                return "";
-            } catch (Exception e) {
                 Logger.Error?.Print(LogClass.Kernel, $"Error getting thread name: {e.Message}");
+
                 return "";
             }
+        }
+
+        /// <summary>
+        /// Reads the name that Nintendo's SDK keeps for a thread. Programs that don't use it have anything
+        /// else there, so every address is checked before it is read: an invalid read is taken as a crash
+        /// of the program, and the report of a crash asks for the name again.
+        /// </summary>
+        internal static string ReadThreadName(IVirtualMemoryManager memory, ulong tlsAddress, bool isAarch32)
+        {
+            // Homebrew: libnx keeps its own thread pointer where the SDK keeps its thread structure.
+            if (!isAarch32 && TryRead(memory, tlsAddress + TlsLibnxMagicOffset, out uint magic) && magic == LibnxThreadMagic)
+            {
+                return "";
+            }
+
+            int versionOffset = isAarch32 ? TlsThreadTypeVersionOffsetAArch32 : TlsThreadTypeVersionOffsetAArch64;
+
+            if (!TryReadPointer(memory, tlsAddress + (ulong)(isAarch32 ? TlsThreadTypeOffsetAArch32 : TlsThreadTypeOffsetAArch64), isAarch32, out ulong threadType) ||
+                threadType == 0 ||
+                !TryRead(memory, threadType + (ulong)versionOffset, out ushort version))
+            {
+                return "";
+            }
+
+            int nameOffset;
+
+            switch (version)
+            {
+                case 0x0000:
+                case 0xFFFF:
+                    nameOffset = isAarch32 ? TlsThreadTypeVersion0ThreadNamePointerOffsetAArch32 : TlsThreadTypeVersion0ThreadNamePointerOffsetAArch64;
+                    break;
+                case 0x0001:
+                    nameOffset = isAarch32 ? TlsThreadTypeThreadNamePointerOffsetAArch32 : TlsThreadTypeThreadNamePointerOffsetAArch64;
+                    break;
+                default:
+                    Logger.Warning?.Print(LogClass.Kernel, $"Unknown ThreadType struct version: {version}");
+                    return "";
+            }
+
+            if (!TryReadPointer(memory, threadType + (ulong)nameOffset, isAarch32, out ulong name) || name == 0)
+            {
+                return "";
+            }
+
+            List<byte> nameBytes = new();
+
+            for (ulong i = 0; i < 0x20; i++)
+            {
+                if (!TryRead(memory, name + i, out byte b) || b == 0)
+                {
+                    break;
+                }
+
+                nameBytes.Add(b);
+            }
+
+            return Encoding.UTF8.GetString(nameBytes.ToArray());
+        }
+
+        private static bool TryReadPointer(IVirtualMemoryManager memory, ulong address, bool isAarch32, out ulong value)
+        {
+            if (!isAarch32)
+            {
+                return TryRead(memory, address, out value);
+            }
+
+            bool read = TryRead(memory, address, out uint value32);
+            value = value32;
+
+            return read;
+        }
+
+        private static bool TryRead<T>(IVirtualMemoryManager memory, ulong address, out T value) where T : unmanaged
+        {
+            if (!memory.IsMapped(address) || !memory.IsMapped(address + (ulong)Unsafe.SizeOf<T>() - 1))
+            {
+                value = default;
+
+                return false;
+            }
+
+            value = memory.Read<T>(address);
+
+            return true;
         }
     }
 }

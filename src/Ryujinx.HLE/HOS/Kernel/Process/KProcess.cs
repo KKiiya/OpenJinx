@@ -1319,10 +1319,33 @@ namespace Ryujinx.HLE.HOS.Kernel.Process
             MemoryManager = new KPageTable(KernelContext, CpuMemory, Context.AddressSpaceSize);
         }
 
+        [ThreadStatic]
+        private static bool _reportingInvalidAccess;
+
         private static bool InvalidAccessHandler(ulong va)
         {
-            KernelStatic.GetCurrentThread()?.PrintGuestStackTrace();
-            KernelStatic.GetCurrentThread()?.PrintGuestRegisterPrintout();
+            // The report below reads the memory of the program: another invalid access there must not
+            // start a second report, it would never end.
+            if (_reportingInvalidAccess)
+            {
+                return false;
+            }
+
+            _reportingInvalidAccess = true;
+
+            try
+            {
+                KernelStatic.GetCurrentThread()?.PrintGuestStackTrace();
+                KernelStatic.GetCurrentThread()?.PrintGuestRegisterPrintout();
+            }
+            catch (InvalidMemoryRegionException)
+            {
+                Logger.Warning?.Print(LogClass.Cpu, "The report of an invalid memory access is not complete: the memory it reads is not valid either.");
+            }
+            finally
+            {
+                _reportingInvalidAccess = false;
+            }
 
             Logger.Error?.Print(LogClass.Cpu, $"Invalid memory access at virtual address 0x{va:X16}.");
 
