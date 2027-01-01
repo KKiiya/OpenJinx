@@ -1,3 +1,4 @@
+using System;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -56,7 +57,8 @@ namespace Ryujinx.Common.Utilities
             NetworkInterface[] interfaces = NetworkInterface.GetAllNetworkInterfaces();
 
             string guid = lanInterfaceId;
-            bool hasPreference = guid != "0";
+            // A card chosen in the past that the computer no longer has is the same as no choice.
+            bool hasPreference = guid != "0" && Array.Exists(interfaces, adapter => adapter.Id == guid);
 
             // Without an explicit choice, prefer the interface that actually carries the
             // default route. Virtual adapters (VPN tunnels, host-only networks) may be listed

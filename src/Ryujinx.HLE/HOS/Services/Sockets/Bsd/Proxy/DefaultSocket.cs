@@ -115,6 +115,72 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy
             }
         }
 
+        // The network card chosen in the settings is left aside when the destination cannot be
+        // reached from it: the pages the emulator serves itself (loopback), and the internet when
+        // that card has no gateway (virtual or unplugged ones). The browser of the console showed
+        // "Couldn't display page" (2800-1007) for both.
+        private void EnsureNetworkInterfaceBoundFor(EndPoint remoteEP)
+        {
+            if (_lanInterfaceId == "0" || BaseSocket.IsBound)
+            {
+                return;
+            }
+
+            (IPInterfaceProperties properties, UnicastIPAddressInformation ipInfo) = NetworkHelpers.GetLocalInterface(_lanInterfaceId);
+
+            if (ipInfo == null || (remoteEP is IPEndPoint ip && !CanReach(ip.Address, HasGateway(properties))))
+            {
+                return;
+            }
+
+            BaseSocket.Bind(new IPEndPoint(ipInfo.Address, 0));
+        }
+
+        private static bool HasGateway(IPInterfaceProperties properties)
+        {
+            foreach (GatewayIPAddressInformation gateway in properties.GatewayAddresses)
+            {
+                if (!gateway.Address.Equals(IPAddress.Any) && !gateway.Address.Equals(IPAddress.IPv6Any))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>If a network card, with a gateway or not, can reach an address.</summary>
+        internal static bool CanReach(IPAddress address, bool hasGateway)
+        {
+            if (address.IsIPv4MappedToIPv6)
+            {
+                address = address.MapToIPv4();
+            }
+
+            if (IPAddress.IsLoopback(address))
+            {
+                return false;
+            }
+
+            return hasGateway || IsLocalNetwork(address);
+        }
+
+        private static bool IsLocalNetwork(IPAddress address)
+        {
+            if (address.AddressFamily == AddressFamily.InterNetworkV6)
+            {
+                return address.IsIPv6LinkLocal || address.IsIPv6SiteLocal || address.IsIPv6UniqueLocal || address.IsIPv6Multicast;
+            }
+
+            byte[] b = address.GetAddressBytes();
+
+            return b[0] is 0 or 10 or >= 224 ||
+                   (b[0] == 172 && b[1] is >= 16 and <= 31) ||
+                   (b[0] == 192 && b[1] == 168) ||
+                   (b[0] == 169 && b[1] == 254) ||
+                   (b[0] == 100 && b[1] is >= 64 and <= 127);
+        }
+
         public ISocketImpl Accept()
         {
             return new DefaultSocket(BaseSocket.Accept(), _lanInterfaceId);
@@ -135,7 +201,7 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Proxy
 
         public void Connect(EndPoint remoteEP)
         {
-            EnsureNetworkInterfaceBound();
+            EnsureNetworkInterfaceBoundFor(remoteEP);
 
             BaseSocket.Connect(remoteEP);
         }
