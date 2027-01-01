@@ -138,7 +138,14 @@ namespace Ryujinx.HLE.HOS.Applets
 
                     _foregroundState = SoftwareKeyboardState.Ready;
 
-                    ExecuteForegroundKeyboard();
+                    // Not in this thread: it serves many services of the console, among them the encrypted
+                    // connections (ssl). While the player typed nothing was sent or received, and the
+                    // server of the game closed the connection. The game waits for the state event.
+                    new Thread(RunForegroundKeyboard)
+                    {
+                        Name = "Applet.SoftwareKeyboard",
+                        IsBackground = true,
+                    }.Start();
 
                     return ResultCode.Success;
                 }
@@ -174,6 +181,26 @@ namespace Ryujinx.HLE.HOS.Applets
             _keyboardRenderer?.SetSurfaceInfo(surfaceInfo);
 
             return _keyboardRenderer?.DrawTo(destination, position) ?? false;
+        }
+
+        private void RunForegroundKeyboard()
+        {
+            try
+            {
+                ExecuteForegroundKeyboard();
+            }
+            catch (Exception ex)
+            {
+                Logger.Error?.Print(LogClass.ServiceAm, $"The software keyboard failed, answered as cancelled: {ex}");
+
+                _textValue = string.Empty;
+                _lastResult = KeyboardResult.Cancel;
+                _foregroundState = SoftwareKeyboardState.Complete;
+
+                PushForegroundResponse(false);
+
+                AppletStateChanged?.Invoke(this, null);
+            }
         }
 
         private void ExecuteForegroundKeyboard()
