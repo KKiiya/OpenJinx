@@ -679,6 +679,13 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
 
                 return LinuxError.SUCCESS;
             }
+            catch (SocketException exception) when (exception.SocketErrorCode is SocketError.OperationNotSupported or SocketError.ProtocolOption)
+            {
+                Logger.Warning?.Print(LogClass.ServiceBsd, $"GetSockOpt tolerated (not supported by the host): {option} Level: {level}");
+                ReturnFeignedSockOpt(option, level, optionValue);
+
+                return LinuxError.SUCCESS;
+            }
             catch (SocketException exception)
             {
                 if (exception.SocketErrorCode != SocketError.WouldBlock)
@@ -729,6 +736,16 @@ namespace Ryujinx.HLE.HOS.Services.Sockets.Bsd.Impl
                 {
                     Socket.SetSocketOption(level, optionName, value);
                 }
+
+                return LinuxError.SUCCESS;
+            }
+            catch (SocketException exception) when (exception.SocketErrorCode is SocketError.OperationNotSupported or SocketError.ProtocolOption)
+            {
+                // The console has it but the host does not: on Linux and macOS this is SO_NOSIGPIPE, which
+                // the browser of the console sets on every connection and gives up when it is refused
+                // ("Couldn't display page", 2800-1007). Nothing to do for it here, .NET never raises that signal.
+                Logger.Warning?.Print(LogClass.ServiceBsd, $"SetSockOpt tolerated (not supported by the host): {option} Level: {level}");
+                _feignedSockOpts[(option, level)] = optionValue.ToArray();
 
                 return LinuxError.SUCCESS;
             }
