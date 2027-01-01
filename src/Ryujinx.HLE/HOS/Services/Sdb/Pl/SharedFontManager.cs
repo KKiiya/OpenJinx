@@ -27,7 +27,8 @@ namespace Ryujinx.HLE.HOS.Services.Sdb.Pl
         private const uint FontKey = 0x06186249;
         private const uint BFTTFMagic = 0x18029a7f;
 
-        private static readonly ConcurrentDictionary<(string Path, long LastWriteTicks), byte[]> _decryptedFontCache = new();
+        // The name of the font is part of the key: both Simplified Chinese fonts are in the same file.
+        private static readonly ConcurrentDictionary<(string Path, string FontFilename, long LastWriteTicks), byte[]> _decryptedFontCache = new();
 
         private static readonly (SharedFontType Type, string Name)[] _fontEntries =
         [
@@ -113,7 +114,7 @@ namespace Ryujinx.HLE.HOS.Services.Sdb.Pl
                 {
                     (_, _, string fontPath, string fontFilename) = resolved[i];
                     long ticks = File.GetLastWriteTimeUtc(fontPath).Ticks;
-                    (string, long) cacheKey = (fontPath, ticks);
+                    (string, string, long) cacheKey = (fontPath, fontFilename, ticks);
 
                     if (!_decryptedFontCache.TryGetValue(cacheKey, out byte[] decrypted))
                     {
