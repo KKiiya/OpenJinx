@@ -125,6 +125,10 @@ license and copyright are retained in `LICENSE.txt`, as required. This project a
 from the libvpx (BSD) and ffmpeg (LGPLv3) projects. See
 [distribution/legal/THIRDPARTY.md](distribution/legal/THIRDPARTY.md) for third-party notices.
 
+## Support
+
+OpenJinx is free. To support me as a developer, see [my GitHub profile](https://github.com/KKiiya).
+
 ## Credits
 
 - **[Ryujinx](https://github.com/Ryubing/Ryujinx)**, originally created by **gdkchan** and continued by
